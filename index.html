@@ -30,6 +30,19 @@ function install(d,n){data=valid(d);filename=n;dirty=false;mode='viewer';$('drop
 async function load(f){if(!f)return;if(dirty&&!confirm('Zahodit neuložené změny?'))return;try{install(JSON.parse(await f.text()),f.name)}catch(e){status(e.message)}}
 function linked(a,b){const x=a.stops.at(-1),y=b.stops[0];return b.continuation??(a.line!==b.line&&x&&y&&x.name===y.name&&y.time!==null&&(x.arrival??x.time)===y.time)}
 function blocks(trips){const out=[];for(const t of trips){const last=out.at(-1);if(last&&last.line===t.line)last.trips.push(t);else out.push({line:t.line,trips:[t],linked:!!last&&linked(last.trips.at(-1),t)})}return out}
+function chainedBlocks(trips){
+ const groups=blocks(trips),out=[];
+ for(let i=0;i<groups.length;){
+  let j=i+1;while(j<groups.length&&linked(groups[j-1].trips.at(-1),groups[j].trips[0])&&groups[j].trips[0].continuation!==false){const a=groups[j-1].trips.at(-1).stops.at(-1),b=groups[j].trips[0].stops[0];if(a.name!==b.name||b.time==null||(a.arrival??a.time)!==b.time)break;j++}
+  const chain=groups.slice(i,j),lines=[...new Set(chain.map(b=>b.line))];
+  if(chain.length>lines.length&&lines.length===2){
+   const ts=chain.flatMap(b=>b.trips),joined=[];let current=null;
+   for(const t of ts){const previous=current?.parts.at(-1);if(previous&&previous.line!==t.line&&linked(previous,t)){current.parts.push(t);current.stops.push(...t.stops.slice(1));}else{current={...t,parts:[t],stops:[...t.stops]};joined.push(current)}}
+   out.push({line:lines.join(' + '),trips:ts,chain:true,joined});
+  }else out.push(...chain);
+  i=j;
+ }return out;
+}
 function continuationColumns(groups){
  const result=[];let previous=null;
  for(const block of groups){const first=block.trips[0],last=previous?.block.trips.at(-1),x=last?.stops.at(-1),y=first?.stops[0];const wait=x&&y&&x.name===y.name&&x.time!=null&&y.time!=null?minutes(y.time)-minutes(x.arrival??x.time):NaN;
