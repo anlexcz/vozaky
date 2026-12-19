@@ -182,7 +182,9 @@ if(s.duty){const dot=document.createElement('span');dot.className='dutyDot';dot.
 })});
 for(let j=1;j<displayTrips.length;j++){
  const trip=displayTrips[j],previous=displayTrips[j-1],s=trip.stops[0],end=previous.stops.at(-1);
- if(trip.continuation===false||end?.name!==s?.name||b.originals.indexOf(trip.parts[0])!==b.originals.indexOf(previous.parts.at(-1))+1||ownOnly&&(!ownStops.has(s)||!ownStops.has(end)))continue;
+ if(trip.continuation===false||b.originals.indexOf(trip.parts[0])!==b.originals.indexOf(previous.parts.at(-1))+1||ownOnly&&(!ownStops.has(s)||!ownStops.has(end)))continue;
+ const priorPart=previous.parts.at(-1),nextPart=trip.parts[0];
+ if(end?.name!==s?.name&&nextPart.continuation!==true&&!(priorPart.line===nextPart.line&&priorPart.order===nextPart.order))continue;
  const a=minutes(end.arrival??end.time),z=minutes(s.time),wait=z-a;if(!Number.isFinite(wait)||wait<0)continue;
  const p=model.paths[ownOnly?retained[j-1]:j-1],q=model.paths[ownOnly?retained[j]:j],from=p.at(-1).row,to=q[0].row;
  const fromCell=body.rows[visible.indexOf(from)]?.cells[offset+j],toCell=body.rows[visible.indexOf(to)]?.cells[offset+j+1];if(!fromCell||!toCell)continue;if(previous.parts.at(-1).line!==trip.parts[0].line){for(const cell of [fromCell,toCell]){const square=document.createElement('span');square.className='chainSquare';square.title='Pokračování výkonu';cell.append(square)}continue;}
