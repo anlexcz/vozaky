@@ -30,10 +30,83 @@ function install(d,n){data=valid(d);filename=n;dirty=false;mode='viewer';$('drop
 async function load(f){if(!f)return;if(dirty&&!confirm('Zahodit neuložené změny?'))return;try{install(JSON.parse(await f.text()),f.name)}catch(e){status(e.message)}}
 function linked(a,b){const x=a.stops.at(-1),y=b.stops[0];return b.continuation??(a.line!==b.line&&x&&y&&x.name===y.name&&y.time!==null&&(x.arrival??x.time)===y.time)}
 function blocks(trips){const out=[];for(const t of trips){const last=out.at(-1);if(last&&last.line===t.line)last.trips.push(t);else out.push({line:t.line,trips:[t],linked:!!last&&linked(last.trips.at(-1),t)})}return out}
-function align(trips){const names=t=>t.stops.map(s=>s.name);const seed=trips.reduce((a,b)=>a.stops.length>=b.stops.length?a:b);let rows=names(seed);function lcs(a,b){const d=Array.from({length:a.length+1},()=>new Uint32Array(b.length+1));for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)d[i][j]=a[i]===b[j]?1+d[i+1][j+1]:Math.max(d[i+1][j],d[i][j+1]);const pairs=[];let i=0,j=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){pairs.push([i++,j++])}else if(d[i+1][j]>=d[i][j+1])i++;else j++}return pairs}
-const dirs=trips.map(t=>{const n=names(t);return lcs(rows,n).length>=lcs(rows,[...n].reverse()).length?1:-1});
-trips.forEach((t,k)=>{const n=names(t);if(dirs[k]<0)n.reverse();const pairs=lcs(rows,n);const merged=[];let i=0,j=0;for(const [x,y] of [...pairs,[rows.length,n.length]]){merged.push(...rows.slice(i,x),...n.slice(j,y));if(x<rows.length)merged.push(rows[x]);i=x+1;j=y+1}rows=merged});
-const maps=trips.map((t,k)=>{const stops=dirs[k]<0?[...t.stops].reverse():t.stops;return new Map(lcs(rows,stops.map(s=>s.name)).map(([i,j])=>[i,stops[j]]))});return {rows,maps,dirs}}
+function align(trips){
+  // Row identities are independent of stop names; maps retain original stop objects.
+  const entries=trips.map(t=>t.stops.map(s=>({s,row:null,special:false,divert:false})));
+  let diversion=false,transfer=false;
+  entries.forEach(es=>{
+    const out=es.findIndex(e=>e.s.section==='pull_out'),inside=es.findIndex(e=>e.s.section==='pull_in');
+    es.forEach((e,i)=>{
+      e.special=(out>=0&&i<out)||(inside>=0&&i>inside)||transfer||diversion;
+      e.divert=diversion;
+      if(e.s.diversion==='start')diversion=true;
+      if(e.s.diversion==='end')diversion=false;
+      if(e.s.transfer==='start')transfer=true;
+      if(e.s.transfer==='end')transfer=false;
+    });
+  });
+  const regular=entries.map(es=>es.filter(e=>!e.special));
+  const names=es=>es.map(e=>e.s.name);
+  function lcs(a,b){
+    const d=Array.from({length:a.length+1},()=>new Uint32Array(b.length+1));
+    for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)d[i][j]=a[i]===b[j]?1+d[i+1][j+1]:Math.max(d[i+1][j],d[i][j+1]);
+    const pairs=[];let i=0,j=0;
+    while(i<a.length&&j<b.length){if(a[i]===b[j])pairs.push([i++,j++]);else if(d[i+1][j]>=d[i][j+1])i++;else j++}return pairs;
+  }
+  const freq=new Map();
+  regular.forEach(es=>{for(const n of new Set(names(es)))freq.set(n,(freq.get(n)||0)+1)});
+  const score=es=>es.length+names(es).reduce((n,x)=>n+(freq.get(x)||0)/Math.max(1,trips.length),0);
+  let seed=regular.reduce((best,es,i)=>score(es)>score(regular[best]||[])?i:best,0);
+  const base=regular[seed]?.length?regular[seed]:entries[seed]||[];
+  const complete=regular.find(es=>es.length>=base.length&&es.length>0)||base;
+  const axis=names(complete);
+  const dirs=entries.map((es,i)=>{const n=names(regular[i].length?regular[i]:es);return lcs(axis,n).length>=lcs(axis,[...n].reverse()).length?1:-1});
+  let rows=axis.map(name=>({name}));
+  const rowNames=()=>rows.map(r=>r.name);
+  function merge(es){
+    const pairs=lcs(rowNames(),names(es));let i=0,j=0;const next=[];
+    for(const [x,y] of [...pairs,[rows.length,es.length]]){
+      next.push(...rows.slice(i,x));
+      for(const e of es.slice(j,y)){const r={name:e.s.name};e.row=r;next.push(r)}
+      if(x<rows.length){es[y].row=rows[x];next.push(rows[x])}
+      i=x+1;j=y+1;
+    }rows=next;
+  }
+  regular.forEach((es,i)=>{
+    const oriented=dirs[i]<0?[...es].reverse():es;
+    // A terminal loop shares a trunk but has a distinct return leg.
+    const raw=names(es),current=rowNames(),last=current.at(-1);
+    const loop=dirs[i]<0&&raw[0]===last&&raw.length>2&&current.includes(raw.at(-1))&&raw.slice(1).some(n=>!current.includes(n));
+    if(loop){
+      let j=0;while(j<es.length&& (j===0||!current.includes(raw[j])))j++;
+      if(j>1&&j<es.length&&current.indexOf(raw[j])<current.length-2){
+        es[0].row=rows.at(-1);
+        for(const e of es.slice(1,j)){e.row={name:e.s.name};rows.push(e.row)}
+        merge([...es.slice(j)].reverse());return;
+      }
+    }
+    merge(oriented);
+  });
+  // Assign manipulations outside the regular axis, reusing rows only in travel order.
+  entries.forEach((es,i)=>{
+    const dir=dirs[i],used=new Set(es.filter(e=>e.row).map(e=>e.row));
+    let branch=false;
+    for(let j=0;j<es.length;j++){
+      const e=es[j];
+      if(e.divert)branch=true;
+      if(branch){e.row={name:e.s.name};rows.push(e.row);continue}
+      if(e.row)continue;
+      const prev=es.slice(0,j).reverse().find(x=>x.row)?.row,next=es.slice(j+1).find(x=>x.row)?.row;
+      const p=prev?rows.indexOf(prev):dir>0?-1:rows.length,n=next?rows.indexOf(next):dir>0?rows.length:-1;
+      const candidate=rows.find((r,k)=>r.name===e.s.name&&!used.has(r)&&(dir>0?k>p&&k<n:k<p&&k>n));
+      if(candidate)e.row=candidate;
+      else {e.row={name:e.s.name};const prefix=!prev&&!!next;const atStart=prefix?dir>0:dir<0;if(atStart)rows.unshift(e.row);else rows.push(e.row)}
+      used.add(e.row);
+    }
+  });
+  const maps=entries.map(es=>new Map(es.map(e=>[rows.indexOf(e.row),e.s]).sort((a,b)=>a[0]-b[0])));
+  return {rows:rowNames(),maps,dirs};
+}
 try{$('compact').value=localStorage.getItem('vozaky-density')||'all'}catch{}$('compact').onchange=()=>{try{localStorage.setItem('vozaky-density',$('compact').value)}catch{}render()};
 function minutes(t){if(t==null)return NaN;const [h,m]=t.split(':').map(Number);return h*60+m}
 function displayTime(t){return t==null?'—':String(Math.floor(minutes(t)/60)%24).padStart(2,'0')+':'+String(minutes(t)%60).padStart(2,'0')}
