@@ -1,0 +1,30 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Specifikace JSON v1 – Vozáky</title><style>*{box-sizing:border-box}body{font:16px/1.6 system-ui;margin:0;background:#f5f5f5;color:#222}main{max-width:900px;margin:auto;padding:24px}a{color:inherit}h1{color:#ff3636}table{border-collapse:collapse;width:100%}td,th{padding:9px;text-align:left;border-bottom:1px solid #8885;vertical-align:top}pre{overflow:auto;padding:16px;background:#8882;border-radius:8px}code{font-family:monospace}button{font:inherit;padding:8px 12px;cursor:pointer} @media(prefers-color-scheme:dark){body{background:#181818;color:#eee}}</style></head><body><main><nav><a href="./">← Vozáky</a></nav><h1>Specifikace JSON v1</h1><p>Formát pro přenos vozáků mezi samostatnými aplikacemi. Jeden soubor popisuje jeden vozák pro konkrétní provozní datum. Neobsahuje osobní směny ani kilometry.</p><h2>1. Hlavička</h2><table><tr><th>Atribut</th><th>Typ</th><th>Význam</th></tr><tr><td>version</td><td>integer</td><td>Povinný, hodnota 1.</td></tr><tr><td>date</td><td>string</td><td>Povinný, provozní datum YYYY-MM-DD.</td></tr><tr><td>label</td><td>string</td><td>Povinný, označení vozáku, např. 3/11.</td></tr><tr><td>coverage</td><td>string</td><td>Povinný, rozsah pokrytí; doložená hodnota partial pro neúplný vozák.</td></tr><tr><td>source</td><td>object</td><td>Povinný, zdroj dat; doložené položky type a reference (text).</td></tr><tr><td>trips</td><td>array</td><td>Povinný, seznam spojů v chronologickém pořadí.</td></tr></table><h2>2. Spoj (trips[])</h2><table><tr><th>Atribut</th><th>Typ</th><th>Význam</th></tr><tr><td>id</td><td>string</td><td>Povinný, jednoznačný identifikátor spoje v souboru.</td></tr><tr><td>line</td><td>string</td><td>Povinný, označení linky.</td></tr><tr><td>order</td><td>string</td><td>Povinný, označení pořadí.</td></tr><tr><td>number</td><td>integer</td><td>Povinný, číslo spoje.</td></tr><tr><td>kind</td><td>string</td><td>Povinný, druh spoje; doložená hodnota service.</td></tr><tr><td>stops</td><td>array</td><td>Povinný, zastávky v pořadí jízdy.</td></tr></table><h2>3. Zastávka (stops[])</h2><table><tr><th>Atribut</th><th>Typ</th><th>Význam</th></tr><tr><td>name</td><td>string</td><td>Povinný název zastávky.</td></tr><tr><td>time</td><td>string</td><td>Povinný hlavní čas, zpravidla odjezd.</td></tr><tr><td>arrival</td><td>string</td><td>Volitelný příjezd, pokud se liší od hlavního času.</td></tr><tr><td>stop_id</td><td>identifikátor</td><td>Volitelný identifikátor zastávky ze zdroje; zachovat původní hodnotu a typ.</td></tr></table><h2>4. Pravidla tvorby</h2><ul><li>Platný JSON v UTF-8, dvojité uvozovky, bez komentářů a koncových čárek.</li><li>Časy zapisovat jako HH:MM; po půlnoci v rámci stejného provozního dne použít 24:xx, 25:xx atd.</li><li>Každý spoj začíná první a končí poslední veřejnou zastávkou nebo zastávkou na trati. Depo, výjezd a zátah se samostatně neukládají.</li><li>Zachovat skutečné pořadí zastávek, včetně jednosměrných a opakovaných zastávek.</li><li>Při změně linky uvést správnou linku a pořadí u každého spoje.</li><li>Nevymýšlet chybějící časy ani identifikátory. Neúplný rozsah označit partial.</li><li>Při editaci zachovat neznámé atributy původního souboru.</li></ul><h2>5. Vzorový JSON</h2><p>Ilustrační časy, nikoli skutečný jízdní řád.</p><button id="copy">Kopírovat JSON</button><pre id="example">{
+  "version": 1,
+  "date": "2026-12-19",
+  "label": "3/11",
+  "coverage": "partial",
+  "source": {
+    "type": "mobilnitabla",
+    "reference": "261219-3-11.txt"
+  },
+  "trips": [
+    {
+      "id": "1",
+      "line": "3",
+      "order": "11",
+      "number": 1,
+      "kind": "service",
+      "stops": [
+        {
+          "name": "Ohrada",
+          "time": "23:58"
+        },
+        {
+          "name": "Palmovka",
+          "arrival": "24:03",
+          "time": "24:04"
+        }
+      ]
+    }
+  ]
+}</pre><h2>6. Rozsah ověření</h2><p>Dokumentace vychází z návrhu v1. Přesný výčet dalších hodnot coverage, source.type a kind ani závazný typ stop_id zatím nebyly ověřeny proti implementaci TramStats. Současný editor kontroluje version, trips, stops, name, time a arrival; ostatní pole zachovává, ale plně nevaliduje. Uvedené typy identifikátorů spojů a čísel linek odpovídají vzoru.</p></main><script>document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById('example').textContent);document.getElementById('copy').textContent='Zkopírováno'}catch(e){alert('Kopírování se nezdařilo; označte text ručně.')}}</script></body></html>
