@@ -74,17 +74,6 @@ function align(trips){
   }
   regular.forEach((es,i)=>{
     const oriented=dirs[i]<0?[...es].reverse():es;
-    // A terminal loop shares a trunk but has a distinct return leg.
-    const raw=names(es),current=rowNames(),last=current.at(-1);
-    const loop=dirs[i]<0&&raw[0]===last&&raw.length>2&&current.includes(raw.at(-1))&&raw.slice(1).some(n=>!current.includes(n));
-    if(loop){
-      let j=0;while(j<es.length&& (j===0||!current.includes(raw[j])))j++;
-      if(j>1&&j<es.length&&current.indexOf(raw[j])>=2&&current.indexOf(raw[j])<current.length-2){
-        es[0].row=rows.at(-1);
-        for(const e of es.slice(1,j)){e.row={name:e.s.name};rows.push(e.row)}
-        merge([...es.slice(j)].reverse());return;
-      }
-    }
     merge(oriented);
   });
   // Assign manipulations outside the regular axis, reusing rows only in travel order.
@@ -135,7 +124,7 @@ const lanes=new Map();for(let k=1;k<path.length;k++){const a=path[k-1],b=path[k]
 for(const {a,b,k} of edges){const rail=document.createElement('span'),low=Math.min(a.row,b.row),high=Math.max(a.row,b.row),lane=lanes.get(k).lane;rail.className='rail priorityRail'+(i===low?' first':'')+(i===high?' last':'')+(vi%4===1&&i!==low&&i!==high?' arrow':'')+(b.row<a.row?' up':'');rail.style.right=(8+lane*5)+'px';rail.style.setProperty('--rail-color',railColor(a.stop,b.stop));c.append(rail);}
 if(!s)return;decorateSectionCell(c,s);const time=document.createElement('span');time.className='times'+(own.intervals.length&&!inOwn(s)?' dim':'');if(s===path[0]?.stop||s===path.at(-1)?.stop)c.classList.add('terminal');if(s.arrival&&s.arrival!==s.time){const a=document.createElement('small');a.textContent=displayTime(s.arrival);time.append(a)}const dep=document.createElement('span');dep.textContent=displayTime(s.time);time.append(dep);c.append(time);
 if(s.break){const mark=document.createElement('small');mark.className='bpmark';const rec=records.find(r=>r.kind==='break'&&r.marks[0]===s);const duration=rec?minutes(flat[rec.b].s.time)-minutes(s.arrival??s.time):NaN;mark.textContent=s.break==='start'?(Number.isFinite(duration)&&duration>=0?'BP '+duration+' min':'BP zač.'):'BP kon.';time.append(mark)}if(s.duty){const mark=document.createElement('small');mark.className='dutymark';mark.textContent=s.duty==='start'?'Nástup':'Odstup';time.append(mark);const dot=document.createElement('span');dot.className='dutyDot';dot.title=mark.textContent;c.append(dot)}
-const trip=displayTrips[j],previous=displayTrips[j-1],end=previous?.stops.at(-1);if(s===trip.stops[0]&&end?.name===s.name&&(!ownOnly||ownStops.has(end)&&data.trips.indexOf(trip)===data.trips.indexOf(previous)+1)){const a=minutes(end.arrival??end.time),z=minutes(s.time),wait=z-a,bp=overlap(a,z);if(wait>0){const bottom=path.length>1?path[1].row<path[0].row:dirs[j]<0,con=document.createElement('div');con.className='connector'+(bottom?' bottom':'')+(bp?' bp':'');const label=document.createElement('span');label.textContent=wait+' min';con.title=displayTime(fmt(a))+'–'+displayTime(fmt(z));con.append(label);c.append(con);c.classList.add(bottom?'has-bottom':'has-top');row.cells[j]?.classList.add(bottom?'has-bottom':'has-top')}}
+const trip=displayTrips[j],previous=displayTrips[j-1],end=previous?.stops.at(-1);if(s===trip.stops[0]&&end?.name===s.name&&(!ownOnly||ownStops.has(end)&&data.trips.indexOf(trip)===data.trips.indexOf(previous)+1)){const a=minutes(end.arrival??end.time),z=minutes(s.time),wait=z-a,bp=overlap(a,z);if(wait>=0){const bottom=path.length>1?path[1].row<path[0].row:dirs[j]<0,con=document.createElement('div');con.className='connector'+(bottom?' bottom':'')+(bp?' bp':'');const label=document.createElement('span');label.textContent=wait>=2?wait+' min':'';con.title=displayTime(fmt(a))+'–'+displayTime(fmt(z));con.append(label);c.append(con);c.classList.add(bottom?'has-bottom':'has-top');row.cells[j]?.classList.add(bottom?'has-bottom':'has-top')}}
 })});wrap.append(table);details.append(wrap);root.append(details)}$('grid').replaceChildren(root);renderWorkspace()}
 function renderWorkspace(){
 const editing=mode==='visual',split=editing&&layout==='split'&&window.innerWidth>850;
