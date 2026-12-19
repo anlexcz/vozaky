@@ -1,0 +1,1441 @@
+{
+  "description": "Syntetické scénáře E7; každý výskyt a čas musí být zachován v úplném modelu. Očekávání jsou návrhový kontrakt, nikoli výsledky testů.",
+  "cases": [
+    {
+      "id": "M01",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M01",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": "06:05"
+              },
+              {
+                "name": "C",
+                "time": "06:10"
+              },
+              {
+                "name": "D",
+                "time": "06:15"
+              },
+              {
+                "name": "E",
+                "time": "06:20"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "E",
+                "time": "06:30"
+              },
+              {
+                "name": "D",
+                "time": "06:35"
+              },
+              {
+                "name": "C",
+                "time": "06:40"
+              },
+              {
+                "name": "B",
+                "time": "06:45"
+              },
+              {
+                "name": "A",
+                "time": "06:50"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      }
+    },
+    {
+      "id": "M02",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M02",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": "06:05"
+              },
+              {
+                "name": "C",
+                "time": "06:10"
+              },
+              {
+                "name": "D",
+                "time": "06:15"
+              },
+              {
+                "name": "E",
+                "time": "06:20"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "E",
+                "time": "06:30"
+              },
+              {
+                "name": "Y",
+                "time": "06:35"
+              },
+              {
+                "name": "X",
+                "time": "06:40"
+              },
+              {
+                "name": "B",
+                "time": "06:45"
+              },
+              {
+                "name": "A",
+                "time": "06:50"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "X",
+          "Y",
+          "E"
+        ]
+      }
+    },
+    {
+      "id": "M03",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M03",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "V",
+                "time": "06:00"
+              },
+              {
+                "name": "A",
+                "time": "06:05",
+                "section": "pull_out"
+              },
+              {
+                "name": "B",
+                "time": "06:10"
+              },
+              {
+                "name": "C",
+                "time": "06:15"
+              },
+              {
+                "name": "D",
+                "time": "06:20"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "D",
+                "time": "06:30"
+              },
+              {
+                "name": "C",
+                "time": "06:35"
+              },
+              {
+                "name": "B",
+                "time": "06:40"
+              },
+              {
+                "name": "A",
+                "time": "06:45"
+              }
+            ]
+          },
+          {
+            "id": "3",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:55"
+              },
+              {
+                "name": "B",
+                "time": "07:00"
+              },
+              {
+                "name": "C",
+                "time": "07:05",
+                "section": "pull_in"
+              },
+              {
+                "name": "Z",
+                "time": "07:10"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "V",
+          "A",
+          "B",
+          "C",
+          "D",
+          "Z"
+        ],
+        "empty": [
+          [
+            "3",
+            "D"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "M04",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M04",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": "06:05"
+              },
+              {
+                "name": "C",
+                "time": "06:10"
+              },
+              {
+                "name": "D",
+                "time": "06:15"
+              },
+              {
+                "name": "E",
+                "time": "06:20"
+              },
+              {
+                "name": "F",
+                "time": "06:25"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "F",
+                "time": "06:35"
+              },
+              {
+                "name": "G",
+                "time": "06:40"
+              },
+              {
+                "name": "H",
+                "time": "06:45"
+              },
+              {
+                "name": "C",
+                "time": "06:50"
+              },
+              {
+                "name": "B",
+                "time": "06:55"
+              },
+              {
+                "name": "A",
+                "time": "07:00"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G",
+          "H"
+        ]
+      }
+    },
+    {
+      "id": "M05",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M05",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": "06:05"
+              },
+              {
+                "name": "C",
+                "time": "06:10"
+              },
+              {
+                "name": "D",
+                "time": "06:15"
+              },
+              {
+                "name": "B",
+                "time": "06:20"
+              },
+              {
+                "name": "E",
+                "time": "06:25"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "B",
+          "E"
+        ]
+      }
+    },
+    {
+      "id": "M06",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M06",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": "06:05"
+              },
+              {
+                "name": "C",
+                "time": "06:10"
+              },
+              {
+                "name": "D",
+                "time": "06:15"
+              },
+              {
+                "name": "E",
+                "time": "06:20"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "E",
+                "time": "06:30"
+              },
+              {
+                "name": "D",
+                "time": "06:35"
+              },
+              {
+                "name": "C",
+                "time": "06:40"
+              },
+              {
+                "name": "B",
+                "time": "06:45"
+              },
+              {
+                "name": "A",
+                "time": "06:50"
+              }
+            ]
+          },
+          {
+            "id": "3",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "07:00"
+              },
+              {
+                "name": "B",
+                "time": "07:05",
+                "diversion": "start"
+              },
+              {
+                "name": "X",
+                "time": "07:10"
+              },
+              {
+                "name": "Y",
+                "time": "07:15"
+              },
+              {
+                "name": "D",
+                "time": "07:20",
+                "diversion": "end"
+              },
+              {
+                "name": "E",
+                "time": "07:25"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "X",
+          "Y",
+          "D",
+          "E"
+        ]
+      }
+    },
+    {
+      "id": "M07",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M07",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "9",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": "06:05"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "10",
+            "order": "1",
+            "stops": [
+              {
+                "name": "B",
+                "time": "06:05"
+              },
+              {
+                "name": "C",
+                "time": "06:10"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "sameColumn": true
+      }
+    },
+    {
+      "id": "M08",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M08",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "10:00"
+              },
+              {
+                "name": "B",
+                "time": "10:05",
+                "break": "start"
+              },
+              {
+                "name": "C",
+                "time": "10:10"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "C",
+                "time": "10:39"
+              },
+              {
+                "name": "B",
+                "time": "10:45",
+                "break": "end"
+              },
+              {
+                "name": "A",
+                "time": "10:50"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "breakMinutes": 40,
+        "layoverMinutes": 29
+      }
+    },
+    {
+      "id": "M09",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M09",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "C",
+                "time": "06:00"
+              },
+              {
+                "name": "D",
+                "time": "06:05"
+              },
+              {
+                "name": "E",
+                "time": "06:10"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "E",
+                "time": "06:20"
+              },
+              {
+                "name": "D",
+                "time": "06:25"
+              },
+              {
+                "name": "C",
+                "time": "06:30"
+              },
+              {
+                "name": "B",
+                "time": "06:35"
+              },
+              {
+                "name": "A",
+                "time": "06:40"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "E",
+          "D",
+          "C",
+          "B",
+          "A"
+        ]
+      }
+    },
+    {
+      "id": "M10",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M10",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": "06:05"
+              },
+              {
+                "name": "C",
+                "time": "06:10"
+              },
+              {
+                "name": "D",
+                "time": "06:15"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "D",
+                "time": "06:25"
+              },
+              {
+                "name": "C",
+                "time": "06:30"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
+      }
+    },
+    {
+      "id": "M11",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M11",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": "06:05"
+              },
+              {
+                "name": "C",
+                "time": "06:10"
+              },
+              {
+                "name": "D",
+                "time": "06:15"
+              },
+              {
+                "name": "E",
+                "time": "06:20"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "C",
+                "time": "06:30"
+              },
+              {
+                "name": "B",
+                "time": "06:35"
+              },
+              {
+                "name": "A",
+                "time": "06:40"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      }
+    },
+    {
+      "id": "M12",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M12",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00",
+                "disruption": "start"
+              },
+              {
+                "name": "X",
+                "time": "06:05"
+              },
+              {
+                "name": "Y",
+                "time": "06:10"
+              },
+              {
+                "name": "D",
+                "time": "06:15",
+                "disruption": "end"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "D",
+                "time": "06:25"
+              },
+              {
+                "name": "Y",
+                "time": "06:30"
+              },
+              {
+                "name": "X",
+                "time": "06:35"
+              },
+              {
+                "name": "A",
+                "time": "06:40"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "A",
+          "X",
+          "Y",
+          "D"
+        ]
+      }
+    },
+    {
+      "id": "M13",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M13",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": "06:05"
+              },
+              {
+                "name": "C",
+                "time": "06:10"
+              },
+              {
+                "name": "D",
+                "time": "06:15"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "D",
+                "time": "06:25"
+              },
+              {
+                "name": "C",
+                "time": "06:30"
+              },
+              {
+                "name": "B",
+                "time": "06:35"
+              },
+              {
+                "name": "A",
+                "time": "06:40"
+              }
+            ]
+          },
+          {
+            "id": "3",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:50"
+              },
+              {
+                "name": "B",
+                "time": "06:55",
+                "diversion": "start"
+              },
+              {
+                "name": "X",
+                "time": "07:00"
+              },
+              {
+                "name": "Z",
+                "time": "07:05",
+                "diversion": "end"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "X",
+          "Z"
+        ]
+      }
+    },
+    {
+      "id": "M14",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M14",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00",
+                "disruption": "start"
+              },
+              {
+                "name": "B",
+                "time": "06:05",
+                "diversion": "start"
+              },
+              {
+                "name": "X",
+                "time": "06:10"
+              },
+              {
+                "name": "D",
+                "time": "06:15",
+                "diversion": "end",
+                "disruption": "end"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "priority": [
+          "diversion",
+          "disruption"
+        ]
+      }
+    },
+    {
+      "id": "M15",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M15",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "23:55"
+              },
+              {
+                "name": "B",
+                "time": "24:05"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "displayTimes": [
+          "23:55",
+          "00:05"
+        ]
+      }
+    },
+    {
+      "id": "M16",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M16",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": null
+              },
+              {
+                "name": "C",
+                "time": "06:10"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "unknownVisible": true
+      }
+    },
+    {
+      "id": "M17",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M17",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00",
+                "duty": "start"
+              },
+              {
+                "name": "B",
+                "time": "06:05",
+                "duty": "end"
+              },
+              {
+                "name": "C",
+                "time": "06:10"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "C",
+                "time": "06:20"
+              },
+              {
+                "name": "B",
+                "time": "06:25",
+                "duty": "start"
+              },
+              {
+                "name": "A",
+                "time": "06:30",
+                "duty": "end"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "ownIntervals": 2,
+        "ownRows": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "M18",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M18",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": "06:05",
+                "transfer": "start"
+              },
+              {
+                "name": "X",
+                "time": "06:10"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "2",
+            "order": "1",
+            "stops": [
+              {
+                "name": "Y",
+                "time": "06:20"
+              },
+              {
+                "name": "C",
+                "time": "06:25",
+                "transfer": "end"
+              },
+              {
+                "name": "D",
+                "time": "06:30"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "transferIntervals": 1
+      }
+    },
+    {
+      "id": "M19",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M19",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": "06:05"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "X",
+                "time": "06:15"
+              },
+              {
+                "name": "Y",
+                "time": "06:20"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "noInventedConnection": true
+      }
+    },
+    {
+      "id": "M20",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M20",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": "06:05"
+              },
+              {
+                "name": "C",
+                "time": "06:10"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:20"
+              },
+              {
+                "name": "X",
+                "time": "06:25"
+              },
+              {
+                "name": "C",
+                "time": "06:30"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "rowsContain": [
+          "A",
+          "B",
+          "X",
+          "C"
+        ]
+      }
+    },
+    {
+      "id": "M21",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M21",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00",
+                "arrival": "05:59"
+              },
+              {
+                "name": "B",
+                "time": "06:05"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "arrival": "05:59",
+        "departure": "06:00"
+      }
+    },
+    {
+      "id": "M22",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M22",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "9",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": "06:05"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "line": "10",
+            "order": "1",
+            "stops": [
+              {
+                "name": "B",
+                "time": "06:15"
+              },
+              {
+                "name": "C",
+                "time": "06:20"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "sameColumn": false,
+        "layoverMinutes": 10
+      }
+    },
+    {
+      "id": "M23",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M23",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": "06:05"
+              },
+              {
+                "name": "C",
+                "time": "06:10"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "A",
+          "B",
+          "C"
+        ]
+      }
+    },
+    {
+      "id": "M24",
+      "input": {
+        "version": 1,
+        "date": "2026-12-19",
+        "label": "M24",
+        "coverage": "partial",
+        "trips": [
+          {
+            "id": "1",
+            "line": "1",
+            "order": "1",
+            "stops": [
+              {
+                "name": "A",
+                "time": "06:00"
+              },
+              {
+                "name": "B",
+                "time": "06:05"
+              },
+              {
+                "name": "A",
+                "time": "06:10"
+              },
+              {
+                "name": "C",
+                "time": "06:15"
+              },
+              {
+                "name": "A",
+                "time": "06:20"
+              },
+              {
+                "name": "D",
+                "time": "06:25"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "A",
+          "B",
+          "A",
+          "C",
+          "A",
+          "D"
+        ]
+      }
+    }
+  ]
+}
