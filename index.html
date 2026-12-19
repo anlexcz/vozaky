@@ -101,7 +101,7 @@ function align(trips){
     for(let j=0;j<es.length;j++){
       const e=es[j];
       if(e.divert)branch=true;
-      if(branch){e.row={name:e.s.name};rows.push(e.row);continue}
+      if(branch){e.row={name:e.s.name};if(dir<0)rows.unshift(e.row);else rows.push(e.row);continue}
       if(e.row)continue;
       const prev=es.slice(0,j).reverse().find(x=>x.row)?.row,next=es.slice(j+1).find(x=>x.row)?.row;
       const p=prev?rows.indexOf(prev):dir>0?-1:rows.length,n=next?rows.indexOf(next):dir>0?rows.length:-1;
