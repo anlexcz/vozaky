@@ -79,7 +79,7 @@ function align(trips){
     const loop=dirs[i]<0&&raw[0]===last&&raw.length>2&&current.includes(raw.at(-1))&&raw.slice(1).some(n=>!current.includes(n));
     if(loop){
       let j=0;while(j<es.length&& (j===0||!current.includes(raw[j])))j++;
-      if(j>1&&j<es.length&&current.indexOf(raw[j])<current.length-2){
+      if(j>1&&j<es.length&&current.indexOf(raw[j])>=2&&current.indexOf(raw[j])<current.length-2){
         es[0].row=rows.at(-1);
         for(const e of es.slice(1,j)){e.row={name:e.s.name};rows.push(e.row)}
         merge([...es.slice(j)].reverse());return;
@@ -100,12 +100,12 @@ function align(trips){
       const p=prev?rows.indexOf(prev):dir>0?-1:rows.length,n=next?rows.indexOf(next):dir>0?rows.length:-1;
       const candidate=rows.find((r,k)=>r.name===e.s.name&&!used.has(r)&&(dir>0?k>p&&k<n:k<p&&k>n));
       if(candidate)e.row=candidate;
-      else {e.row={name:e.s.name};const prefix=!prev&&!!next;const atStart=prefix?dir>0:dir<0;if(atStart)rows.unshift(e.row);else rows.push(e.row)}
+      else {e.row={name:e.s.name};const prefix=!prev&&!!next;const atStart=prefix?dir>0:dir<0;if(atStart){const prior=es.slice(0,j).reverse().find(x=>x.row);if(prior&&rows.indexOf(prior.row)<rows.indexOf(next))rows.splice(rows.indexOf(prior.row)+1,0,e.row);else rows.unshift(e.row)}else rows.push(e.row)}
       used.add(e.row);
     }
   });
-  const maps=entries.map(es=>new Map(es.map(e=>[rows.indexOf(e.row),e.s]).sort((a,b)=>a[0]-b[0])));
-  return {rows:rowNames(),maps,dirs};
+  const paths=entries.map(es=>es.map(e=>({row:rows.indexOf(e.row),stop:e.s})));const maps=paths.map(path=>new Map(path.map(e=>[e.row,e.stop]).sort((a,b)=>a[0]-b[0])));
+  return {rows:rowNames(),maps,dirs,paths};
 }
 try{$('compact').value=localStorage.getItem('vozaky-density')||'all'}catch{}$('compact').onchange=()=>{try{localStorage.setItem('vozaky-density',$('compact').value)}catch{}render()};
 function minutes(t){if(t==null)return NaN;const [h,m]=t.split(':').map(Number);return h*60+m}
@@ -119,21 +119,21 @@ $('raw').hidden=true;$('grid').hidden=false;$('menu').open=false;
 const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
 const first=data.trips.find(t=>t.stops.length)?.stops[0],last=[...data.trips].reverse().find(t=>t.stops.length)?.stops.at(-1);
 $('heading').textContent=data.label??'';const subtitle=document.createElement('small');subtitle.textContent=[data.date?.split('-').reverse().join('. '),first&&last?displayTime(first.time)+'–'+displayTime(last.time):''].filter(Boolean).join(' · ');$('heading').append(subtitle);document.querySelectorAll('[data-density]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.density===$('compact').value)));
-$('compactControl').hidden=false;const root=document.createDocumentFragment(),{intervals,warnings}=ranges(data.trips,'break'),own=ranges(data.trips,'duty');warnings.push(...own.warnings);$('scope').hidden=!own.intervals.length;const inOwn=s=>own.intervals.some(([x,y])=>minutes(s.time)>=x&&minutes(s.arrival??s.time)<=y);const shown=$('scope').value==='own'&&own.intervals.length?data.trips.map(t=>({...t,stops:t.stops.filter(inOwn)})).filter(t=>t.stops.length):data.trips;
+$('compactControl').hidden=false;const root=document.createDocumentFragment(),{intervals,warnings}=ranges(data.trips,'break'),own=ranges(data.trips,'duty');warnings.push(...own.warnings);$('scope').hidden=!own.intervals.length;const inOwn=s=>own.intervals.some(([x,y])=>minutes(s.time)>=x&&minutes(s.arrival??s.time)<=y);const ownOnly=$('scope').value==='own'&&own.intervals.length;const shown=data.trips;const ownStops=new Set();let active=false;for(const t of data.trips)for(const s of t.stops){if(s.duty==='start')active=true;if(active||s.duty==='end')ownStops.add(s);if(s.duty==='end')active=false;}
 const overlap=(a,b)=>intervals.reduce((n,[x,y])=>n+Math.max(0,Math.min(b,y)-Math.max(a,x)),0);
 if(warnings.length){const p=document.createElement('p');p.textContent=warnings.join(' · ');p.style.color='#d97706';root.append(p)}
 const old=[...$('grid').querySelectorAll('details')].map(d=>d.open);
 for(const [bi,b] of blocks(shown).entries()){
 const details=document.createElement('details');details.open=old[bi]??true;const summary=document.createElement('summary'),badge=document.createElement('span'),meta=document.createElement('span');badge.className='linebadge';badge.textContent=b.line??'—';meta.className='meta';meta.textContent=(b.linked?'↳ návaznost · ':'')+b.trips.length+' spojů · '+displayTime(b.trips[0].stops[0]?.time)+'–'+displayTime(b.trips.at(-1).stops.at(-1)?.time);summary.append(badge,meta);details.append(summary);
-const wrap=document.createElement('div');wrap.className='tablewrap';const table=document.createElement('table'),body=table.createTBody();const {rows,maps,dirs}=align(b.trips);
+const wrap=document.createElement('div');wrap.className='tablewrap';const table=document.createElement('table'),body=table.createTBody();const model=align(b.trips),rows=model.rows;let maps=model.maps,dirs=model.dirs;if(ownOnly){maps=maps.map(m=>new Map([...m].filter(([,s])=>ownStops.has(s))));}const retained=maps.map((m,i)=>m.size?i:-1).filter(i=>i>=0);if(!retained.length)continue;if(ownOnly){maps=retained.map(i=>maps[i]);dirs=retained.map(i=>dirs[i]);}const displayTrips=ownOnly?retained.map(i=>b.trips[i]):b.trips;
 const step=mode==='visual'&&sectionTool?0:$('compact').value==='overview'?15:$('compact').value==='compact'?6:0,prev=maps.map(()=>null),visible=[];
-rows.forEach((name,i)=>{let keep=!step;maps.forEach((m,j)=>{const s=m.get(i),keys=[...m.keys()];if(!s)return;const t=minutes(s.time);if(i===keys[0]||i===keys.at(-1)||s.time===null||s.section||s.transfer||s.diversion||s.disruption||s.break||s.duty||s.arrival&&s.arrival!==s.time||prev[j]===null||Math.abs(t-prev[j])>=step)keep=true});if(keep){visible.push(i);maps.forEach((m,j)=>{if(m.has(i)&&m.get(i).time!==null)prev[j]=minutes(m.get(i).time)})}});
+rows.forEach((name,i)=>{if(ownOnly&&!maps.some(m=>m.has(i)))return;let keep=!step;maps.forEach((m,j)=>{const s=m.get(i),keys=[...m.keys()];if(!s)return;const t=minutes(s.time);if(i===keys[0]||i===keys.at(-1)||s.time===null||s.section||s.transfer||s.diversion||s.disruption||s.break||s.duty||s.arrival&&s.arrival!==s.time||prev[j]===null||Math.abs(t-prev[j])>=step)keep=true});if(keep){visible.push(i);maps.forEach((m,j)=>{if(m.has(i)&&m.get(i).time!==null)prev[j]=minutes(m.get(i).time)})}});
 visible.forEach((i,vi)=>{const row=body.insertRow();const nameCell=row.insertCell();nameCell.textContent=rows[i];if(maps.some(m=>m.has(i)&&(i===[...m.keys()][0]||i===[...m.keys()].at(-1))))nameCell.classList.add('terminal');maps.forEach((m,j)=>{const c=row.insertCell(),s=m.get(i),keys=[...m.keys()],lo=keys[0],hi=keys.at(-1);if(i<lo||i>hi||lo===undefined)return;
 const rail=document.createElement('span');rail.className='rail'+(i===lo?' first':'')+(i===hi?' last':'')+(vi%4===1?' arrow':'')+(dirs[j]<0?' up':'');
 const before=keys.filter(k=>k<=i).at(-1),after=keys.find(k=>k>=i),p=m.get(before),q=m.get(after);const t1=minutes(p.arrival??p.time),t2=minutes(q.time);if(intervals.some(([x,y])=>Math.min(t1,t2)>=x&&Math.max(t1,t2)<=y))rail.classList.add('bp');else if(own.intervals.length)rail.classList.add(own.intervals.some(([x,y])=>Math.min(t1,t2)>=x&&Math.max(t1,t2)<=y)?'own':'dim');c.append(rail);
 if(!s)return;decorateSectionCell(c,s);const time=document.createElement('span');time.className='times'+(own.intervals.length&&!inOwn(s)?' dim':'');if(i===lo||i===hi)c.classList.add('terminal');if(s.arrival&&s.arrival!==s.time){const a=document.createElement('small');a.textContent=displayTime(s.arrival);time.append(a)}const dep=document.createElement('span');dep.textContent=displayTime(s.time);time.append(dep);c.append(time);
 if(s.break){const mark=document.createElement('small');mark.className='bpmark';mark.textContent=s.break==='start'?'BP zač.':'BP kon.';time.append(mark)}if(s.duty){const mark=document.createElement('small');mark.className='dutymark';mark.textContent=s.duty==='start'?'Nástup':'Odstup';time.append(mark)}
-const trip=b.trips[j],previous=b.trips[j-1],end=previous?.stops.at(-1);if(s===trip.stops[0]&&end?.name===s.name){const a=minutes(end.arrival??end.time),z=minutes(s.time),wait=z-a,bp=overlap(a,z);if(wait>0){const bottom=dirs[j]<0,con=document.createElement('div');con.className='connector'+(bottom?' bottom':'')+(bp?' bp':'');const label=document.createElement('span');label.textContent=bp?(bp===wait?'BP '+bp+' min':'BP '+bp+'/'+wait+' min'):wait+' min';con.title=displayTime(fmt(a))+'–'+displayTime(fmt(z));con.append(label);c.append(con);c.classList.add(bottom?'has-bottom':'has-top');row.cells[j]?.classList.add(bottom?'has-bottom':'has-top')}}
+const trip=displayTrips[j],previous=displayTrips[j-1],end=previous?.stops.at(-1);if(s===trip.stops[0]&&end?.name===s.name&&(!ownOnly||ownStops.has(end)&&data.trips.indexOf(trip)===data.trips.indexOf(previous)+1)){const a=minutes(end.arrival??end.time),z=minutes(s.time),wait=z-a,bp=overlap(a,z);if(wait>0){const bottom=dirs[j]<0,con=document.createElement('div');con.className='connector'+(bottom?' bottom':'')+(bp?' bp':'');const label=document.createElement('span');label.textContent=bp?(bp===wait?'BP '+bp+' min':'BP '+bp+'/'+wait+' min'):wait+' min';con.title=displayTime(fmt(a))+'–'+displayTime(fmt(z));con.append(label);c.append(con);c.classList.add(bottom?'has-bottom':'has-top');row.cells[j]?.classList.add(bottom?'has-bottom':'has-top')}}
 })});wrap.append(table);details.append(wrap);root.append(details)}$('grid').replaceChildren(root);renderWorkspace()}
 function renderWorkspace(){
 const editing=mode==='visual',split=editing&&layout==='split'&&window.innerWidth>850;
