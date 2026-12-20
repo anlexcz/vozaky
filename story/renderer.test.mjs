@@ -48,3 +48,22 @@ test('arrow panels on one line align columns and draw no terminal connectors',as
  assert.equal(printed.get('10:20'),printed.get('11:40'));
  assert.ok(strokes.length>0&&strokes.every(p=>p.every(([x])=>x===p[0][0])));
 });
+
+test('post renders 4:5 using shared layout without a photo or duty range',async()=>{
+ const {render}=await import('./renderer.js');
+ const {buildModel}=await import('./model.js');
+ const model=buildModel({version:1,date:'2026-01-01',trips:[{line:'17',order:'32',stops:[{name:'A',time:'10:00'},{name:'B',time:'10:20'}]},{line:'17',order:'32',stops:[{name:'B',time:'10:30'},{name:'A',time:'10:50'}]}]});
+ const printed=[];
+ const ctx=new Proxy({font:'',measureText(s){return {width:String(s).length*Number(this.font.match(/(\d+)px/)?.[1]??30)*.53}},fillText(s){printed.push(String(s))},drawImage(){throw Error('Post cannot draw photos')},createRadialGradient(){return {addColorStop(){}}}},{get(t,k){return k in t?t[k]:()=>{}}});
+ const canvas={width:1080,height:1920,getContext:()=>ctx};
+ const result=render(canvas,model,{format:'post',mode:'arrows',photo:{width:10,height:10},manual:{from:'01:00',to:'02:00'}});
+ assert.equal(result.ok,true);
+ assert.match(result.message,/Vozák se šipkami/);
+ assert.equal(canvas.height,1350);assert.equal(canvas.width,1080);
+ assert.ok(printed.includes('17')&&printed.includes('/32')&&printed.includes('01. 01. 2026'));
+ assert.ok(!printed.includes('10:00–10:50')&&!printed.includes('01:00–02:00'));
+ printed.length=0;
+ assert.equal(render(canvas,model,{mode:'arrows'}).ok,true);
+ assert.equal(canvas.height,1920);
+ assert.ok(printed.includes('10:00–10:50'));
+});

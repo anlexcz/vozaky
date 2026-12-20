@@ -252,8 +252,8 @@ function outlined(ctx,value,x,y,size,color=white,bold=true,photo=false){
  if(photo){ctx.save();ctx.lineJoin='round';ctx.strokeStyle='#101012';ctx.lineWidth=Math.max(2,size*.046);ctx.strokeText(value,x,y);ctx.restore()}
  ctx.fillStyle=color;ctx.fillText(value,x,y);
 }
-function drawHeaderNumber(ctx,parts,x,y,width,photo){
- let size=166;
+function drawHeaderNumber(ctx,parts,x,y,width,photo,maxSize=166){
+ let size=maxSize;
  const partSize=(p,s)=>p.role==='line'?s:Math.round(s*(p.role==='order'?.61:.42));
  const measure=(s)=>parts.reduce((sum,p)=>{font(ctx,partSize(p,s),true);return sum+ctx.measureText(p.value).width},0);
  while(size>58&&measure(size)>width)size--;
@@ -264,26 +264,41 @@ function drawHeaderNumber(ctx,parts,x,y,width,photo){
 }
 
 export function render(canvas,model,options={}){
- const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H);
+ const post=options.format==='post',height=post?1350:H;
+ if(canvas.width!==W)canvas.width=W;
+ if(canvas.height!==height)canvas.height=height;
+ const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,height);
  if(model&&options.showArrivals===false)model=departureOnly(model);
- const mandatory=model?.rows.filter(r=>r.kind!=='stop'||r.required).length??0;
- const compactHeader=mandatory>15||model?.trips>6;
- const heroH=compactHeader?455:mandatory<=8?555:500;
- const shift=compactHeader?-12:mandatory<=8?55:20;
- background(ctx,options.photo,options,heroH+45);
- text(ctx,'A',920,238+shift/2,120,white,false,headline);
- if(!model){text(ctx,'VOZÁKY',76,280,140,red,false,headline);text(ctx,'Story',76,365,52);text(ctx,'Otevři JSON vozáku',76,530,38,'#aaa');return {ok:false,message:'Otevři JSON pro náhled.'}}
- const baseline=335+shift;
- if(!drawHeaderNumber(ctx,headerParts(model,options.order!==false),76,baseline,830,!!options.photo))return {ok:false,message:'Linky a pořadí se nevejdou do hlavičky.'};
- const period=options.manual?timeRange(options.manual.from,options.manual.to):timeRange(model.from,model.to);
- const metaY=baseline+61;
- outlined(ctx,period,76,metaY,42,white,true,!!options.photo);
- if(options.date!==false&&model.date){
-  const date=model.date.split('-').reverse().join('. ');
-  font(ctx,42,true);const px=76+ctx.measureText(period).width+29;
-  outlined(ctx,'·  '+date,px,metaY,32,'#e6e6e8',true,!!options.photo);
+ let top,bottom;
+ if(post){
+  // Flat, compact 4:5 card; never render a photo or the shift time.
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,height);
+  text(ctx,'A',920,150,94,white,false,headline);
+  if(!model){text(ctx,'VOZÁKY',76,142,100,red,false,headline);text(ctx,'Otevři JSON vozáku',76,220,38,'#aaa');return {ok:false,message:'Otevři JSON pro náhled.'}}
+  if(!drawHeaderNumber(ctx,headerParts(model,options.order!==false),76,139,805,false,104))return {ok:false,message:'Linky a pořadí se nevejdou do hlavičky.'};
+  if(options.date!==false&&model.date)text(ctx,model.date.split('-').reverse().join('. '),76,188,32,'#ddd',true);
+  top=222;bottom=height-60;
+ }else{
+  const mandatory=model?.rows.filter(r=>r.kind!=='stop'||r.required).length??0;
+  const compactHeader=mandatory>15||model?.trips>6;
+  const heroH=compactHeader?455:mandatory<=8?555:500;
+  const shift=compactHeader?-12:mandatory<=8?55:20;
+  background(ctx,options.photo,options,heroH+45);
+  text(ctx,'A',920,238+shift/2,120,white,false,headline);
+  if(!model){text(ctx,'VOZÁKY',76,280,140,red,false,headline);text(ctx,'Story',76,365,52);text(ctx,'Otevři JSON vozáku',76,530,38,'#aaa');return {ok:false,message:'Otevři JSON pro náhled.'}}
+  const baseline=335+shift;
+  if(!drawHeaderNumber(ctx,headerParts(model,options.order!==false),76,baseline,830,!!options.photo))return {ok:false,message:'Linky a pořadí se nevejdou do hlavičky.'};
+  const period=options.manual?timeRange(options.manual.from,options.manual.to):timeRange(model.from,model.to);
+  const metaY=baseline+61;
+  outlined(ctx,period,76,metaY,42,white,true,!!options.photo);
+  if(options.date!==false&&model.date){
+   const date=model.date.split('-').reverse().join('. ');
+   font(ctx,42,true);const px=76+ctx.measureText(period).width+29;
+   outlined(ctx,'·  '+date,px,metaY,32,'#e6e6e8',true,!!options.photo);
+  }
+  top=Math.max(heroH+20,metaY+42);bottom=1690;
  }
- const top=Math.max(heroH+20,metaY+42),bottom=1690,available=bottom-top;
+ const available=bottom-top;
  ctx.fillStyle=red;ctx.fillRect(76,top-12,928,3);
  if(model.invalidDuty||!model.rows.length){text(ctx,'Není dostupný výkon.',76,top+90,40,'#ddd');return {ok:false,message:model.invalidDuty?'Neplatné hranice osobního výkonu.':'Vozák neobsahuje zastávky.'}}
  const mode=options.mode??'auto';
