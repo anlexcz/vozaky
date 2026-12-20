@@ -1,5 +1,5 @@
 import {displayTime,timeRange,abbreviate,departureOnly} from './model.js?v=5';
-import {planBlocks,isHub} from './layout.js?v=4';
+import {planBlocks,selectDistributedRows,emphasizedStop,emphasizedRow} from './layout.js?v=7';
 const W=1080,H=1920,red='#ff3636',amber='#d9a441',bg='#101012',white='#f7f7f8';
 const face='Inter, system-ui, sans-serif',headline='Bebas, Impact, sans-serif';
 const font=(ctx,size,bold=false,family=face)=>ctx.font=(bold?'700 ':'400 ')+size+'px '+family;
@@ -10,6 +10,17 @@ function fit(ctx,s,x,y,width,size,color=white,bold=false,family=face,min=26){
  font(ctx,size,bold,family);
  if(ctx.measureText(s).width>width)return false;
  text(ctx,s,x,y,size,color,bold,family);return true;
+}
+function nameFits(ctx,r,width,primary,minFull,minShort){
+ font(ctx,minFull,primary);if(ctx.measureText(r.name).width<=width)return true;
+ font(ctx,minShort,primary);return ctx.measureText(abbreviate(r.name)).width<=width;
+}
+function timelineFits(ctx,r,columns){
+ if(r.kind!=='stop'||r.required)return true;
+ const primary=emphasizedStop(r);
+ if(columns===2)return nameFits(ctx,r,445-38,primary,25,24);
+ font(ctx,34,primary);
+ return nameFits(ctx,r,928-38-22-ctx.measureText(timeRange(r.arrival,r.departure)).width,primary,27,25);
 }
 function cover(ctx,img,height,{position=50,positionY=50,zoom=100,shade=50}={}){
  const scale=Math.max(W/img.width,height/img.height)*Math.max(1,zoom/100);
@@ -32,20 +43,12 @@ function background(ctx,photo,options,height){
 function layout(rows,available,ctx){
  const min=68;
  const compact=rows.filter(r=>r.kind!=='stop'||r.required);
- const optional=rows.filter(r=>r.kind==='stop'&&!r.required&&!r.hidden&&/nádraží|náměstí|andel|anděl|palmovka|divadlo|kobylisy|flor[ae]|lazarská|želivského/i.test(r.name));
- const optionalSet=new Set(optional);
- const preferred=rows.filter(r=>r.kind!=='stop'||r.required||optionalSet.has(r));
  const cap=Math.floor(available/min);
- // One columns first; use two if essential rows cannot fit in one.
+ // One column first; use two if essential rows cannot fit in one.
  let cols=compact.length<=cap?1:2;
  const capacity=cap*cols;
  if(compact.length>capacity)return {overflow:true,rows:[],columns:cols};
- let chosen=preferred.length<=capacity?preferred:compact;
- if(chosen.length<capacity&&chosen!==preferred){
-  const keep=new Set(compact);
-  for(const r of optional){if(keep.size>=capacity)break;keep.add(r)}
-  chosen=rows.filter(r=>keep.has(r));
- }
+ const [chosen]=selectDistributedRows([{rows:rows.map((r,position)=>({...r,position})).filter(r=>timelineFits(ctx,r,cols)),cost:()=>1,line:''}],capacity);
  const groups=cols===1?[chosen]:[chosen.slice(0,Math.ceil(chosen.length/2)),chosen.slice(Math.ceil(chosen.length/2))];
  // Do not strand a line-change or BP label alone at the bottom of first column.
  if(groups.length===2&&groups[0].at(-1)?.kind!=='stop')groups[1].unshift(groups[0].pop());
@@ -63,14 +66,14 @@ function drawRow(ctx,r,x,y,width,step,columns){
  if(r.mark){ctx.fillStyle=r.bpMark?amber:red;ctx.fillRect(markerX-8,mid-8,16,16)}
  else{ctx.beginPath();ctx.arc(markerX,mid,r.terminal?7:4,0,Math.PI*2);ctx.fillStyle=r.bpMark?amber:r.terminal?red:'#ddd';ctx.fill()}
  const time=timeRange(r.arrival,r.departure);
- const two=columns===2;
+ const two=columns===2,primary=emphasizedStop(r);
  if(two){
-  if(!fit(ctx,r.name,content,y+30,width-38,29,white,r.terminal,face,25)&&!fit(ctx,abbreviate(r.name),content,y+30,width-38,28,white,r.terminal,face,24))return false;
-  text(ctx,time,content,y+57,26,r.terminal?'#ff8b8b':'#c6c6ce',true);
+  if(!fit(ctx,r.name,content,y+30,width-38,29,white,primary,face,25)&&!fit(ctx,abbreviate(r.name),content,y+30,width-38,28,white,primary,face,24))return false;
+  text(ctx,time,content,y+57,26,primary?'#ff8b8b':'#c6c6ce',primary);
  }else{
-  font(ctx,34,true);const tw=ctx.measureText(time).width;
-  if(!fit(ctx,r.name,content,mid+12,width-38-tw-22,34,white,r.terminal,face,27)&&!fit(ctx,abbreviate(r.name),content,mid+12,width-38-tw-22,32,white,r.terminal,face,25))return false;
-  ctx.textAlign='right';text(ctx,time,rx,mid+12,34,r.terminal?'#ff8b8b':white,true);ctx.textAlign='left';
+  font(ctx,34,primary);const tw=ctx.measureText(time).width;
+  if(!fit(ctx,r.name,content,mid+12,width-38-tw-22,34,white,primary,face,27)&&!fit(ctx,abbreviate(r.name),content,mid+12,width-38-tw-22,32,white,primary,face,25))return false;
+  ctx.textAlign='right';text(ctx,time,rx,mid+12,34,primary?'#ff8b8b':white,primary);ctx.textAlign='left';
  }
  return true;
 }
@@ -82,12 +85,12 @@ const arrowCellHeight=r=>r.stackTimes||r.labelLines?.length>1?70:48;
 function arrowLabel(ctx,r){
  const width=276;
  for(const [name,max,min] of [[r.name,30,25],[abbreviate(r.name),28,24]]){
-  for(let size=max;size>=min;size--){font(ctx,size,r.required);if(ctx.measureText(name).width<=width)return {labelLines:[name],labelSize:size}}
+  for(let size=max;size>=min;size--){font(ctx,size,emphasizedRow(r));if(ctx.measureText(name).width<=width)return {labelLines:[name],labelSize:size}}
  }
  for(const name of [r.name,abbreviate(r.name)]){
   const words=name.split(/\s+/);
   for(let size=27;size>=23;size--){
-   font(ctx,size,r.required);
+   font(ctx,size,emphasizedRow(r));
    const options=[];
    for(let i=1;i<words.length;i++){
     const a=words.slice(0,i).join(' '),b=words.slice(i).join(' '),aw=ctx.measureText(a).width,bw=ctx.measureText(b).width;
@@ -101,18 +104,15 @@ function arrowLabel(ctx,r){
 const tableHeadHeight=(t,line=false)=>t.axis?(line?54:15):57;
 const tableHeight=(t,line=false)=>tableHeadHeight(t,line)+t.rows.reduce((n,r)=>n+(t.axis?arrowCellHeight(r):tableCellHeight(r)),0)+18;
 const prefixHeight=r=>r.kind==='gap'?36:55;
-function timelineRows(rows,density){
- return rows.filter(r=>r.kind!=='stop'||r.required||density==='hubs'&&!r.hidden&&isHub(r));
-}
 function blockHeight(b){
  if(b.kind==='table')return b.tables.reduce((n,t,i)=>n+tableHeight(t,b.showLine&&i===0),0)+b.breaks.length*45+14;
  if(b.kind==='transition')return b.rows.reduce((n,r)=>n+prefixHeight(r),0);
  return b.rows.length*68+12;
 }
 function makePlan(model,mode,available,ctx){
- let blocks=planBlocks(model,mode,'hubs');
+ let blocks=planBlocks(model,mode,'all');
  if(!blocks.some(b=>b.kind==='table'))return null;
- blocks=blocks.map(b=>b.kind==='timeline'?{...b,rows:timelineRows(b.rows,'hubs')}:b);
+ blocks=blocks.map(b=>b.kind==='timeline'?{...b,rows:b.rows.map((r,position)=>({...r,position})).filter(r=>r.kind!=='stop'||r.required||!r.hidden&&timelineFits(ctx,r,1))}:b);
  const gridByLine=new Map();
  for(const b of blocks)if(b.kind==='table')for(const t of b.tables)if(t.axis)gridByLine.set(b.line,Math.max(gridByLine.get(b.line)??0,t.trips.length));
  for(const b of blocks)if(b.kind==='table')for(const t of b.tables)if(t.axis){
@@ -120,21 +120,29 @@ function makePlan(model,mode,available,ctx){
   const prepared=[];
   for(const r of t.rows){const label=arrowLabel(ctx,r);font(ctx,28,true);const stackTimes=r.cells.some(c=>c&&c.arrival!==c.departure&&c.arrival!=null&&c.departure!=null&&ctx.measureText(timeRange(c.arrival,c.departure)).width>(tableWidth-290)/t.gridColumns-27);if(label)prepared.push({...r,...label,stackTimes});else if(r.required)return null}
   t.rows=prepared;
+ }else{
+  t.rows=t.rows.filter(r=>r.required||nameFits(ctx,r,298,emphasizedRow(r),26,24));
  }
 
- const height=()=>blocks.reduce((n,b)=>n+blockHeight(b),0);
- // Keep every protected stop and break. Discard optional hubs before shrinking typography.
- while(height()>available){
-  const pool=[];
-  for(const b of blocks){
-   if(b.kind==='table')for(const t of b.tables)for(const r of t.rows)if(!r.required)pool.push({rows:t.rows,r,size:t.rows.length});
-   if(b.kind==='timeline')for(const r of b.rows)if(r.kind==='stop'&&!r.required)pool.push({rows:b.rows,r,size:b.rows.length});
-  }
-  if(!pool.length)return null;
-  // Remove from the fullest panel first, preserving chronological order of all remaining rows.
-  const priority=r=>/^(anděl|palmovka|kobylisy|lazarská|národní divadlo|nádraží holešovice)$/i.test(r.name??'')?3:/^(karlovo náměstí|náměstí míru|i\. p\. pavlova|flor[ae])$/i.test(r.name??'')?2:/nádraží|náměstí/i.test(r.name??'')?1:0;
-  pool.sort((a,b)=>b.size-a.size||(model.lines.length>1?priority(a.r)-priority(b.r):0));const p=pool[0];p.rows.splice(p.rows.indexOf(p.r),1);
+ // Deduct fixed headings and transitions, then allocate remaining space to
+ // mandatory and distributed optional stops. Different sections share the budget.
+ const panels=[];
+ let fixed=0;
+ for(const b of blocks){
+  if(b.kind==='table'){
+   fixed+=b.breaks.length*45+14;
+   for(const [i,t] of b.tables.entries()){
+    fixed+=tableHeadHeight(t,b.showLine&&(!t.axis||i===0))+18;
+    panels.push({target:t,rows:t.rows,cost:t.axis?arrowCellHeight:tableCellHeight,line:b.line});
+   }
+  }else if(b.kind==='timeline'){
+   fixed+=12;
+   panels.push({target:b,rows:b.rows,cost:()=>68,line:b.line});
+  }else fixed+=blockHeight(b);
  }
+ const selected=selectDistributedRows(panels,available-fixed);
+ if(!selected)return null;
+ for(let i=0;i<panels.length;i++)panels[i].target.rows=selected[i];
  return blocks;
 }
 function drawTable(ctx,t,x,y,line=''){
@@ -145,7 +153,7 @@ function drawTable(ctx,t,x,y,line=''){
  let rowY=y+tableHeadHeight(t);
  for(const r of t.rows){
   const h=tableCellHeight(r),base=rowY+h/2+10;
-  const primary=r.required,hasDuty=r.cells.some(c=>c?.mark),hasBP=r.cells.some(c=>c?.bpMark);
+  const primary=emphasizedRow(r),hasDuty=r.cells.some(c=>c?.mark),hasBP=r.cells.some(c=>c?.bpMark);
   if(!fit(ctx,r.name,x+(hasDuty||hasBP?20:0),base,nameWidth-(hasDuty||hasBP?28:12),30,primary?white:'#bfc0c6',primary,face,26)&&!fit(ctx,abbreviate(r.name),x+(hasDuty||hasBP?20:0),base,nameWidth-(hasDuty||hasBP?28:12),29,primary?white:'#bfc0c6',primary,face,24))return false;
   if(hasDuty||hasBP){ctx.fillStyle=hasBP?amber:red;ctx.fillRect(x,base-17,12,12)}
   for(let i=0;i<t.trips.length;i++){
@@ -155,8 +163,8 @@ function drawTable(ctx,t,x,y,line=''){
    if(c.arrival!=null&&c.departure!=null&&c.arrival!==c.departure){
     // Full times, stacked with an en dash when a single cell cannot accommodate them.
     const value=timeRange(c.arrival,c.departure);font(ctx,28,true);
-    if(ctx.measureText(value).width<=cellWidth-5)text(ctx,value,cx,base,28,color,true);
-    else{text(ctx,displayTime(c.arrival)+'–',cx,rowY+25,26,color,true);text(ctx,displayTime(c.departure),cx,rowY+52,26,color,true)}
+    if(ctx.measureText(value).width<=cellWidth-5)text(ctx,value,cx,base,28,color,emphasizedStop(c));
+    else{text(ctx,displayTime(c.arrival)+'–',cx,rowY+25,26,color,emphasizedStop(c));text(ctx,displayTime(c.departure),cx,rowY+52,26,color,emphasizedStop(c))}
    }else if(!fit(ctx,timeRange(c.arrival,c.departure),cx,base,cellWidth-4,31,color,!!(c.terminal||c.mark),face,27)){ctx.textAlign='left';return false}
    ctx.textAlign='left';
   }
@@ -196,16 +204,16 @@ function drawArrowTable(ctx,t,x,y,line=''){
  }
  for(let j=0;j<t.rows.length;j++){
   const r=t.rows[j],base=mids[j]+10;
-  const label=r.labelLines??[r.name],size=r.labelSize??30,color=r.required?white:'#bfc0c6';
-  if(label.length===1)text(ctx,label[0],x,base,size,color,r.required);
-  else{const step=size+3;for(let k=0;k<label.length;k++)text(ctx,label[k],x,mids[j]+size*.34+(k-.5)*step,size,color,r.required)}
+  const label=r.labelLines??[r.name],size=r.labelSize??30,primary=emphasizedRow(r),color=primary?white:'#bfc0c6';
+  if(label.length===1)text(ctx,label[0],x,base,size,color,primary);
+  else{const step=size+3;for(let k=0;k<label.length;k++)text(ctx,label[k],x,mids[j]+size*.34+(k-.5)*step,size,color,primary)}
   for(let i=0;i<t.trips.length;i++){
    const c=r.cells[i];if(!c)continue;const cx=x+nw+(i+.5)*cw-8,color=c.bpActive?amber:c.terminal||c.mark?white:'#c5c6cb';
    ctx.textAlign='center';
    if(c.arrival!=null&&c.departure!=null&&c.arrival!==c.departure){
     const value=timeRange(c.arrival,c.departure);font(ctx,28,true);
-    if(ctx.measureText(value).width<=cw-27)text(ctx,value,cx,base,28,color,true);
-    else{text(ctx,displayTime(c.arrival)+'–',cx,mids[j]-5,26,color,true);text(ctx,displayTime(c.departure),cx,mids[j]+23,26,color,true)}
+    if(ctx.measureText(value).width<=cw-27)text(ctx,value,cx,base,28,color,emphasizedStop(c));
+    else{text(ctx,displayTime(c.arrival)+'–',cx,mids[j]-5,26,color,emphasizedStop(c));text(ctx,displayTime(c.departure),cx,mids[j]+23,26,color,emphasizedStop(c))}
    }
    else if(!fit(ctx,timeRange(c.arrival,c.departure),cx,base,cw-27,31,color,!!(c.terminal||c.mark),face,27)){ctx.textAlign='left';return false}
    ctx.textAlign='left';

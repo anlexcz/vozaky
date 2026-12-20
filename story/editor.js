@@ -1,5 +1,5 @@
 import {HANDOFF,validate,buildModel} from './model.js';
-import {render} from './renderer.js?v=6';
+import {render} from './renderer.js?v=7';
 import {PREFS_KEY,decodePreferences,encodePreferences,choose,stopCatalog} from './preferences.js';
 const $=id=>document.getElementById(id);
 const format=document.body.dataset.format==='post'?'post':'story',isPost=format==='post';

@@ -43,3 +43,7 @@ Sekce nastavení lze sbalit. Náhled zůstává při posouvání dostupný; otev
 ## Post – 4:5
 
 Samostatná stránka `/post/` z nabídky Vozáky používá shodný editor (bez sekce fotografie a ručního času) a shodný model, preference, rozvržení a renderer. Export PNG má 1080 × 1350 px, ploché tmavé pozadí a kompaktní hlavičku s linkou/pořadím, datem a logem. Čas od–do ani fotografie se ve formátu Post nikdy nevykreslují. Menší výška může vyžadovat méně volitelných zastávek; povinné údaje se neztrácejí. U příliš rozsáhlého výkonu se export zablokuje místo nečitelného výstupu. Sdílení závisí na podpoře prohlížeče a cílové aplikace.
+
+## Automatické rozmístění zastávek
+
+Story i Post nejprve rezervují místo pro všechny povinné a ručně vybrané zastávky. Zbývající prostor vyplňují podle rozestupů na původní ose trasy, pravděpodobné důležitosti uzlu, zastoupení ve spojích a návaznosti výběru mezi bloky stejné linky. Důležitost je odhad z názvu, nikoli ověřený počet přestupů. Skryté nepovinné zastávky se nevybírají. Ruční výběr, pobyt ani samotná značka BP nepřidávají tučné písmo: to je vyhrazeno začátkům a koncům spojů nebo osobního výkonu.

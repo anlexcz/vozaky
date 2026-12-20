@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {buildModel} from './model.js';
-import {makeTables,makeArrowTables,planBlocks} from './layout.js';
+import {makeTables,makeArrowTables,planBlocks,selectDistributedRows,emphasizedRow} from './layout.js';
 const stop=(name,time,extra={})=>({name,time,...extra});
 const trip=(line,names,start,extra={})=>({line,order:'1',id:String(start),stops:names.map((n,i)=>stop(n,String(Math.floor((start+i*2)/60)).padStart(2,'0')+':'+String((start+i*2)%60).padStart(2,'0'))),...extra});
 const doc=trips=>({version:1,date:'2026-01-01',label:'Test',coverage:'full',trips});
@@ -68,4 +68,24 @@ test('short depot leg, regular return pairs and two night trips remain chronolog
  assert.deepEqual(blocks[0].tables[0].trips.map(t=>t.direction),['up','down','up']);
  assert.ok(blocks[0].tables[0].rows.findIndex(r=>r.name==='Depot')<blocks[0].tables[0].rows.findIndex(r=>r.name==='F'));
  assert.equal(blocks[2].showLine,false);
+});
+
+test('automatic selection fills route gaps, preserves explicitly shown rows and excludes hidden rows',()=>{
+ const rows=Array.from({length:21},(_,position)=>({name:'Stop '+position,position,required:[0,20,3].includes(position),hidden:position===10}));
+ const [chosen]=selectDistributedRows([{line:'17',rows,cost:()=>1}],6);
+ const positions=chosen.map(r=>r.position);
+ assert.equal(positions.length,6);
+ assert.ok([0,3,20].every(p=>positions.includes(p)));
+ assert.ok(!positions.includes(10));
+ assert.ok(positions.some(p=>p>=6&&p<=12));
+ assert.ok(positions.some(p=>p>=14&&p<=18));
+ assert.ok(positions.slice(1).every((p,i)=>p-positions[i]<=7));
+ assert.equal(selectDistributedRows([{line:'17',rows,cost:()=>2}],5),null);
+});
+test('visibility and typography are independent',()=>{
+ assert.equal(emphasizedRow({cells:[{required:true,choice:'show',terminal:false},null]}),false);
+ assert.equal(emphasizedRow({cells:[{required:true,bpMark:'start'}]}),false);
+ assert.equal(emphasizedRow({cells:[{required:true,arrival:'12:00',departure:'12:01'}]}),false);
+ assert.equal(emphasizedRow({cells:[{terminal:true},null]}),true);
+ assert.equal(emphasizedRow({cells:[{mark:'start'}]}),true);
 });

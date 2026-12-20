@@ -67,3 +67,22 @@ test('post renders 4:5 using shared layout without a photo or duty range',async(
  assert.equal(canvas.height,1920);
  assert.ok(printed.includes('10:00–10:50'));
 });
+
+test('manually shown ordinary stops and their times remain regular in every format and mode',async()=>{
+ const {render}=await import('./renderer.js');
+ const {buildModel}=await import('./model.js');
+ const trips=Array.from({length:4},(_,i)=>({line:'17',stops:(i%2?['Konec','Vybraná','Začátek']:['Začátek','Vybraná','Konec']).map((name,j)=>({name,time:'1'+i+':'+String(j*10).padStart(2,'0')}))}));
+ const model=buildModel({version:1,date:'2026-01-01',trips},{stopPreferences:new Map([['17',new Map([['vybraná','show']])]])});
+ const printed=[];
+ const ctx=new Proxy({font:'',measureText(s){return {width:String(s).length*Number(this.font.match(/(\d+)px/)?.[1]??30)*.53}},fillText(s){printed.push([String(s),this.font])},createRadialGradient(){return {addColorStop(){}}}},{get(t,k){return k in t?t[k]:()=>{}}});
+ for(const format of ['story','post'])for(const mode of ['arrows','table','timeline']){
+  printed.length=0;
+  assert.equal(render({getContext:()=>ctx},model,{mode,format}).ok,true);
+  for(const name of ['Vybraná','10:10']){
+   const matches=printed.filter(([s])=>s===name);
+   assert.ok(matches.length);
+   assert.ok(matches.every(([,f])=>f.startsWith('400 ')));
+  }
+  assert.ok(printed.some(([s,f])=>s==='Začátek'&&f.startsWith('700 ')));
+ }
+});

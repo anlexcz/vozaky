@@ -1,6 +1,49 @@
 // The table is a projection of actual trip occurrences, never an inferred timetable.
 const nameKey=s=>s.name.trim().toLocaleLowerCase('cs');
-export const isHub=s=>/nádraží|náměstí|anděl|palmovka|divadlo|kobylisy|flor[ae]|lazarská|želivského/i.test(s.name);
+// Prefer plausible transfer points, but never let a name heuristic replace
+// route coverage. No GTFS transfer metadata is available in the input schema.
+export function hubWeight(r){
+ const n=nameKey(r);
+ if(/^(anděl|palmovka|kobylisy|lazarská|národní divadlo|staroměstská|želivského|flora|i\. p\. pavlova|strossmayerovo náměstí|karlovo náměstí|náměstí míru|výtoň|dvorce|ke stírce)$/.test(n)||/^nádraží(?:\s|$)/.test(n))return 1.65;
+ if(/nádraží|náměstí|divadlo|nábřeží|vozovna|poliklinika|výstaviště/.test(n))return 1.25;
+ return 1;
+}
+export const isHub=s=>hubWeight(s)>1;
+export const emphasizedStop=r=>!!(r?.terminal||r?.mark);
+export const emphasizedRow=r=>r.cells.some(emphasizedStop);
+
+// Start with all mandatory rows, then pay the actual row height for the best
+// still-uncovered portion of each route. Position is the full (unfiltered)
+// stop axis, not the ordinal of already chosen hubs.
+export function selectDistributedRows(panels,budget){
+ const states=panels.map(p=>{
+  const rows=p.rows.map((r,i)=>({r,pos:r.position??i,i,cost:p.cost(r)}));
+  const keep=new Set(rows.filter(x=>x.r.kind&&x.r.kind!=='stop'||x.r.required));
+  return {...p,rows,keep,span:Math.max(1,(rows.at(-1)?.pos??0)-(rows[0]?.pos??0))};
+ });
+ let used=states.reduce((n,p)=>n+[...p.keep].reduce((a,x)=>a+x.cost,0),0);
+ if(used>budget)return null;
+ const chosenNames=new Set();
+ const key=(p,r)=>p.line+'\u0000'+nameKey(r);
+ for(const p of states)for(const x of p.keep)if(x.r.name)chosenNames.add(key(p,x.r));
+ while(true){
+  let best=null;
+  for(const p of states){
+   const anchors=[...p.keep].filter(x=>x.r.name);
+   for(const x of p.rows){
+    if(p.keep.has(x)||used+x.cost>budget||!x.r.name||x.r.hidden)continue;
+    const distance=anchors.length?Math.min(...anchors.map(a=>Math.abs(a.pos-x.pos))):p.span;
+    const coverage=x.r.cells?x.r.cells.filter(Boolean).length/x.r.cells.length:1;
+    const consistent=chosenNames.has(key(p,x.r))?1.12:1;
+    const score=(distance/p.span)*hubWeight(x.r)*(0.65+.35*coverage)*consistent/x.cost;
+    if(!best||score>best.score)best={p,x,score};
+   }
+  }
+  if(!best)break;
+  best.p.keep.add(best.x);chosenNames.add(key(best.p,best.x.r));used+=best.x.cost;
+ }
+ return states.map(p=>p.rows.filter(x=>p.keep.has(x)).map(x=>x.r));
+}
 function keyed(stops){
  const counts=new Map();
  return stops.map(s=>{const key=nameKey(s),n=(counts.get(key)||0)+1;counts.set(key,n);return {...s,key:key+'\u0000'+n}});
@@ -46,9 +89,9 @@ function directionGroups(segment){
   let axis=g.reduce((a,b)=>a.stops.length>=b.stops.length?a:b).stops;
   for(const t of g){axis=mergeAxis(axis,t.stops);if(!axis)return null}
   const lookups=g.map(t=>new Map(t.stops.map(x=>[x.key,x])));
-  const rows=axis.map(s=>{
+  const rows=axis.map((s,position)=>{
    const cells=lookups.map(m=>m.get(s.key)??null);
-   return {name:s.name,key:s.key,cells,required:cells.some(c=>c?.required),hub:isHub(s)};
+   return {name:s.name,key:s.key,position,cells,required:cells.some(c=>c?.required),hub:isHub(s)};
   });
   const ends=new Map();for(const t of g){const end=t.stops.at(-1).name;ends.set(end,(ends.get(end)||0)+1)}
   const destination=[...ends].sort((a,b)=>b[1]-a[1])[0][0];
@@ -149,7 +192,7 @@ export function makeArrowTables(segment,{maxColumns=4,density='hubs'}={}){
  for(let i=0;i<trips.length;){
   const count=i===0&&trips.length>maxColumns&&trips[0].stops.length<longest.stops.length*.5&&maxColumns===4?3:maxColumns;
   const ts=trips.slice(i,i+count);i+=count;const lookups=ts.map(t=>new Map(t.stops.map(r=>[r.key,r])));
-  const rows=axis.map(r=>{const cells=lookups.map(m=>m.get(r.key)??null);return {name:r.name,key:r.key,cells,required:cells.some(c=>c?.required),hub:isHub(r)}})
+  const rows=axis.map((r,position)=>{const cells=lookups.map(m=>m.get(r.key)??null);return {name:r.name,key:r.key,position,cells,required:cells.some(c=>c?.required),hub:isHub(r)}})
    .filter(r=>r.cells.some(Boolean)&&(r.required||r.cells.some(c=>c&&!c.hidden)&&(density==='all'||density==='hubs'&&r.hub)));
   if(!rows.length)return null;
   tables.push({trips:ts,rows,axis:true});
