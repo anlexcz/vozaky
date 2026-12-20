@@ -35,3 +35,7 @@ Sekce nastavení lze sbalit. Náhled zůstává při posouvání dostupný; otev
 ## Nepravidelné oběhy a dlouhé názvy
 
 Šipkový vozák umí bezpečně rozlišit sousední výskyty stejně pojmenované zastávky; nesousední smyčky a nejednoznačné hranice stále nepřeskupuje. Směr se určuje podle první reprezentativní jízdy, krátký výjezd před pravidelným oběhem se započítá do prvního bloku s párem spojů. Dlouhé názvy se mohou zalomit na dva řádky, při dostatečné šířce sloupce se příjezd a odjezd vykreslí vedle sebe. Při změně linky se stejný údaj již neopakuje v nadpisu následujícího bloku.
+
+## Zobrazení pobytů a jednotné sloupce
+
+Šipkové bloky stejné linky používají společnou šířku sloupců a sloupce nejsou propojené na konečných. Nastavení „Příjezdy i odjezdy při pobytu“ se ukládá lokálně (výchozí zapnuto); vypnutí používá jediný čas odjezdu, s výjimkou koncového příjezdu a začátku BP. Výběr zastávek, zdrojová data a intervaly výkonu/BP zůstávají nedotčeny. Dlouhé názvy se podle potřeby zkracují (např. Nábř. Kpt. Jaroše).

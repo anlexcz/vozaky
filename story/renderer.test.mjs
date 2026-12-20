@@ -26,5 +26,25 @@ test('long mandatory stop and separate arrival/departure do not force arrow fall
  assert.equal(result.ok,true);
  assert.match(result.message,/Vozák se šipkami/);
  assert.ok(printed.includes('10:15–10:16'));
- assert.ok(printed.some(x=>x.includes('Nábřeží')));
+ assert.ok(printed.some(x=>x.includes('Nábřeží')||x.includes('Nábř.')));
+ for(const mode of ['arrows','table','timeline']){
+  printed.length=0;
+  assert.equal(render({getContext:()=>ctx},model,{mode,showArrivals:false}).ok,true);
+  assert.ok(printed.includes('10:16'));
+  assert.ok(!printed.some(s=>s.includes('10:15')));
+ }
+});
+
+test('arrow panels on one line align columns and draw no terminal connectors',async()=>{
+ const {render}=await import('./renderer.js');
+ const {buildModel}=await import('./model.js');
+ const clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+ const trips=Array.from({length:7},(_,i)=>({line:'1',stops:(i%2?['B','A']:['A','B']).map((name,j)=>({name,time:clock(600+i*20+j*10)}))}));
+ const model=buildModel({version:1,date:'2026-01-01',trips});
+ const printed=new Map(),strokes=[];let path=[];
+ const ctx=new Proxy({font:'',measureText(s){return {width:String(s).length*Number(this.font.match(/(\d+)px/)?.[1]??30)*.53}},fillText(s,x){printed.set(String(s),x)},createRadialGradient(){return {addColorStop(){}}},beginPath(){path=[]},moveTo(x,y){path.push([x,y])},lineTo(x,y){path.push([x,y])},stroke(){strokes.push([...path])}},{get(t,k){return k in t?t[k]:()=>{}}});
+ assert.match(render({getContext:()=>ctx},model,{mode:'arrows'}).message,/Vozák se šipkami/);
+ assert.equal(printed.get('10:00'),printed.get('11:20'));
+ assert.equal(printed.get('10:20'),printed.get('11:40'));
+ assert.ok(strokes.length>0&&strokes.every(p=>p.every(([x])=>x===p[0][0])));
 });

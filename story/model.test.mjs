@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {buildModel,displayTime,validate} from './model.js';
+import {buildModel,displayTime,validate,departureOnly,abbreviate} from './model.js';
 const doc=trips=>({version:1,date:'2026-01-01',label:'Test',coverage:'full',trips});
 const trip=(line,stops,continuation)=>({id:line,line,order:'1',stops,continuation});
 const s=(name,time,extra={})=>({name,time,...extra});
@@ -29,4 +29,19 @@ test('invalid duty blocks own-only export, unknown time preserved, invalid input
  assert.equal(buildModel(a,{own:false}).rows.at(-1).departure,null);
  assert.equal(displayTime(null),'—');
  assert.throws(()=>validate({version:2,trips:[]}));
+});
+test('departure-only display keeps actual duty and break boundaries and source times',()=>{
+ const input=doc([trip('1',[s('A','10:00',{duty:'start'}),s('B','10:16',{arrival:'10:15'}),s('C','10:22',{arrival:'10:21',break:'start'}),s('D','10:35',{break:'end'}),s('E','10:50',{arrival:'10:48',duty:'end'})])]);
+ const model=buildModel(input), before=JSON.stringify(model), projected=departureOnly(model);
+ const p=projected.segments[0].trips[0].stops;
+ assert.deepEqual(p.map(r=>[r.arrival,r.departure]),[['10:00','10:00'],['10:16','10:16'],['10:21','10:21'],['10:35','10:35'],['10:48','10:48']]);
+ assert.equal(projected.to,'10:48');
+ assert.equal(projected.rows.find(r=>r.kind==='break').from,'10:21');
+ assert.equal(JSON.stringify(model),before);
+});
+test('abbreviations handle Czech word boundaries and preserve proper names',()=>{
+ assert.equal(abbreviate('Nábřeží Kapitána Jaroše'),'Nábř. Kpt. Jaroše');
+ assert.equal(abbreviate('Nákladové nádraží Žižkov'),'Nákl. nád. Žižkov');
+ assert.equal(abbreviate('Nádraží Holešovice'),'Nád. Holešovice');
+ assert.equal(abbreviate('Nádražní'),'Nádražní');
 });

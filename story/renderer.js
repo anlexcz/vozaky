@@ -1,4 +1,4 @@
-import {displayTime,timeRange,abbreviate,minute} from './model.js';
+import {displayTime,timeRange,abbreviate,departureOnly} from './model.js?v=5';
 import {planBlocks,isHub} from './layout.js?v=4';
 const W=1080,H=1920,red='#ff3636',amber='#d9a441',bg='#101012',white='#f7f7f8';
 const face='Inter, system-ui, sans-serif',headline='Bebas, Impact, sans-serif';
@@ -113,9 +113,12 @@ function makePlan(model,mode,available,ctx){
  let blocks=planBlocks(model,mode,'hubs');
  if(!blocks.some(b=>b.kind==='table'))return null;
  blocks=blocks.map(b=>b.kind==='timeline'?{...b,rows:timelineRows(b.rows,'hubs')}:b);
+ const gridByLine=new Map();
+ for(const b of blocks)if(b.kind==='table')for(const t of b.tables)if(t.axis)gridByLine.set(b.line,Math.max(gridByLine.get(b.line)??0,t.trips.length));
  for(const b of blocks)if(b.kind==='table')for(const t of b.tables)if(t.axis){
+  t.gridColumns=gridByLine.get(b.line);
   const prepared=[];
-  for(const r of t.rows){const label=arrowLabel(ctx,r);font(ctx,28,true);const stackTimes=r.cells.some(c=>c&&c.arrival!==c.departure&&c.arrival!=null&&c.departure!=null&&ctx.measureText(timeRange(c.arrival,c.departure)).width>(tableWidth-290)/t.trips.length-27);if(label)prepared.push({...r,...label,stackTimes});else if(r.required)return null}
+  for(const r of t.rows){const label=arrowLabel(ctx,r);font(ctx,28,true);const stackTimes=r.cells.some(c=>c&&c.arrival!==c.departure&&c.arrival!=null&&c.departure!=null&&ctx.measureText(timeRange(c.arrival,c.departure)).width>(tableWidth-290)/t.gridColumns-27);if(label)prepared.push({...r,...label,stackTimes});else if(r.required)return null}
   t.rows=prepared;
  }
 
@@ -162,11 +165,11 @@ function drawTable(ctx,t,x,y,line=''){
  return true;
 }
 function drawArrowTable(ctx,t,x,y,line=''){
- const nw=290,cw=(tableWidth-nw)/t.trips.length;
+ const nw=290,cw=(tableWidth-nw)/(t.gridColumns??t.trips.length);
  if(line){text(ctx,line,x,y+34,35,white,true);ctx.fillStyle=red;ctx.fillRect(x,y+44,tableWidth,2)}
  else{ctx.fillStyle='#ffffff18';ctx.fillRect(x,y+2,tableWidth,1)}
- const mids=[],heights=[];let yy=y+tableHeadHeight(t,!!line);
- for(const r of t.rows){const h=arrowCellHeight(r);mids.push(yy+h/2);heights.push(h);yy+=h}
+ const mids=[];let yy=y+tableHeadHeight(t,!!line);
+ for(const r of t.rows){const h=arrowCellHeight(r);mids.push(yy+h/2);yy+=h}
  const railX=i=>x+nw+(i+1)*cw-12;
  const rail=(x1,y1,x2,y2,color,width=3)=>{
   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
@@ -189,18 +192,7 @@ function drawArrowTable(ctx,t,x,y,line=''){
    if(c.mark)ctx.fillRect(rx-6,mids[j]-6,12,12);
    else{ctx.beginPath();ctx.arc(rx,mids[j],c.terminal||c.bpMark?5.5:3,0,Math.PI*2);ctx.fill()}
   }
-  // Draw only a confirmed same-stop continuation; never join unlike stops or
-  // a discontinuity. Chronological columns remain explicit regardless.
-  if(i<t.trips.length-1){
-   const next=t.trips[i+1],a=trip.stops.at(-1),b=next.stops[0],arr=minute(a.arrival??a.departure),dep=minute(b.departure);
-   if(a.name.trim().toLocaleLowerCase('cs')===b.name.trim().toLocaleLowerCase('cs')&&arr!==null&&dep!==null&&dep>=arr){
-    const j=t.rows.findIndex(r=>r.cells[i]?.key===a.key&&r.cells[i+1]?.key===b.key);
-    if(j>=0){
-     const my=mids[j],out=my+(down?1:-1)*(heights[j]/2-4),nx=railX(i+1);
-     ctx.strokeStyle=a.bpMark||b.bpMark?amber:'#ff363699';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(rx,my);ctx.lineTo(rx,out);ctx.lineTo(nx,out);ctx.lineTo(nx,my);ctx.stroke();
-    }
-   }
-  }
+
  }
  for(let j=0;j<t.rows.length;j++){
   const r=t.rows[j],base=mids[j]+10;
@@ -273,6 +265,7 @@ function drawHeaderNumber(ctx,parts,x,y,width,photo){
 
 export function render(canvas,model,options={}){
  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H);
+ if(model&&options.showArrivals===false)model=departureOnly(model);
  const mandatory=model?.rows.filter(r=>r.kind!=='stop'||r.required).length??0;
  const compactHeader=mandatory>15||model?.trips>6;
  const heroH=compactHeader?455:mandatory<=8?555:500;

@@ -1,5 +1,5 @@
 import {HANDOFF,validate,buildModel} from './model.js';
-import {render} from './renderer.js?v=4';
+import {render} from './renderer.js?v=5';
 import {PREFS_KEY,decodePreferences,encodePreferences,choose,stopCatalog} from './preferences.js';
 const $=id=>document.getElementById(id);
 let data=null,filename='',photo=null,photoVersion=0,ready=false,renderOK=false,model=null,pngFile=null,renderVersion=0,encodeTimer=null;
@@ -10,7 +10,7 @@ function showDetail(value){detail=value;preview.classList.toggle('is-detail',det
 $('previewToggle').onclick=()=>showDetail(!detail);
 $('photoPanel').addEventListener('toggle',()=>{if(photo||!$('photoPanel').open)showDetail($('photoPanel').open&&!!photo)});
 const prefsKey='vozaky.story.preferences.v1';
-const controls=['own','bp','order','date'];
+const controls=['own','bp','order','date','showArrivals'];
 try{const p=JSON.parse(localStorage.getItem(prefsKey)||'{}');for(const id of controls)if(typeof p[id]==='boolean')$(id).checked=p[id];if(['auto','table','arrows','timeline'].includes(p.layoutMode))$('layoutMode').value=p.layoutMode}catch{}
 function prefs(){try{localStorage.setItem(prefsKey,JSON.stringify({...Object.fromEntries(controls.map(id=>[id,$(id).checked])),layoutMode:$('layoutMode').value}))}catch{}}
 function saveStops(){try{localStorage.setItem(PREFS_KEY,JSON.stringify(encodePreferences(stopPreferences)));return true}catch{return false}}
@@ -34,7 +34,7 @@ function update(){
  const m=model=data?buildModel(data,{own:$('own').checked,bp:$('bp').checked,stopPreferences}):null;
  $('manual').hidden=$('timeMode').value!=='manual';
  const manual=$('timeMode').value==='manual'&&$('start').value&&$('end').value?{from:$('start').value,to:$('end').value}:null;
- const result=render(canvas,m,{photo,position:Number($('position').value),positionY:Number($('positionY').value),zoom:Number($('zoom').value),shade:Number($('shade').value),date:$('date').checked,order:$('order').checked,mode:$('layoutMode').value,manual});
+ const result=render(canvas,m,{photo,position:Number($('position').value),positionY:Number($('positionY').value),zoom:Number($('zoom').value),shade:Number($('shade').value),date:$('date').checked,order:$('order').checked,showArrivals:$('showArrivals').checked,mode:$('layoutMode').value,manual});
  renderOK=!!data&&result.ok&&($('timeMode').value!=='manual'||!!manual);
  const seq=++renderVersion;clearTimeout(encodeTimer);pngFile=null;$('download').disabled=true;$('share').disabled=true;
  $('summary').textContent=result.message;

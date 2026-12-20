@@ -86,4 +86,23 @@ export function buildModel(data,{own=true,bp=true,stopPreferences=new Map()}={})
  for(const seg of segments){const indices=new Set(seg.trips.flatMap(t=>t.stops.map(r=>r.index)));if(bp&&breaks.result.some(d=>indices.has(d.start)!==indices.has(d.end)))seg.tableAllowed=false;}
  return {rows,segments,lines,orders:[...orders].map(([l,o])=>[l,[...o]]),date:data.date??'',label:data.label??'',from:first?.stop.time??null,to:last?(last.stop.arrival??last.stop.time):null,warnings,invalidDuty:own&&invalidDuty,trips:selected.length};
 }
-export function abbreviate(s){return s.replace(/\bNádraží\b/gi,m=>m[0]==='N'?'Nád.':'nád.').replace(/náměstí/gi,m=>m[0]==='N'?'Nám.':'nám.').replace(/Sídliště/gi,'Síd.').replace(/Vozovna/gi,'Voz.')}
+// Presentation-only projection: preserve actual arrival at the end of a trip
+// or duty and at a BP start. A merged turn in the timeline uses its departure.
+export function departureOnly(model){
+ const ends=new Map(model.segments.flatMap(seg=>seg.trips.map(t=>{const r=t.stops.at(-1);return [r.index,r.departure]})));
+ const row=(r,tripEnd=false)=>{
+  if(r.kind!=='stop')return r;
+  const time=(r.mark==='end'||r.bpMark==='start'||tripEnd)?r.arrival??r.departure:r.departure??r.arrival;
+  return {...r,arrival:time,departure:time};
+ };
+ const timeline=r=>row(r,ends.has(r.index)&&ends.get(r.index)===r.departure);
+ return {...model,rows:model.rows.map(timeline),segments:model.segments.map(seg=>({...seg,rows:seg.rows.map(timeline),trips:seg.trips.map(t=>({...t,stops:t.stops.map((r,i)=>row(r,i===t.stops.length-1))}))}))};
+}
+export function abbreviate(s){
+ const replacements=[['nádraží','nád.'],['náměstí','nám.'],['sídliště','síd.'],['vozovna','voz.'],['nábřeží','nábř.'],['kapitána','kpt.'],['nákladové','nákl.']];
+ for(const [word,short] of replacements){
+  const re=new RegExp('(^|[^\\p{L}])('+word+')(?=$|[^\\p{L}])','giu');
+  s=s.replace(re,(_,prefix,value)=>prefix+(value[0]===value[0].toLocaleUpperCase('cs')?short[0].toLocaleUpperCase('cs')+short.slice(1):short));
+ }
+ return s;
+}
