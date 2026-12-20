@@ -11,7 +11,7 @@ function commonOrder(a,b){
  return {shared:p.length,forward,reverse};
 }
 // Merge two ordered sequences, preserving both. Reject ambiguous crossing/loop ordering.
-function mergeAxis(axis,stops){
+function mergeAxis(axis,stops,nearTail=false){
  const keys=new Set(axis.map(s=>s.key)),newKeys=new Set(stops.map(s=>s.key));
  const common=axis.filter(s=>newKeys.has(s.key)).map(s=>s.key);
  const byTrip=stops.filter(s=>keys.has(s.key)).map(s=>s.key);
@@ -22,7 +22,7 @@ function mergeAxis(axis,stops){
   while(stops[j]?.key!==k)result.push(stops[j++]);
   result.push(axis[i++]);j++;
  }
- result.push(...axis.slice(i),...stops.slice(j));return result;
+ if(nearTail)result.push(...stops.slice(j),...axis.slice(i));else result.push(...axis.slice(i),...stops.slice(j));return result;
 }
 function directionGroups(segment){
  const trips=segment.trips.map(t=>({...t,stops:keyed(t.stops)}));
@@ -89,7 +89,7 @@ export function planBlocks(model,mode='auto',density='hubs'){
   for(const seg of model.segments){
    const tables=makeArrowTables(seg,{density});
    if(!tables)out.push({kind:'timeline',line:seg.line,rows:[...seg.prefix,...seg.rows]});
-   else{if(seg.prefix.length)out.push({kind:'transition',rows:seg.prefix});out.push({kind:'table',line:seg.line,tables,breaks:seg.rows.filter(r=>r.kind==='break'),showLine:model.lines.length>1})}
+   else{if(seg.prefix.length)out.push({kind:'transition',rows:seg.prefix});out.push({kind:'table',line:seg.line,tables,breaks:seg.rows.filter(r=>r.kind==='break'),showLine:model.lines.length>1&&!seg.prefix.some(r=>r.kind==='change')})}
   }
   return out;
  }
@@ -118,22 +118,37 @@ export function planBlocks(model,mode='auto',density='hubs'){
 // column carries its own direction. Distinct or ambiguous loops fall back.
 export function makeArrowTables(segment,{maxColumns=4,density='hubs'}={}){
  if(!segment.tableAllowed||segment.trips.length<2)return null;
- const trips=segment.trips.map(t=>({...t,stops:keyed(t.stops)}));
- if(trips.some(t=>t.stops.length<2||new Set(t.stops.map(nameKey)).size!==t.stops.length))return null;
- let axis=[...trips.reduce((a,b)=>a.stops.length>=b.stops.length?a:b).stops];
- const first=commonOrder(axis,trips[0].stops);
+ // Adjacent calls can share a stop name (different platforms). Determine the
+ // direction on unique names first, then assign occurrence keys on the oriented
+ // axis so the two actual timestamps remain separate.
+ const trips=segment.trips.map(t=>({...t,stops:[...t.stops]})),repeats=new Set();
+ const unique=stops=>keyed(stops.filter((r,i)=>i===0||nameKey(r)!==nameKey(stops[i-1])));
+ for(const t of trips){
+  if(t.stops.length<2)return null;
+  const last=new Map();
+  for(let i=0;i<t.stops.length;i++){const k=nameKey(t.stops[i]);if(last.has(k)){if(last.get(k)!==i-1)return null;repeats.add(k)}last.set(k,i)}
+ }
+ if(trips.some(t=>repeats.has(nameKey(t.stops[0]))||repeats.has(nameKey(t.stops.at(-1)))))return null;
+ const longest=trips.reduce((a,b)=>a.stops.length>=b.stops.length?a:b);
+ let axis=[...longest.stops];
+ const representative=trips.find(t=>t.stops.length>=longest.stops.length*.6)??trips[0];
+ const first=commonOrder(unique(axis),unique(representative.stops));
  if(first.shared<2||Math.min(first.forward,first.reverse)>0||first.forward===first.reverse)return null;
  if(first.reverse>first.forward)axis.reverse();
+ axis=keyed(axis);
  for(const trip of trips){
-  const c=commonOrder(axis,trip.stops);
+  const c=commonOrder(unique(axis),unique(trip.stops));
   if(c.shared<2||c.forward===c.reverse||Math.min(c.forward,c.reverse)>0)return null;
   trip.direction=c.forward>c.reverse?'down':'up';
-  axis=mergeAxis(axis,trip.direction==='down'?trip.stops:[...trip.stops].reverse());
+  const oriented=keyed(trip.direction==='down'?trip.stops:[...trip.stops].reverse());
+  axis=mergeAxis(axis,oriented,trip.stops.length<longest.stops.length*.5);
   if(!axis)return null;
+  trip.stops=trip.direction==='down'?oriented:[...oriented].reverse();
  }
  const tables=[];
- for(let i=0;i<trips.length;i+=maxColumns){
-  const ts=trips.slice(i,i+maxColumns),lookups=ts.map(t=>new Map(t.stops.map(r=>[r.key,r])));
+ for(let i=0;i<trips.length;){
+  const count=i===0&&trips.length>maxColumns&&trips[0].stops.length<longest.stops.length*.5&&maxColumns===4?3:maxColumns;
+  const ts=trips.slice(i,i+count);i+=count;const lookups=ts.map(t=>new Map(t.stops.map(r=>[r.key,r])));
   const rows=axis.map(r=>{const cells=lookups.map(m=>m.get(r.key)??null);return {name:r.name,key:r.key,cells,required:cells.some(c=>c?.required),hub:isHub(r)}})
    .filter(r=>r.cells.some(Boolean)&&(r.required||r.cells.some(c=>c&&!c.hidden)&&(density==='all'||density==='hubs'&&r.hub)));
   if(!rows.length)return null;

@@ -1,5 +1,5 @@
 import {displayTime,timeRange,abbreviate,minute} from './model.js';
-import {planBlocks,isHub} from './layout.js?v=2';
+import {planBlocks,isHub} from './layout.js?v=4';
 const W=1080,H=1920,red='#ff3636',amber='#d9a441',bg='#101012',white='#f7f7f8';
 const face='Inter, system-ui, sans-serif',headline='Bebas, Impact, sans-serif';
 const font=(ctx,size,bold=false,family=face)=>ctx.font=(bold?'700 ':'400 ')+size+'px '+family;
@@ -76,7 +76,28 @@ function drawRow(ctx,r,x,y,width,step,columns){
 }
 const tableWidth=928;
 const tableCellHeight=r=>r.cells.some(c=>c&&c.arrival!==c.departure&&c.arrival!=null&&c.departure!=null)?66:44;
-const arrowCellHeight=r=>r.cells.some(c=>c&&c.arrival!==c.departure&&c.arrival!=null&&c.departure!=null)?70:48;
+const arrowCellHeight=r=>r.stackTimes||r.labelLines?.length>1?70:48;
+// Measure before fitting the entire story, so a long stop never forces an
+// otherwise valid arrow table to fall back. Keep readable two-line labels.
+function arrowLabel(ctx,r){
+ const width=276;
+ for(const [name,max,min] of [[r.name,30,25],[abbreviate(r.name),28,24]]){
+  for(let size=max;size>=min;size--){font(ctx,size,r.required);if(ctx.measureText(name).width<=width)return {labelLines:[name],labelSize:size}}
+ }
+ for(const name of [r.name,abbreviate(r.name)]){
+  const words=name.split(/\s+/);
+  for(let size=27;size>=23;size--){
+   font(ctx,size,r.required);
+   const options=[];
+   for(let i=1;i<words.length;i++){
+    const a=words.slice(0,i).join(' '),b=words.slice(i).join(' '),aw=ctx.measureText(a).width,bw=ctx.measureText(b).width;
+    if(aw<=width&&bw<=width)options.push({labelLines:[a,b],labelSize:size,diff:Math.abs(aw-bw)})
+   }
+   if(options.length)return options.sort((a,b)=>a.diff-b.diff)[0];
+  }
+ }
+ return null;
+}
 const tableHeadHeight=(t,line=false)=>t.axis?(line?54:15):57;
 const tableHeight=(t,line=false)=>tableHeadHeight(t,line)+t.rows.reduce((n,r)=>n+(t.axis?arrowCellHeight(r):tableCellHeight(r)),0)+18;
 const prefixHeight=r=>r.kind==='gap'?36:55;
@@ -88,10 +109,16 @@ function blockHeight(b){
  if(b.kind==='transition')return b.rows.reduce((n,r)=>n+prefixHeight(r),0);
  return b.rows.length*68+12;
 }
-function makePlan(model,mode,available){
+function makePlan(model,mode,available,ctx){
  let blocks=planBlocks(model,mode,'hubs');
  if(!blocks.some(b=>b.kind==='table'))return null;
  blocks=blocks.map(b=>b.kind==='timeline'?{...b,rows:timelineRows(b.rows,'hubs')}:b);
+ for(const b of blocks)if(b.kind==='table')for(const t of b.tables)if(t.axis){
+  const prepared=[];
+  for(const r of t.rows){const label=arrowLabel(ctx,r);font(ctx,28,true);const stackTimes=r.cells.some(c=>c&&c.arrival!==c.departure&&c.arrival!=null&&c.departure!=null&&ctx.measureText(timeRange(c.arrival,c.departure)).width>(tableWidth-290)/t.trips.length-27);if(label)prepared.push({...r,...label,stackTimes});else if(r.required)return null}
+  t.rows=prepared;
+ }
+
  const height=()=>blocks.reduce((n,b)=>n+blockHeight(b),0);
  // Keep every protected stop and break. Discard optional hubs before shrinking typography.
  while(height()>available){
@@ -102,7 +129,8 @@ function makePlan(model,mode,available){
   }
   if(!pool.length)return null;
   // Remove from the fullest panel first, preserving chronological order of all remaining rows.
-  pool.sort((a,b)=>b.size-a.size);const p=pool[0];p.rows.splice(p.rows.indexOf(p.r),1);
+  const priority=r=>/^(anděl|palmovka|kobylisy|lazarská|národní divadlo|nádraží holešovice)$/i.test(r.name??'')?3:/^(karlovo náměstí|náměstí míru|i\. p\. pavlova|flor[ae])$/i.test(r.name??'')?2:/nádraží|náměstí/i.test(r.name??'')?1:0;
+  pool.sort((a,b)=>b.size-a.size||(model.lines.length>1?priority(a.r)-priority(b.r):0));const p=pool[0];p.rows.splice(p.rows.indexOf(p.r),1);
  }
  return blocks;
 }
@@ -176,11 +204,17 @@ function drawArrowTable(ctx,t,x,y,line=''){
  }
  for(let j=0;j<t.rows.length;j++){
   const r=t.rows[j],base=mids[j]+10;
-  if(!fit(ctx,r.name,x,base,nw-14,30,r.required?white:'#bfc0c6',r.required,face,25)&&!fit(ctx,abbreviate(r.name),x,base,nw-14,28,r.required?white:'#bfc0c6',r.required,face,24))return false;
+  const label=r.labelLines??[r.name],size=r.labelSize??30,color=r.required?white:'#bfc0c6';
+  if(label.length===1)text(ctx,label[0],x,base,size,color,r.required);
+  else{const step=size+3;for(let k=0;k<label.length;k++)text(ctx,label[k],x,mids[j]+size*.34+(k-.5)*step,size,color,r.required)}
   for(let i=0;i<t.trips.length;i++){
    const c=r.cells[i];if(!c)continue;const cx=x+nw+(i+.5)*cw-8,color=c.bpActive?amber:c.terminal||c.mark?white:'#c5c6cb';
    ctx.textAlign='center';
-   if(c.arrival!=null&&c.departure!=null&&c.arrival!==c.departure){text(ctx,displayTime(c.arrival)+'–',cx,mids[j]-5,26,color,true);text(ctx,displayTime(c.departure),cx,mids[j]+23,26,color,true)}
+   if(c.arrival!=null&&c.departure!=null&&c.arrival!==c.departure){
+    const value=timeRange(c.arrival,c.departure);font(ctx,28,true);
+    if(ctx.measureText(value).width<=cw-27)text(ctx,value,cx,base,28,color,true);
+    else{text(ctx,displayTime(c.arrival)+'–',cx,mids[j]-5,26,color,true);text(ctx,displayTime(c.departure),cx,mids[j]+23,26,color,true)}
+   }
    else if(!fit(ctx,timeRange(c.arrival,c.departure),cx,base,cw-27,31,color,!!(c.terminal||c.mark),face,27)){ctx.textAlign='left';return false}
    ctx.textAlign='left';
   }
@@ -261,7 +295,7 @@ export function render(canvas,model,options={}){
  if(model.invalidDuty||!model.rows.length){text(ctx,'Není dostupný výkon.',76,top+90,40,'#ddd');return {ok:false,message:model.invalidDuty?'Neplatné hranice osobního výkonu.':'Vozák neobsahuje zastávky.'}}
  const mode=options.mode??'auto';
  if(mode!=='timeline'){
-  const blocks=makePlan(model,mode,available);
+  const blocks=makePlan(model,mode,available,ctx);
   if(blocks){
    const drawn=drawStructured(ctx,blocks,top);
    if(drawn){const hybrid=blocks.some(b=>b.kind==='timeline');return {ok:true,message:(mode==='arrows'?(hybrid?'Šipky + časová osa':'Vozák se šipkami'):(hybrid?'Kombinované rozvržení':'Grafický vozák'))+' · '+drawn.count+' řádků'}}

@@ -1,5 +1,5 @@
 import {HANDOFF,validate,buildModel} from './model.js';
-import {render} from './renderer.js?v=3';
+import {render} from './renderer.js?v=4';
 import {PREFS_KEY,decodePreferences,encodePreferences,choose,stopCatalog} from './preferences.js';
 const $=id=>document.getElementById(id);
 let data=null,filename='',photo=null,photoVersion=0,ready=false,renderOK=false,model=null,pngFile=null,renderVersion=0,encodeTimer=null;

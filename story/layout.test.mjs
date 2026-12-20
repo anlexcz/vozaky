@@ -50,3 +50,22 @@ test('arrow direction follows actual route, not alternating index; unsafe alignm
  assert.equal(makeArrowTables(m.segments[0]),null);
  assert.equal(planBlocks(m,'arrows')[0].kind,'timeline');
 });
+test('adjacent duplicate platform calls retain both actual times on a reverse axis',()=>{
+ const m=buildModel(doc([trip('10',['A','B','C','D'],600),trip('10',['D','C','B','B','A'],620)]));
+ const t=makeArrowTables(m.segments[0],{density:'all'})[0];
+ assert.deepEqual(t.trips.map(x=>x.direction),['down','up']);
+ const repeated=t.rows.filter(r=>r.name==='B');
+ assert.equal(repeated.length,2);
+ assert.deepEqual(repeated.map(r=>r.cells[1].departure),['10:26','10:24']);
+ assert.equal(repeated.filter(r=>r.cells[0]).length,1);
+});
+test('short depot leg, regular return pairs and two night trips remain chronological',()=>{
+ const regular=['A','B','C','D','E','F','I'];
+ const trips=[trip('10',['Depot','B','A'],500),...Array.from({length:6},(_,i)=>trip('10',i%2?[...regular].reverse():regular,520+i*20)),trip('93',['A','G','H'],650),trip('93',['H','G','A'],670)];
+ const blocks=planBlocks(buildModel(doc(trips)),'arrows','all');
+ assert.deepEqual(blocks.map(b=>b.kind),['table','transition','table']);
+ assert.deepEqual(blocks[0].tables.map(t=>t.trips.map(t=>t.ref)),[[0,1,2],[3,4,5,6]]);
+ assert.deepEqual(blocks[0].tables[0].trips.map(t=>t.direction),['up','down','up']);
+ assert.ok(blocks[0].tables[0].rows.findIndex(r=>r.name==='Depot')<blocks[0].tables[0].rows.findIndex(r=>r.name==='F'));
+ assert.equal(blocks[2].showLine,false);
+});

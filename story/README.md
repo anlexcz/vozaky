@@ -31,3 +31,7 @@ Sekce nastavení lze sbalit. Náhled zůstává při posouvání dostupný; otev
 ## Zjednodušená hlavička
 
 Číslo linky je bílé tučné, pořadí menší za lomítkem. Při více linkách se známé pořadí uvádí vždy u příslušné linky, neznámé se nedoplňuje. Čas a datum jsou na jednom řádku, fotografie používá kontrastní tmavý obrys údajů. Číslování spojů se v grafickém vozáku nevykresluje; šipková varianta ponechává pouze směrové šipky, grafické bloky a případné označení linky.
+
+## Nepravidelné oběhy a dlouhé názvy
+
+Šipkový vozák umí bezpečně rozlišit sousední výskyty stejně pojmenované zastávky; nesousední smyčky a nejednoznačné hranice stále nepřeskupuje. Směr se určuje podle první reprezentativní jízdy, krátký výjezd před pravidelným oběhem se započítá do prvního bloku s párem spojů. Dlouhé názvy se mohou zalomit na dva řádky, při dostatečné šířce sloupce se příjezd a odjezd vykreslí vedle sebe. Při změně linky se stejný údaj již neopakuje v nadpisu následujícího bloku.
