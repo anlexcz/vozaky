@@ -23,3 +23,7 @@ Testy: `node --test story/*.test.mjs`.
 V editoru je seznam zastávek po linkách s vyhledáváním. Volby Automaticky / Zobrazit / Skrýt se ukládají lokálně po lince a názvu zastávky, společně pro oba směry. Ruční zobrazení má přednost před automatickými uzly. Skrytí neodstraní chráněné hranice, konečné, BP ani oddělené příjezdy a odjezdy; pokud chráněná buňka vyžaduje celý řádek tabulky, zůstává řádek viditelný. Reset obnoví automatiku pro danou linku. Změny preferencí nemění JSON.
 
 Fotografie má samostatný vodorovný a svislý výřez, přiblížení a intenzitu tmavého překrytí. Je oříznuta do hlavičky, fade nezasahuje do zbytku oběhu. PNG se připravuje po změně náhledu; přímé sdílení se volá přímo z uživatelského kliknutí a nenabízí se, pokud prohlížeč daný soubor neumí sdílet. Mobilní ověření zbývá.
+
+## Mobilní editor a vozák se šipkami
+
+Sekce nastavení lze sbalit. Náhled zůstává při posouvání dostupný; otevření nastavení fotografie přepne na zvětšenou hlavičku, návrat k celému story je možný přepínačem. Nová volba Vozák se šipkami zachovává chronologické pořadí spojů na společné ose zastávek, se směrem šipky podle skutečné trasy. Po nejvýše čtyřech spojích pokračuje další blok. Nejednoznačné smyčky a odlišné trasy používají časovou osu. Při přerušení a změně linky jsou bloky oddělené.

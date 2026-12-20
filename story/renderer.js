@@ -1,5 +1,5 @@
-import {displayTime,timeRange,abbreviate} from './model.js';
-import {planBlocks,isHub} from './layout.js';
+import {displayTime,timeRange,abbreviate,minute} from './model.js';
+import {planBlocks,isHub} from './layout.js?v=2';
 const W=1080,H=1920,red='#ff3636',amber='#d9a441',bg='#101012',white='#f7f7f8';
 const face='Inter, system-ui, sans-serif',headline='Bebas, Impact, sans-serif';
 const font=(ctx,size,bold=false,family=face)=>ctx.font=(bold?'700 ':'400 ')+size+'px '+family;
@@ -76,7 +76,8 @@ function drawRow(ctx,r,x,y,width,step,columns){
 }
 const tableWidth=928;
 const tableCellHeight=r=>r.cells.some(c=>c&&c.arrival!==c.departure&&c.arrival!=null&&c.departure!=null)?66:44;
-const tableHeight=t=>80+t.rows.reduce((n,r)=>n+tableCellHeight(r),0)+12;
+const arrowCellHeight=r=>r.cells.some(c=>c&&c.arrival!==c.departure&&c.arrival!=null&&c.departure!=null)?70:48;
+const tableHeight=t=>80+t.rows.reduce((n,r)=>n+(t.axis?arrowCellHeight(r):tableCellHeight(r)),0)+12;
 const prefixHeight=r=>r.kind==='gap'?36:55;
 function timelineRows(rows,density){
  return rows.filter(r=>r.kind!=='stop'||r.required||density==='hubs'&&!r.hidden&&isHub(r));
@@ -131,7 +132,62 @@ function drawTable(ctx,t,x,y,line=''){
    }else if(!fit(ctx,timeRange(c.arrival,c.departure),cx,base,cellWidth-4,31,color,!!(c.terminal||c.mark),face,27)){ctx.textAlign='left';return false}
    ctx.textAlign='left';
   }
-  ctx.fillStyle='#ffffff12';ctx.fillRect(x,rowY+h-1,tableWidth,1);rowY+=h;
+  ctx.fillStyle='#ffffff08';ctx.fillRect(x,rowY+h-1,tableWidth,1);rowY+=h;
+ }
+ return true;
+}
+function drawArrowTable(ctx,t,x,y,line=''){
+ const nw=290,cw=(tableWidth-nw)/t.trips.length;
+ const title=(line?line+' · ':'')+'Spoje '+(t.trips[0].ref+1)+(t.trips.length>1?'–'+(t.trips.at(-1).ref+1):'');
+ text(ctx,title,x,y+34,35,white,true);ctx.fillStyle=red;ctx.fillRect(x,y+47,tableWidth,2);
+ const mids=[],heights=[];let yy=y+80;
+ for(const r of t.rows){const h=arrowCellHeight(r);mids.push(yy+h/2);heights.push(h);yy+=h}
+ const railX=i=>x+nw+(i+1)*cw-12;
+ const rail=(x1,y1,x2,y2,color,width=3)=>{
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+ };
+ for(let i=0;i<t.trips.length;i++){
+  const trip=t.trips[i],down=trip.direction==='down',rx=railX(i),cx=x+nw+(i+.5)*cw-8;
+  ctx.textAlign='center';text(ctx,String(trip.ref+1)+(down?' ↓':' ↑'),cx,y+73,26,'#aaa',true);ctx.textAlign='left';
+  const cells=t.rows.map((r,j)=>r.cells[i]?j:null).filter(j=>j!==null);
+  if(!cells.length)continue;
+  for(let k=1;k<cells.length;k++){
+   const a=cells[k-1],b=cells[k],color=t.rows[a].cells[i].bpActive&&t.rows[b].cells[i].bpActive?amber:'#ff3636b5';
+   rail(rx,mids[a],rx,mids[b],color);
+  }
+  // One arrowhead between adjacent visible calls, oriented with the real trip.
+  if(cells.length>1){
+   const k=Math.floor((cells.length-1)/2),m=(mids[cells[k]]+mids[cells[k+1]])/2,d=down?1:-1;
+   ctx.fillStyle=red;ctx.beginPath();ctx.moveTo(rx,m+8*d);ctx.lineTo(rx-7,m-5*d);ctx.lineTo(rx+7,m-5*d);ctx.closePath();ctx.fill();
+  }
+  for(const j of cells){
+   const c=t.rows[j].cells[i];ctx.fillStyle=c.bpMark?amber:c.mark?white:red;
+   if(c.mark)ctx.fillRect(rx-6,mids[j]-6,12,12);
+   else{ctx.beginPath();ctx.arc(rx,mids[j],c.terminal||c.bpMark?5.5:3,0,Math.PI*2);ctx.fill()}
+  }
+  // Draw only a confirmed same-stop continuation; never join unlike stops or
+  // a discontinuity. Chronological columns remain explicit regardless.
+  if(i<t.trips.length-1){
+   const next=t.trips[i+1],a=trip.stops.at(-1),b=next.stops[0],arr=minute(a.arrival??a.departure),dep=minute(b.departure);
+   if(a.name.trim().toLocaleLowerCase('cs')===b.name.trim().toLocaleLowerCase('cs')&&arr!==null&&dep!==null&&dep>=arr){
+    const j=t.rows.findIndex(r=>r.cells[i]?.key===a.key&&r.cells[i+1]?.key===b.key);
+    if(j>=0){
+     const my=mids[j],out=my+(down?1:-1)*(heights[j]/2-4),nx=railX(i+1);
+     ctx.strokeStyle=a.bpMark||b.bpMark?amber:'#ff363699';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(rx,my);ctx.lineTo(rx,out);ctx.lineTo(nx,out);ctx.lineTo(nx,my);ctx.stroke();
+    }
+   }
+  }
+ }
+ for(let j=0;j<t.rows.length;j++){
+  const r=t.rows[j],base=mids[j]+10;
+  if(!fit(ctx,r.name,x,base,nw-14,30,r.required?white:'#bfc0c6',r.required,face,25)&&!fit(ctx,abbreviate(r.name),x,base,nw-14,28,r.required?white:'#bfc0c6',r.required,face,24))return false;
+  for(let i=0;i<t.trips.length;i++){
+   const c=r.cells[i];if(!c)continue;const cx=x+nw+(i+.5)*cw-8,color=c.bpActive?amber:c.terminal||c.mark?white:'#c5c6cb';
+   ctx.textAlign='center';
+   if(c.arrival!=null&&c.departure!=null&&c.arrival!==c.departure){text(ctx,displayTime(c.arrival)+'–',cx,mids[j]-5,26,color,true);text(ctx,displayTime(c.departure),cx,mids[j]+23,26,color,true)}
+   else if(!fit(ctx,timeRange(c.arrival,c.departure),cx,base,cw-27,31,color,!!(c.terminal||c.mark),face,27)){ctx.textAlign='left';return false}
+   ctx.textAlign='left';
+  }
  }
  return true;
 }
@@ -141,7 +197,7 @@ function drawStructured(ctx,blocks,top){
   if(b.kind==='transition'){
    for(const r of b.rows){const h=prefixHeight(r);if(!drawRow(ctx,r,76,y,928,h,1))return false;y+=h}
   }else if(b.kind==='table'){
-   for(const t of b.tables){if(!drawTable(ctx,t,76,y,b.showLine?b.line:''))return false;y+=tableHeight(t);count+=t.rows.length}
+   for(const t of b.tables){if(!(t.axis?drawArrowTable(ctx,t,76,y,b.showLine?b.line:''):drawTable(ctx,t,76,y,b.showLine?b.line:'')))return false;y+=tableHeight(t);count+=t.rows.length}
    for(const r of b.breaks){const label=r.label+' · '+timeRange(r.from,r.to);if(!fit(ctx,label,76,y+32,928,30,amber,true,face,26))return false;y+=45}
    y+=14;
   }else{
@@ -182,7 +238,7 @@ export function render(canvas,model,options={}){
   const blocks=makePlan(model,mode,available);
   if(blocks){
    const drawn=drawStructured(ctx,blocks,top);
-   if(drawn){const hybrid=blocks.some(b=>b.kind==='timeline');return {ok:true,message:(hybrid?'Kombinované rozvržení':'Grafický vozák')+' · '+drawn.count+' řádků'}}
+   if(drawn){const hybrid=blocks.some(b=>b.kind==='timeline');return {ok:true,message:(mode==='arrows'?(hybrid?'Šipky + časová osa':'Vozák se šipkami'):(hybrid?'Kombinované rozvržení':'Grafický vozák'))+' · '+drawn.count+' řádků'}}
    // Retry as a clean timeline below if a wide name cannot fit the table.
    return render(canvas,model,{...options,mode:'timeline',fallback:true});
   }
@@ -194,5 +250,5 @@ export function render(canvas,model,options={}){
   const group=l.groups[c],x=76+c*(colW+gap);
   for(let i=0;i<group.length;i++){const r=group[i],next=group[i+1];if(r.kind==='stop'&&next?.kind==='stop'){ctx.fillStyle=r.bpActive&&next.bpActive?amber:'#ff363688';ctx.fillRect(x+10,top+(i+.5)*l.step,4,l.step)}if(!drawRow(ctx,r,x,top+i*l.step,colW,l.step,l.columns))return {ok:false,message:'Název zastávky se nevejde; export je vypnut.'}}
  }
- return {ok:true,message:(mode==='table'||options.fallback?'Grafický vozák nelze bezpečně sestavit; použita časová osa':'Časová osa')+' · '+l.columns+' '+(l.columns===1?'sloupec':'sloupce')+' · '+l.rows.filter(r=>r.kind==='stop').length+' zastávek'};
+ return {ok:true,message:(mode==='table'||mode==='arrows'||options.fallback?'Grafický vozák nelze bezpečně sestavit; použita časová osa':'Časová osa')+' · '+l.columns+' '+(l.columns===1?'sloupec':'sloupce')+' · '+l.rows.filter(r=>r.kind==='stop').length+' zastávek'};
 }

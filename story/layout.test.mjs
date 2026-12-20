@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {buildModel} from './model.js';
-import {makeTables,planBlocks} from './layout.js';
+import {makeTables,makeArrowTables,planBlocks} from './layout.js';
 const stop=(name,time,extra={})=>({name,time,...extra});
 const trip=(line,names,start,extra={})=>({line,order:'1',id:String(start),stops:names.map((n,i)=>stop(n,String(Math.floor((start+i*2)/60)).padStart(2,'0')+':'+String((start+i*2)%60).padStart(2,'0'))),...extra});
 const doc=trips=>({version:1,date:'2026-01-01',label:'Test',coverage:'full',trips});
@@ -33,4 +33,20 @@ test('BP and separate arrivals remain protected; no regroup across long interrup
  const m=buildModel(doc([a,b,c,trip('1',['C','A'],800)]));assert.equal(m.segments.length,2);
  const table=makeTables(m.segments[0],{density:'minimum'});assert.ok(table[0].rows.some(r=>r.name==='B'&&r.required));assert.equal(table[0].rows.find(r=>r.name==='C').cells[0].bpMark,'start');
  assert.ok(m.segments[0].rows.some(r=>r.kind==='break'));assert.ok(m.segments[1].prefix.some(r=>r.kind==='gap'));
+});
+test('arrow tables retain chronological columns, actual directions and times across blocks',()=>{
+ const m=buildModel(doc(Array.from({length:6},(_,i)=>trip('1',i%2?['C','B','A']:['A','B','C'],600+i*20))));
+ const tables=makeArrowTables(m.segments[0],{density:'all'});
+ assert.deepEqual(tables.map(t=>t.trips.map(t=>t.ref)),[[0,1,2,3],[4,5]]);
+ assert.deepEqual(tables.map(t=>t.trips.map(t=>t.direction)),[['down','up','down','up'],['down','up']]);
+ assert.deepEqual(tables[0].rows.map(r=>r.name),['A','B','C']);
+ assert.deepEqual(tables[0].rows[1].cells.map(c=>c.departure),['10:02','10:22','10:42','11:02']);
+ assert.equal(planBlocks(m,'arrows')[0].tables[0].axis,true);
+});
+test('arrow direction follows actual route, not alternating index; unsafe alignments fall back',()=>{
+ let m=buildModel(doc([trip('1',['A','B','C'],600),trip('1',['A','B','C'],620),trip('1',['C','B','A'],640)]));
+ assert.deepEqual(makeArrowTables(m.segments[0])[0].trips.map(t=>t.direction),['down','down','up']);
+ m=buildModel(doc([trip('1',['A','B','A','C'],600),trip('1',['C','A','B','A'],620)]));
+ assert.equal(makeArrowTables(m.segments[0]),null);
+ assert.equal(planBlocks(m,'arrows')[0].kind,'timeline');
 });

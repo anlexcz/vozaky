@@ -85,6 +85,14 @@ function alternatingRun(segments,start){
 }
 export function planBlocks(model,mode='auto',density='hubs'){
  const out=[];
+ if(mode==='arrows'){
+  for(const seg of model.segments){
+   const tables=makeArrowTables(seg,{density});
+   if(!tables)out.push({kind:'timeline',line:seg.line,rows:[...seg.prefix,...seg.rows]});
+   else{if(seg.prefix.length)out.push({kind:'transition',rows:seg.prefix});out.push({kind:'table',line:seg.line,tables,breaks:seg.rows.filter(r=>r.kind==='break'),showLine:model.lines.length>1})}
+  }
+  return out;
+ }
  for(let i=0;i<model.segments.length;){
   const seg=model.segments[i],run=mode!=='timeline'?alternatingRun(model.segments,i):null;
   if(run){
@@ -104,4 +112,32 @@ export function planBlocks(model,mode='auto',density='hubs'){
   i++;
  }
  return out;
+}
+
+// A shared geographical axis with columns in actual chronological order. Each
+// column carries its own direction. Distinct or ambiguous loops fall back.
+export function makeArrowTables(segment,{maxColumns=4,density='hubs'}={}){
+ if(!segment.tableAllowed||segment.trips.length<2)return null;
+ const trips=segment.trips.map(t=>({...t,stops:keyed(t.stops)}));
+ if(trips.some(t=>t.stops.length<2||new Set(t.stops.map(nameKey)).size!==t.stops.length))return null;
+ let axis=[...trips.reduce((a,b)=>a.stops.length>=b.stops.length?a:b).stops];
+ const first=commonOrder(axis,trips[0].stops);
+ if(first.shared<2||Math.min(first.forward,first.reverse)>0||first.forward===first.reverse)return null;
+ if(first.reverse>first.forward)axis.reverse();
+ for(const trip of trips){
+  const c=commonOrder(axis,trip.stops);
+  if(c.shared<2||c.forward===c.reverse||Math.min(c.forward,c.reverse)>0)return null;
+  trip.direction=c.forward>c.reverse?'down':'up';
+  axis=mergeAxis(axis,trip.direction==='down'?trip.stops:[...trip.stops].reverse());
+  if(!axis)return null;
+ }
+ const tables=[];
+ for(let i=0;i<trips.length;i+=maxColumns){
+  const ts=trips.slice(i,i+maxColumns),lookups=ts.map(t=>new Map(t.stops.map(r=>[r.key,r])));
+  const rows=axis.map(r=>{const cells=lookups.map(m=>m.get(r.key)??null);return {name:r.name,key:r.key,cells,required:cells.some(c=>c?.required),hub:isHub(r)}})
+   .filter(r=>r.cells.some(Boolean)&&(r.required||r.cells.some(c=>c&&!c.hidden)&&(density==='all'||density==='hubs'&&r.hub)));
+  if(!rows.length)return null;
+  tables.push({trips:ts,rows,axis:true});
+ }
+ return tables;
 }
