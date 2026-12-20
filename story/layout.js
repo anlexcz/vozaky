@@ -62,7 +62,7 @@ export function makeTables(segment,{maxColumns=5,density='hubs'}={}){
   for(let i=0;i<g.trips.length;i+=maxColumns){
    const trips=g.trips.slice(i,i+maxColumns);
    const rows=g.rows.map(r=>({...r,cells:r.cells.slice(i,i+maxColumns)})).filter(r=>r.cells.some(Boolean)).map(r=>({...r,required:r.cells.some(c=>c?.required)}));
-   const included=rows.filter(r=>r.required||density==='all'||density==='hubs'&&r.hub);
+   const included=rows.filter(r=>r.required||r.cells.some(c=>c&&!c.hidden)&&(density==='all'||density==='hubs'&&r.hub));
    if(!included.length)return null;
    tables.push({destination:g.destination,trips,rows:included});
   }

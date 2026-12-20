@@ -33,7 +33,8 @@ function intervals(flat,key,warnings){
  return {result,marked};
 }
 const canonical=s=>s.name.trim().toLocaleLowerCase('cs');
-export function buildModel(data,{own=true,bp=true}={}){
+export const stopKey=name=>name.trim().toLocaleLowerCase('cs');
+export function buildModel(data,{own=true,bp=true,stopPreferences=new Map()}={}){
  validate(data);
  const flat=[],warnings=[],trips=data.trips.map((t,ti)=>({...t,ref:ti,stops:t.stops.map((stop,si)=>{const r={stop,ti,si,index:flat.length};flat.push(r);return r})}));
  const duty=intervals(flat,'duty',warnings),breaks=intervals(flat,'break',warnings);
@@ -70,12 +71,13 @@ export function buildModel(data,{own=true,bp=true}={}){
 
    const bpMark=bp&&breaks.result.some(d=>d.start===r.index||d.end===r.index)?s.break:null;
    const bpActive=bp&&breaks.result.some(d=>r.index>=d.start&&r.index<=d.end);
-   const item={kind:'stop',name:s.name,arrival:s.arrival??s.time,departure:s.time,index:r.index,line,terminal,required:isImportant,mark:s.duty??null,bpMark,bpActive,section:s.section??null};
+   const choice=stopPreferences.get(line)?.get(stopKey(s.name))??'auto';
+   const item={kind:'stop',name:s.name,arrival:s.arrival??s.time,departure:s.time,index:r.index,line,terminal,essential:isImportant,required:isImportant||choice==='show',hidden:!isImportant&&choice==='hide',choice,mark:s.duty??null,bpMark,bpActive,section:s.section??null};
    trip.stops.push({...item});
    const prev=rows.at(-1);
    // Merge a linked arrival/departure ONLY at a shared stop, without erasing any boundary.
    if(r===start&&previous&&prev?.kind==='stop'&&!split&&gap!==null&&gap>=0&&canonical(previous.stop)===canonical(s)&&previous.index+1===r.index&&!markerIndices.has(previous.index)&&!marked&&!s.duty&&!previous.stop.duty&&previous.line===line){
-    prev.departure=s.time;prev.required=true;prev.terminal=true;
+    prev.departure=s.time;prev.required=true;prev.essential=true;prev.hidden=false;prev.terminal=true;
    }else append(item);
    if(bp)for(const d of breaks.result.filter(d=>d.start===r.index&&shown.some(x=>x.index===d.end)))append({kind:'break',label:'BP · '+d.minutes+' min',from:d.from,to:d.to,start:d.start,end:d.end});
   }

@@ -23,11 +23,27 @@
 <label for="timeMode">Čas v hlavičce</label><select id="timeMode"><option value="duty">Podle vozáku</option><option value="manual">Pracovní směna – ručně</option></select>
 <div id="manual" hidden><label>Začátek <input id="start" type="time"></label><label>Konec <input id="end" type="time"></label></div>
 </fieldset>
+<fieldset id="stopSettings" disabled>
+<legend>Výběr zastávek</legend>
+<details id="stopsPanel">
+<summary>Upravit zastávky podle linky</summary>
+<p class="hint">Automaticky vybíráme důležité uzly. Ručně zvolené zastávky mají přednost. Zastávky výkonu, konečné, BP a odlišné časy zůstávají zachovány.</p>
+<label for="stopSearch">Vyhledat zastávku</label>
+<input id="stopSearch" type="search" placeholder="Název zastávky">
+<div id="stopList"></div>
+</details>
+</fieldset>
 <fieldset id="photoSettings" disabled>
 <legend>Pozadí</legend>
 <label class="button photo">Vybrat fotografii<input id="photo" type="file" accept="image/*"></label>
 <button id="removePhoto" disabled>Odebrat fotografii</button>
-<label id="positionLabel" hidden>Posun výřezu <input id="position" type="range" min="0" max="100" value="50"></label>
+<div id="positionLabel" hidden class="photo-controls">
+<label>Vodorovný posun výřezu <input id="position" type="range" min="0" max="100" value="50"></label>
+<label>Svislý posun výřezu <input id="positionY" type="range" min="0" max="100" value="50"></label>
+<label>Přiblížení <input id="zoom" type="range" min="100" max="220" value="100"></label>
+<label>Tmavé překrytí <input id="shade" type="range" min="20" max="80" value="50"></label>
+<button id="resetPhoto" type="button">Obnovit výřez</button>
+</div>
 </fieldset>
 <div class="actions"><button id="download" disabled>Stáhnout PNG</button><button id="share" disabled>Sdílet</button></div>
 </section>

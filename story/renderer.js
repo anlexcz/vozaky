@@ -11,16 +11,18 @@ function fit(ctx,s,x,y,width,size,color=white,bold=false,family=face,min=26){
  if(ctx.measureText(s).width>width)return false;
  text(ctx,s,x,y,size,color,bold,family);return true;
 }
-function cover(ctx,img,height,pos){
- const scale=Math.max(W/img.width,height/img.height);
+function cover(ctx,img,height,{position=50,positionY=50,zoom=100,shade=50}={}){
+ const scale=Math.max(W/img.width,height/img.height)*Math.max(1,zoom/100);
  const w=img.width*scale,h=img.height*scale;
- ctx.drawImage(img,(W-w)*pos/100,(height-h)*pos/100,w,h);
- const fade=ctx.createLinearGradient(0,0,0,height);fade.addColorStop(0,'rgba(16,16,18,.48)');fade.addColorStop(.52,'rgba(16,16,18,.50)');fade.addColorStop(1,bg);
- ctx.fillStyle=fade;ctx.fillRect(0,0,W,height);
+ ctx.save();ctx.beginPath();ctx.rect(0,0,W,height);ctx.clip();
+ ctx.drawImage(img,(W-w)*position/100,(height-h)*positionY/100,w,h);
+ const fade=ctx.createLinearGradient(0,0,0,height);const alpha=Math.max(.2,Math.min(.8,shade/100));
+ fade.addColorStop(0,'rgba(16,16,18,'+alpha+')');fade.addColorStop(.52,'rgba(16,16,18,'+alpha+')');fade.addColorStop(1,bg);
+ ctx.fillStyle=fade;ctx.fillRect(0,0,W,height);ctx.restore();
 }
-function background(ctx,photo,pos,height){
+function background(ctx,photo,options,height){
  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
- if(photo)cover(ctx,photo,height,pos);
+ if(photo)cover(ctx,photo,height,options);
  else{
   const glow=ctx.createRadialGradient(920,180,5,920,180,690);
   glow.addColorStop(0,'#812126');glow.addColorStop(.36,'#42191c');glow.addColorStop(1,bg);
@@ -30,7 +32,7 @@ function background(ctx,photo,pos,height){
 function layout(rows,available,ctx){
  const min=68;
  const compact=rows.filter(r=>r.kind!=='stop'||r.required);
- const optional=rows.filter(r=>r.kind==='stop'&&!r.required&&/nádraží|náměstí|andel|anděl|palmovka|divadlo|kobylisy|flor[ae]|lazarská|želivského/i.test(r.name));
+ const optional=rows.filter(r=>r.kind==='stop'&&!r.required&&!r.hidden&&/nádraží|náměstí|andel|anděl|palmovka|divadlo|kobylisy|flor[ae]|lazarská|želivského/i.test(r.name));
  const optionalSet=new Set(optional);
  const preferred=rows.filter(r=>r.kind!=='stop'||r.required||optionalSet.has(r));
  const cap=Math.floor(available/min);
@@ -77,7 +79,7 @@ const tableCellHeight=r=>r.cells.some(c=>c&&c.arrival!==c.departure&&c.arrival!=
 const tableHeight=t=>80+t.rows.reduce((n,r)=>n+tableCellHeight(r),0)+12;
 const prefixHeight=r=>r.kind==='gap'?36:55;
 function timelineRows(rows,density){
- return rows.filter(r=>r.kind!=='stop'||r.required||density==='hubs'&&isHub(r));
+ return rows.filter(r=>r.kind!=='stop'||r.required||density==='hubs'&&!r.hidden&&isHub(r));
 }
 function blockHeight(b){
  if(b.kind==='table')return b.tables.reduce((n,t)=>n+tableHeight(t),0)+b.breaks.length*45+14;
@@ -161,7 +163,7 @@ export function render(canvas,model,options={}){
  const compactHeader=mandatory>15||model?.trips>6;
  const heroH=compactHeader?455:mandatory<=8?615:520;
  const shift=compactHeader?-48:mandatory<=8?48:0;
- background(ctx,options.photo,options.position??50,heroH+80);
+ background(ctx,options.photo,options,heroH+80);
  text(ctx,'A',920,238+shift/2,120,white,false,headline);
  if(!model){text(ctx,'VOZÁKY',76,280,140,red,false,headline);text(ctx,'Story',76,365,52);text(ctx,'Otevři JSON vozáku',76,530,38,'#aaa');return {ok:false,message:'Otevři JSON pro náhled.'}}
  const line=model.lines.join(' + ')||'—';

@@ -1,32 +1,60 @@
 import {HANDOFF,validate,buildModel} from './model.js';
 import {render} from './renderer.js';
+import {PREFS_KEY,decodePreferences,encodePreferences,choose,stopCatalog} from './preferences.js';
 const $=id=>document.getElementById(id);
-let data=null,filename='',photo=null,photoVersion=0,ready=false,renderOK=false;
+let data=null,filename='',photo=null,photoVersion=0,ready=false,renderOK=false,model=null,pngFile=null,renderVersion=0;
+let stopPreferences=new Map();try{stopPreferences=decodePreferences(JSON.parse(localStorage.getItem(PREFS_KEY)||'[]'))}catch{}
 const canvas=$('canvas'),status=$('status');
 const prefsKey='vozaky.story.preferences.v1';
 const controls=['own','bp','order','date'];
 try{const p=JSON.parse(localStorage.getItem(prefsKey)||'{}');for(const id of controls)if(typeof p[id]==='boolean')$(id).checked=p[id];if(['auto','table','timeline'].includes(p.layoutMode))$('layoutMode').value=p.layoutMode}catch{}
 function prefs(){try{localStorage.setItem(prefsKey,JSON.stringify({...Object.fromEntries(controls.map(id=>[id,$(id).checked])),layoutMode:$('layoutMode').value}))}catch{}}
+function saveStops(){try{localStorage.setItem(PREFS_KEY,JSON.stringify(encodePreferences(stopPreferences)));return true}catch{return false}}
+function drawStops(){
+ const list=$('stopList');list.replaceChildren();const search=$('stopSearch').value.trim().toLocaleLowerCase('cs');
+ for(const group of stopCatalog(model)){
+  const visible=group.stops.filter(s=>!search||s.name.toLocaleLowerCase('cs').includes(search));if(!visible.length)continue;
+  const h=document.createElement('div');h.className='stop-line';const name=document.createElement('span');name.textContent='Linka '+(group.line||'—');h.append(name);
+  const reset=document.createElement('button');reset.type='button';reset.textContent='Obnovit automatiku';reset.disabled=!stopPreferences.has(group.line);reset.onclick=()=>{stopPreferences.delete(group.line);const saved=saveStops();update();drawStops();if(!saved)status.textContent+=' · Nastavení nelze uložit.'};h.append(reset);list.append(h);
+  for(const s of visible){const row=document.createElement('label');row.className='stop-row';const title=document.createElement('span');title.className='stop-name';title.textContent=s.name;
+   if(s.essential){const hint=document.createElement('small');hint.textContent=s.optional?'Povinné výskyty zůstanou':'Povinná zastávka';title.append(hint)}
+   const select=document.createElement('select');select.setAttribute('aria-label',group.line+' – '+s.name);for(const [v,label] of [['auto','Automaticky'],['show','Zobrazit'],['hide','Skrýt']]){const opt=document.createElement('option');opt.value=v;opt.textContent=label;select.append(opt)}
+   select.value=stopPreferences.get(group.line)?.get(s.key)??'auto';select.disabled=!s.optional;
+   select.onchange=()=>{choose(stopPreferences,group.line,s.name,select.value);const saved=saveStops();update();reset.disabled=!stopPreferences.has(group.line);if(!saved)status.textContent+=' · Nastavení nelze uložit.'};row.append(title,select);list.append(row);
+  }
+ }
+ if(!list.children.length){const p=document.createElement('p');p.className='stop-empty';p.textContent='Žádné zastávky.';list.append(p)}
+}
 function update(){
  if(!ready)return;
- const m=data?buildModel(data,{own:$('own').checked,bp:$('bp').checked}):null;
+ const m=model=data?buildModel(data,{own:$('own').checked,bp:$('bp').checked,stopPreferences}):null;
  $('manual').hidden=$('timeMode').value!=='manual';
  const manual=$('timeMode').value==='manual'&&$('start').value&&$('end').value?{from:$('start').value,to:$('end').value}:null;
- const result=render(canvas,m,{photo,position:Number($('position').value),date:$('date').checked,order:$('order').checked,mode:$('layoutMode').value,manual});
+ const result=render(canvas,m,{photo,position:Number($('position').value),positionY:Number($('positionY').value),zoom:Number($('zoom').value),shade:Number($('shade').value),date:$('date').checked,order:$('order').checked,mode:$('layoutMode').value,manual});
  renderOK=!!data&&result.ok&&($('timeMode').value!=='manual'||!!manual);
- $('download').disabled=!renderOK;$('share').disabled=!renderOK||typeof navigator.share!=='function'||typeof navigator.canShare!=='function';
+ const seq=++renderVersion;pngFile=null;$('download').disabled=true;$('share').disabled=true;
  $('summary').textContent=result.message;
+ // Prepare the exact rendered PNG before the click. Web Share remains directly
+ // initiated by the user's click instead of waiting for an asynchronous encoder.
+ if(renderOK)canvas.toBlob(b=>{
+  if(seq!==renderVersion)return;
+  if(!b){status.textContent='PNG se nepodařilo vytvořit.';return}
+  pngFile=new File([b],name(),{type:'image/png'});
+  $('download').disabled=false;
+  try{$('share').disabled=!(typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[pngFile]}))}catch{$('share').disabled=true}
+ },'image/png');
  status.textContent=[...(m?.warnings??[]),...($('timeMode').value==='manual'&&!manual?['Zadej oba časy pracovní směny.']:[])].join(' · ');
 }
-function install(raw,name){validate(raw);data=structuredClone(raw);filename=name||'vozak.json';$('source').textContent=(data.label||filename)+' · '+data.trips.length+' spojů';$('settings').disabled=false;$('photoSettings').disabled=false;update()}
+function install(raw,name){validate(raw);data=structuredClone(raw);filename=name||'vozak.json';$('source').textContent=(data.label||filename)+' · '+data.trips.length+' spojů';$('settings').disabled=false;$('photoSettings').disabled=false;$('stopSettings').disabled=false;update();if(ready)drawStops()}
 let fileSeq=0;
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const seq=++fileSeq;try{const value=JSON.parse(await f.text());if(seq===fileSeq)install(value,f.name)}catch(err){if(seq===fileSeq)status.textContent='JSON se nepodařilo otevřít: '+err.message}};
-for(const id of [...controls,'layoutMode','timeMode','start','end','position'])$(id).addEventListener('input',()=>{prefs();update()});
+for(const id of [...controls,'layoutMode','timeMode','start','end','position','positionY','zoom','shade'])$(id).addEventListener('input',()=>{prefs();update();if(id==='own'||id==='bp')drawStops()});
+$('stopSearch').addEventListener('input',drawStops);
 $('photo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const seq=++photoVersion;try{const img=await createImageBitmap(f);if(seq!==photoVersion){img.close();return}photo?.close();photo=img;$('removePhoto').disabled=false;$('positionLabel').hidden=false;update()}catch(err){status.textContent='Fotografii se nepodařilo načíst.'}};
+$('resetPhoto').onclick=()=>{for(const [id,v] of [['position',50],['positionY',50],['zoom',100],['shade',50]])$(id).value=v;update()};
 $('removePhoto').onclick=()=>{photoVersion++;photo?.close();photo=null;$('removePhoto').disabled=true;$('positionLabel').hidden=true;update()};
 const name=()=>String(data?.date||'story')+'-'+String(data?.label||filename).replace(/[^\p{L}\p{N}-]+/gu,'-').replace(/^-|-$/g,'')+'-story.png';
-const blob=()=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('PNG se nepodařilo vytvořit.')),'image/png'));
-$('download').onclick=async()=>{if(!renderOK)return;try{const fileName=name(),b=await blob(),url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}catch(e){status.textContent=e.message}};
-$('share').onclick=async()=>{if(!renderOK)return;try{const fileName=name(),f=new File([await blob()],fileName,{type:'image/png'});if(!navigator.canShare({files:[f]})){status.textContent='Tento prohlížeč nepodporuje sdílení PNG; použij stažení.';return}await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')status.textContent='Sdílení se nezdařilo; použij stažení PNG.'}};
+$('download').onclick=()=>{if(!pngFile||!renderOK)return;try{const url=URL.createObjectURL(pngFile),a=document.createElement('a');a.href=url;a.download=pngFile.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}catch(e){status.textContent=e.message}};
+$('share').onclick=()=>{if(!pngFile||!renderOK)return;try{navigator.share({files:[pngFile]}).catch(e=>{if(e.name!=='AbortError')status.textContent='Sdílení se nezdařilo; použij stažení PNG.'})}catch(e){status.textContent='Sdílení se nezdařilo; použij stažení PNG.'}};
 try{const h=sessionStorage.getItem(HANDOFF);sessionStorage.removeItem(HANDOFF);if(h){const saved=JSON.parse(h);install(saved.data,saved.filename)}}catch(e){status.textContent='Přenos vozáku se nezdařil. Otevři JSON ručně.'}
-await Promise.allSettled([document.fonts.load('400 120px Bebas'),document.fonts.load('400 34px Inter'),document.fonts.load('700 34px Inter')]);ready=true;update();
+await Promise.allSettled([document.fonts.load('400 120px Bebas'),document.fonts.load('400 34px Inter'),document.fonts.load('700 34px Inter')]);ready=true;update();drawStops();
