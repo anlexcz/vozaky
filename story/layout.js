@@ -1,0 +1,107 @@
+// The table is a projection of actual trip occurrences, never an inferred timetable.
+const nameKey=s=>s.name.trim().toLocaleLowerCase('cs');
+export const isHub=s=>/nádraží|náměstí|anděl|palmovka|divadlo|kobylisy|flor[ae]|lazarská|želivského/i.test(s.name);
+function keyed(stops){
+ const counts=new Map();
+ return stops.map(s=>{const key=nameKey(s),n=(counts.get(key)||0)+1;counts.set(key,n);return {...s,key:key+'\u0000'+n}});
+}
+function commonOrder(a,b){
+ const pos=new Map(a.map((x,i)=>[x.key,i]));const p=b.flatMap(x=>pos.has(x.key)?[pos.get(x.key)]:[]);
+ let forward=0,reverse=0;for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++)if(p[i]<p[j])forward++;else reverse++;
+ return {shared:p.length,forward,reverse};
+}
+// Merge two ordered sequences, preserving both. Reject ambiguous crossing/loop ordering.
+function mergeAxis(axis,stops){
+ const keys=new Set(axis.map(s=>s.key)),newKeys=new Set(stops.map(s=>s.key));
+ const common=axis.filter(s=>newKeys.has(s.key)).map(s=>s.key);
+ const byTrip=stops.filter(s=>keys.has(s.key)).map(s=>s.key);
+ if(common.join('|')!==byTrip.join('|')||common.length<2)return null;
+ const result=[];let i=0,j=0;
+ for(const k of common){
+  while(axis[i]?.key!==k)result.push(axis[i++]);
+  while(stops[j]?.key!==k)result.push(stops[j++]);
+  result.push(axis[i++]);j++;
+ }
+ result.push(...axis.slice(i),...stops.slice(j));return result;
+}
+function directionGroups(segment){
+ const trips=segment.trips.map(t=>({...t,stops:keyed(t.stops)}));
+ if(trips.length<3||!segment.tableAllowed)return null;
+ // A short trip may begin at the second occurrence of a repeated stop. Without
+ // an unambiguous context, a chronological view is safer than a guessed alignment.
+ const repeats=new Set();
+ for(const t of trips){const last=new Map();for(let i=0;i<t.stops.length;i++){const k=nameKey(t.stops[i]);if(last.has(k)){if(last.get(k)!==i-1)return null;repeats.add(k)}last.set(k,i)}}
+ if(trips.some(t=>repeats.has(nameKey(t.stops[0]))||repeats.has(nameKey(t.stops.at(-1)))))return null;
+ const longest=trips.reduce((a,b)=>a.stops.length>=b.stops.length?a:b);
+ if(longest.stops.length<2)return null;
+ const groups=[[],[]];
+ for(const t of trips){
+  const c=commonOrder(longest.stops,t.stops);
+  if(c.shared<2||c.forward===c.reverse)return null;
+  // Crossing routes are left to the chronological layout, not merged deceptively.
+  if(Math.min(c.forward,c.reverse)>0)return null;
+  groups[c.forward>c.reverse?0:1].push(t);
+ }
+ return groups.filter(g=>g.length).map(g=>{
+  let axis=g.reduce((a,b)=>a.stops.length>=b.stops.length?a:b).stops;
+  for(const t of g){axis=mergeAxis(axis,t.stops);if(!axis)return null}
+  const lookups=g.map(t=>new Map(t.stops.map(x=>[x.key,x])));
+  const rows=axis.map(s=>{
+   const cells=lookups.map(m=>m.get(s.key)??null);
+   return {name:s.name,key:s.key,cells,required:cells.some(c=>c?.required),hub:isHub(s)};
+  });
+  const ends=new Map();for(const t of g){const end=t.stops.at(-1).name;ends.set(end,(ends.get(end)||0)+1)}
+  const destination=[...ends].sort((a,b)=>b[1]-a[1])[0][0];
+  return {destination,trips:g,rows};
+ });
+}
+export function makeTables(segment,{maxColumns=5,density='hubs'}={}){
+ const groups=directionGroups(segment);if(!groups||groups.some(g=>!g))return null;
+ const tables=[];
+ for(const g of groups){
+  for(let i=0;i<g.trips.length;i+=maxColumns){
+   const trips=g.trips.slice(i,i+maxColumns);
+   const rows=g.rows.map(r=>({...r,cells:r.cells.slice(i,i+maxColumns)})).filter(r=>r.cells.some(Boolean)).map(r=>({...r,required:r.cells.some(c=>c?.required)}));
+   const included=rows.filter(r=>r.required||r.cells.some(c=>c&&!c.hidden)&&(density==='all'||density==='hubs'&&r.hub));
+   if(!included.length)return null;
+   tables.push({destination:g.destination,trips,rows:included});
+  }
+ }
+ return tables;
+}
+// A strict repeating A/B pattern can use two labelled tables without losing trip order.
+// Do not regroup across a long gap, explicit discontinuity, or any marked BP.
+function alternatingRun(segments,start){
+ const a=segments[start]?.line,b=segments[start+1]?.line;
+ if(!a||!b||a===b)return null;
+ let end=start;
+ while(end<segments.length){
+  const seg=segments[end],expected=(end-start)%2===0?a:b;
+  if(seg.line!==expected||!seg.tableAllowed||seg.trips.length!==1||seg.rows.some(r=>r.kind==='break'||r.bpMark)||end>start&&seg.prefix.some(r=>r.kind==='gap'))break;
+  end++;
+ }
+ if(end-start<6)return null;
+ return {end,lines:[a,b]};
+}
+export function planBlocks(model,mode='auto',density='hubs'){
+ const out=[];
+ for(let i=0;i<model.segments.length;){
+  const seg=model.segments[i],run=mode!=='timeline'?alternatingRun(model.segments,i):null;
+  if(run){
+   const parts=model.segments.slice(i,run.end);
+   const paired=run.lines.map(line=>({kind:'table',line,tables:makeTables({tableAllowed:true,trips:parts.filter(p=>p.line===line).flatMap(p=>p.trips)},{density}),breaks:[],showLine:true}));
+   if(paired.every(b=>b.tables)){
+    if(seg.prefix.length)out.push({kind:'transition',rows:seg.prefix});
+    out.push(...paired);i=run.end;continue;
+   }
+  }
+  const tables=mode!=='timeline'?makeTables(seg,{density}):null;
+  if(!tables)out.push({kind:'timeline',line:seg.line,rows:[...seg.prefix,...seg.rows]});
+  else{
+   if(seg.prefix.length)out.push({kind:'transition',rows:seg.prefix});
+   out.push({kind:'table',line:seg.line,tables,breaks:seg.rows.filter(r=>r.kind==='break'),showLine:model.lines.length>1});
+  }
+  i++;
+ }
+ return out;
+}
