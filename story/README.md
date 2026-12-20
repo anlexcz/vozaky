@@ -9,3 +9,11 @@ Bebas Neue a Inter jsou lokální podmnožiny písem s licencí OFL (FONT-LICENS
 Další etapy: grafický vozák a kombinované šablony, inteligentnější rozložení, ruční výběr zastávek a paměť po linkách, pokročilý výřez fotografie, rozdělení přetékajících výkonů, testování skutečného mobilního sdílení.
 
 Test modelu: `node --test story/model.test.mjs` z kořene repozitáře. Pro použití spusť statický HTTP server v kořeni (ES modules).
+
+## S2 – rozvržení
+
+Reprezentativní pravidelná trasa: samostatné tabulky po směrech, sloupce označené pořadím spojů ve vstupním souboru. Při větším počtu spojů se tabulky dělí po nejvýše pěti sloupcích. Příjezdy a odjezdy jsou plnými časy (při úzkém sloupci na dvou řádcích). Neobsloužená zastávka zůstává prázdná, neznámý čas je pomlčka. Opakované sousední výskyty zastávky zůstávají oddělené; nejednoznačné smyčky nebo křížící se pořadí zastávek používají osu.
+
+Automatický režim kombinuje tabulku pravidelného úseku a časovou osu odlišné části, nebo dvě označené tabulky pro striktně opakovaný střídavý oběh. Přerušení nejméně 120 minut rozděluje bloky. Důležité uzly se omezují při nedostatku prostoru, hranice, konečné, BP a explicitně odlišné příjezdy/odjezdy jsou chráněné. Pokud se tabulka nevejde nebo není bezpečně sestavitelná, použije se časová osa. Pokud se nevejde ani osa, export se zablokuje namísto skrytí povinných údajů. Ruční režim osy je dostupný v editoru.
+
+Testy: `node --test story/*.test.mjs`.

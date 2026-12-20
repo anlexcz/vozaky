@@ -44,10 +44,11 @@ export function buildModel(data,{own=true,bp=true}={}){
  if(own&&!duty.marked)warnings.push('Vozák nemá značky osobního výkonu; zobrazuje se celý dostupný rozsah.');
  const included=r=>!own||!duty.marked||scope&&duty.result.some(d=>r.index>=d.start&&r.index<=d.end);
  const selected=trips.map(t=>({...t,stops:t.stops.filter(included)})).filter(t=>t.stops.length);
- const rows=[],lines=[],orders=new Map(),shown=selected.flatMap(t=>t.stops);
+ const rows=[],segments=[],lines=[],orders=new Map(),shown=selected.flatMap(t=>t.stops);
  const first=shown[0],last=shown.at(-1);
  const markerIndices=new Set([...duty.result.flatMap(d=>[d.start,d.end]),...(bp?breaks.result.flatMap(d=>[d.start,d.end]):[])]);
- let previous=null;
+ let previous=null,segment=null;
+ const append=row=>{rows.push(row);segment.rows.push(row)};
  for(const t of selected){
   const line=String(t.line??'').trim(),order=String(t.order??'').trim();
   if(line&&!lines.includes(line))lines.push(line);if(line&&order){if(!orders.has(line))orders.set(line,new Set());orders.get(line).add(order)}
@@ -55,23 +56,32 @@ export function buildModel(data,{own=true,bp=true}={}){
   const gap=minute(startTime)!==null&&minute(prevTime)!==null?minute(startTime)-minute(prevTime):null;
   const sameDuty=!scope||duty.result.some(d=>previous?.index>=d.start&&start.index<=d.end);
   const split=!!previous&&(!sameDuty||gap!==null&&gap>=120||t.continuation===false);
-  if(split)rows.push({kind:'gap',label:gap!==null&&gap>=120?String(gap)+' min':''});
-  if(previous&&previous.line!==line)rows.push({kind:'change',label:[previous.line,line].filter(Boolean).join(' → ')});
+  const change=!!previous&&previous.line!==line;
+  if(!segment||split||change){
+   segment={line,trips:[],rows:[],prefix:[],tableAllowed:true};segments.push(segment);
+   if(split){const row={kind:'gap',label:gap!==null&&gap>=120?String(gap)+' min':''};segment.prefix.push(row);rows.push(row)}
+   if(change){const row={kind:'change',label:[previous.line,line].filter(Boolean).join(' → ')};segment.prefix.push(row);rows.push(row)}
+  }
+  const trip={line,order,ref:t.ref,stops:[]};segment.trips.push(trip);
   for(const r of t.stops){
-   const s=r.stop,terminal=r===start||r===end,marked=markerIndices.has(r.index),isImportant=terminal||marked||r===first||r===last;
+   const s=r.stop,terminal=r===start||r===end,marked=markerIndices.has(r.index),isImportant=terminal||marked||r===first||r===last||s.arrival!=null&&s.arrival!==s.time;
    const prior=t.stops[t.stops.indexOf(r)-1];
-   if(prior&&scope&&!duty.result.some(d=>prior.index>=d.start&&r.index<=d.end))rows.push({kind:'gap',label:''});
+   if(prior&&scope&&!duty.result.some(d=>prior.index>=d.start&&r.index<=d.end)){append({kind:'gap',label:''});segment.tableAllowed=false;}
 
-   const item={kind:'stop',name:s.name,arrival:s.arrival??s.time,departure:s.time,index:r.index,line,terminal,required:isImportant,mark:s.duty??null};
+   const bpMark=bp&&breaks.result.some(d=>d.start===r.index||d.end===r.index)?s.break:null;
+   const bpActive=bp&&breaks.result.some(d=>r.index>=d.start&&r.index<=d.end);
+   const item={kind:'stop',name:s.name,arrival:s.arrival??s.time,departure:s.time,index:r.index,line,terminal,required:isImportant,mark:s.duty??null,bpMark,bpActive,section:s.section??null};
+   trip.stops.push({...item});
    const prev=rows.at(-1);
    // Merge a linked arrival/departure ONLY at a shared stop, without erasing any boundary.
    if(r===start&&previous&&prev?.kind==='stop'&&!split&&gap!==null&&gap>=0&&canonical(previous.stop)===canonical(s)&&previous.index+1===r.index&&!markerIndices.has(previous.index)&&!marked&&!s.duty&&!previous.stop.duty&&previous.line===line){
     prev.departure=s.time;prev.required=true;prev.terminal=true;
-   }else rows.push(item);
-   if(bp)for(const d of breaks.result.filter(d=>d.start===r.index&&shown.some(x=>x.index===d.end)))rows.push({kind:'break',label:'BP · '+d.minutes+' min',from:d.from,to:d.to});
+   }else append(item);
+   if(bp)for(const d of breaks.result.filter(d=>d.start===r.index&&shown.some(x=>x.index===d.end)))append({kind:'break',label:'BP · '+d.minutes+' min',from:d.from,to:d.to,start:d.start,end:d.end});
   }
   previous={...end,line};
  }
- return {rows,lines,orders:[...orders].map(([l,o])=>[l,[...o]]),date:data.date??'',label:data.label??'',from:first?.stop.time??null,to:last?(last.stop.arrival??last.stop.time):null,warnings,invalidDuty:own&&invalidDuty,trips:selected.length};
+ for(const seg of segments){const indices=new Set(seg.trips.flatMap(t=>t.stops.map(r=>r.index)));if(bp&&breaks.result.some(d=>indices.has(d.start)!==indices.has(d.end)))seg.tableAllowed=false;}
+ return {rows,segments,lines,orders:[...orders].map(([l,o])=>[l,[...o]]),date:data.date??'',label:data.label??'',from:first?.stop.time??null,to:last?(last.stop.arrival??last.stop.time):null,warnings,invalidDuty:own&&invalidDuty,trips:selected.length};
 }
 export function abbreviate(s){return s.replace(/\bNádraží\b/gi,m=>m[0]==='N'?'Nád.':'nád.').replace(/náměstí/gi,m=>m[0]==='N'?'Nám.':'nám.').replace(/Sídliště/gi,'Síd.').replace(/Vozovna/gi,'Voz.')}

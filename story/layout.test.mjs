@@ -1,0 +1,36 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {buildModel} from './model.js';
+import {makeTables,planBlocks} from './layout.js';
+const stop=(name,time,extra={})=>({name,time,...extra});
+const trip=(line,names,start,extra={})=>({line,order:'1',id:String(start),stops:names.map((n,i)=>stop(n,String(Math.floor((start+i*2)/60)).padStart(2,'0')+':'+String((start+i*2)%60).padStart(2,'0'))),...extra});
+const doc=trips=>({version:1,date:'2026-01-01',label:'Test',coverage:'full',trips});
+test('opposite directions align real occurrences and column times',()=>{
+ const input=doc([trip('1',['A','B','C'],600),trip('1',['C','B','A'],620),trip('1',['A','B','C'],640),trip('1',['C','B','A'],660)]);
+ const m=buildModel(input);const tables=makeTables(m.segments[0],{density:'all'});
+ assert.equal(tables.length,2);assert.deepEqual(tables.map(t=>t.rows.map(r=>r.name)),[['A','B','C'],['C','B','A']]);
+ assert.deepEqual(tables[0].rows[1].cells.map(c=>c.departure),['10:02','10:42']);
+ assert.deepEqual(tables[1].trips.map(t=>t.ref),[1,3]);
+});
+test('hybrid plan and mode override',()=>{
+ const input=doc([trip('1',['A','B','C'],600),trip('1',['C','B','A'],620),trip('1',['A','B','C'],640),trip('2',['C','D','E'],660)]);
+ const m=buildModel(input);assert.deepEqual(planBlocks(m).map(b=>b.kind),['table','timeline']);assert.ok(planBlocks(m,'timeline').every(b=>b.kind==='timeline'));
+});
+test('strict alternating recurring lines can be shown as two labelled tables',()=>{
+ const m=buildModel(doc(Array.from({length:6},(_,i)=>trip(i%2?'6':'5',i%2?['C','B','A']:['A','B','C'],600+i*20))));
+ const p=planBlocks(m);assert.deepEqual(p.map(b=>b.kind),['table','table']);assert.deepEqual(p.map(b=>b.line),['5','6']);assert.ok(p.every(b=>b.showLine));
+ assert.deepEqual(p[0].tables[0].trips.map(t=>t.ref),[0,2,4]);
+});
+test('loop and ambiguous route fall back; adjacent repeated platforms preserved',()=>{
+ let m=buildModel(doc([trip('1',['A','B','A','C'],600),trip('1',['C','A','B','A'],620),trip('1',['A','B','A','C'],640)]));
+ assert.equal(makeTables(m.segments[0]),null);
+ m=buildModel(doc([trip('1',['A','B','B','C'],600),trip('1',['C','B','A'],620),trip('1',['A','B','B','C'],640)]));
+ const tables=makeTables(m.segments[0],{density:'all'});assert.equal(tables[0].rows.filter(r=>r.name==='B').length,2);
+});
+test('BP and separate arrivals remain protected; no regroup across long interruption',()=>{
+ const a=trip('1',['A','B','C'],600),b=trip('1',['C','B','A'],620),c=trip('1',['A','B','C'],640);
+ a.stops[1].arrival='10:01';a.stops[2].break='start';b.stops[0].break='end';
+ const m=buildModel(doc([a,b,c,trip('1',['C','A'],800)]));assert.equal(m.segments.length,2);
+ const table=makeTables(m.segments[0],{density:'minimum'});assert.ok(table[0].rows.some(r=>r.name==='B'&&r.required));assert.equal(table[0].rows.find(r=>r.name==='C').cells[0].bpMark,'start');
+ assert.ok(m.segments[0].rows.some(r=>r.kind==='break'));assert.ok(m.segments[1].prefix.some(r=>r.kind==='gap'));
+});
