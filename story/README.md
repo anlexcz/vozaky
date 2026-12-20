@@ -27,3 +27,7 @@ Fotografie má samostatný vodorovný a svislý výřez, přiblížení a intenz
 ## Mobilní editor a vozák se šipkami
 
 Sekce nastavení lze sbalit. Náhled zůstává při posouvání dostupný; otevření nastavení fotografie přepne na zvětšenou hlavičku, návrat k celému story je možný přepínačem. Nová volba Vozák se šipkami zachovává chronologické pořadí spojů na společné ose zastávek, se směrem šipky podle skutečné trasy. Po nejvýše čtyřech spojích pokračuje další blok. Nejednoznačné smyčky a odlišné trasy používají časovou osu. Při přerušení a změně linky jsou bloky oddělené.
+
+## Zjednodušená hlavička
+
+Číslo linky je bílé tučné, pořadí menší za lomítkem. Při více linkách se známé pořadí uvádí vždy u příslušné linky, neznámé se nedoplňuje. Čas a datum jsou na jednom řádku, fotografie používá kontrastní tmavý obrys údajů. Číslování spojů se v grafickém vozáku nevykresluje; šipková varianta ponechává pouze směrové šipky, grafické bloky a případné označení linky.

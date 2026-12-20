@@ -77,13 +77,14 @@ function drawRow(ctx,r,x,y,width,step,columns){
 const tableWidth=928;
 const tableCellHeight=r=>r.cells.some(c=>c&&c.arrival!==c.departure&&c.arrival!=null&&c.departure!=null)?66:44;
 const arrowCellHeight=r=>r.cells.some(c=>c&&c.arrival!==c.departure&&c.arrival!=null&&c.departure!=null)?70:48;
-const tableHeight=t=>80+t.rows.reduce((n,r)=>n+(t.axis?arrowCellHeight(r):tableCellHeight(r)),0)+12;
+const tableHeadHeight=(t,line=false)=>t.axis?(line?54:15):57;
+const tableHeight=(t,line=false)=>tableHeadHeight(t,line)+t.rows.reduce((n,r)=>n+(t.axis?arrowCellHeight(r):tableCellHeight(r)),0)+18;
 const prefixHeight=r=>r.kind==='gap'?36:55;
 function timelineRows(rows,density){
  return rows.filter(r=>r.kind!=='stop'||r.required||density==='hubs'&&!r.hidden&&isHub(r));
 }
 function blockHeight(b){
- if(b.kind==='table')return b.tables.reduce((n,t)=>n+tableHeight(t),0)+b.breaks.length*45+14;
+ if(b.kind==='table')return b.tables.reduce((n,t,i)=>n+tableHeight(t,b.showLine&&i===0),0)+b.breaks.length*45+14;
  if(b.kind==='transition')return b.rows.reduce((n,r)=>n+prefixHeight(r),0);
  return b.rows.length*68+12;
 }
@@ -110,11 +111,7 @@ function drawTable(ctx,t,x,y,line=''){
  const title=(line?line+' · ':'')+'Směr ';
  if(!fit(ctx,title+t.destination,x,y+34,tableWidth,35,white,true,face,28)&&!fit(ctx,title+abbreviate(t.destination),x,y+34,tableWidth,34,white,true,face,26))return false;
  ctx.fillStyle=red;ctx.fillRect(x,y+47,tableWidth,2);
- text(ctx,'Spoj',x,y+73,24,'#aaa');
- for(let i=0;i<t.trips.length;i++){
-  ctx.textAlign='center';text(ctx,String(t.trips[i].ref+1),x+nameWidth+(i+.5)*cellWidth,y+73,26,'#aaa',true);ctx.textAlign='left';
- }
- let rowY=y+80;
+ let rowY=y+tableHeadHeight(t);
  for(const r of t.rows){
   const h=tableCellHeight(r),base=rowY+h/2+10;
   const primary=r.required,hasDuty=r.cells.some(c=>c?.mark),hasBP=r.cells.some(c=>c?.bpMark);
@@ -138,17 +135,16 @@ function drawTable(ctx,t,x,y,line=''){
 }
 function drawArrowTable(ctx,t,x,y,line=''){
  const nw=290,cw=(tableWidth-nw)/t.trips.length;
- const title=(line?line+' · ':'')+'Spoje '+(t.trips[0].ref+1)+(t.trips.length>1?'–'+(t.trips.at(-1).ref+1):'');
- text(ctx,title,x,y+34,35,white,true);ctx.fillStyle=red;ctx.fillRect(x,y+47,tableWidth,2);
- const mids=[],heights=[];let yy=y+80;
+ if(line){text(ctx,line,x,y+34,35,white,true);ctx.fillStyle=red;ctx.fillRect(x,y+44,tableWidth,2)}
+ else{ctx.fillStyle='#ffffff18';ctx.fillRect(x,y+2,tableWidth,1)}
+ const mids=[],heights=[];let yy=y+tableHeadHeight(t,!!line);
  for(const r of t.rows){const h=arrowCellHeight(r);mids.push(yy+h/2);heights.push(h);yy+=h}
  const railX=i=>x+nw+(i+1)*cw-12;
  const rail=(x1,y1,x2,y2,color,width=3)=>{
   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
  };
  for(let i=0;i<t.trips.length;i++){
-  const trip=t.trips[i],down=trip.direction==='down',rx=railX(i),cx=x+nw+(i+.5)*cw-8;
-  ctx.textAlign='center';text(ctx,String(trip.ref+1)+(down?' ↓':' ↑'),cx,y+73,26,'#aaa',true);ctx.textAlign='left';
+  const trip=t.trips[i],down=trip.direction==='down',rx=railX(i);
   const cells=t.rows.map((r,j)=>r.cells[i]?j:null).filter(j=>j!==null);
   if(!cells.length)continue;
   for(let k=1;k<cells.length;k++){
@@ -197,7 +193,7 @@ function drawStructured(ctx,blocks,top){
   if(b.kind==='transition'){
    for(const r of b.rows){const h=prefixHeight(r);if(!drawRow(ctx,r,76,y,928,h,1))return false;y+=h}
   }else if(b.kind==='table'){
-   for(const t of b.tables){if(!(t.axis?drawArrowTable(ctx,t,76,y,b.showLine?b.line:''):drawTable(ctx,t,76,y,b.showLine?b.line:'')))return false;y+=tableHeight(t);count+=t.rows.length}
+   for(const [i,t] of b.tables.entries()){const line=b.showLine&&(!t.axis||i===0)?b.line:'';if(!(t.axis?drawArrowTable(ctx,t,76,y,line):drawTable(ctx,t,76,y,line)))return false;y+=tableHeight(t,!!line);count+=t.rows.length}
    for(const r of b.breaks){const label=r.label+' · '+timeRange(r.from,r.to);if(!fit(ctx,label,76,y+32,928,30,amber,true,face,26))return false;y+=45}
    y+=14;
   }else{
@@ -213,24 +209,54 @@ function drawStructured(ctx,blocks,top){
  }
  return {count};
 }
+
+// A bold transit-style line number with a subordinate order on the same baseline.
+// Keep line/order pairs unambiguous when the duty changes line or order.
+export function headerParts(model,showOrder=true){
+ const orders=new Map(model.orders??[]);
+ const lines=model.lines.length?model.lines:['—'];
+ return lines.flatMap((line,i)=>[
+  ...(i?[{value:' + ',role:'separator'}]:[]),
+  {value:String(line),role:'line'},
+  ...(showOrder&&orders.get(line)?.length?[{value:'/'+orders.get(line).join(', '),role:'order'}]:[])
+ ]);
+}
+function outlined(ctx,value,x,y,size,color=white,bold=true,photo=false){
+ font(ctx,size,bold);
+ if(photo){ctx.save();ctx.lineJoin='round';ctx.strokeStyle='#101012';ctx.lineWidth=Math.max(2,size*.046);ctx.strokeText(value,x,y);ctx.restore()}
+ ctx.fillStyle=color;ctx.fillText(value,x,y);
+}
+function drawHeaderNumber(ctx,parts,x,y,width,photo){
+ let size=166;
+ const partSize=(p,s)=>p.role==='line'?s:Math.round(s*(p.role==='order'?.61:.42));
+ const measure=(s)=>parts.reduce((sum,p)=>{font(ctx,partSize(p,s),true);return sum+ctx.measureText(p.value).width},0);
+ while(size>58&&measure(size)>width)size--;
+ if(measure(size)>width)return false;
+ for(const p of parts){const ps=partSize(p,size);font(ctx,ps,true);const w=ctx.measureText(p.value).width;
+  outlined(ctx,p.value,x,y,ps,p.role==='line'?white:'#e6e6e8',true,photo);x+=w}
+ return true;
+}
+
 export function render(canvas,model,options={}){
  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H);
  const mandatory=model?.rows.filter(r=>r.kind!=='stop'||r.required).length??0;
  const compactHeader=mandatory>15||model?.trips>6;
- const heroH=compactHeader?455:mandatory<=8?615:520;
- const shift=compactHeader?-48:mandatory<=8?48:0;
- background(ctx,options.photo,options,heroH+80);
+ const heroH=compactHeader?455:mandatory<=8?555:500;
+ const shift=compactHeader?-12:mandatory<=8?55:20;
+ background(ctx,options.photo,options,heroH+45);
  text(ctx,'A',920,238+shift/2,120,white,false,headline);
  if(!model){text(ctx,'VOZÁKY',76,280,140,red,false,headline);text(ctx,'Story',76,365,52);text(ctx,'Otevři JSON vozáku',76,530,38,'#aaa');return {ok:false,message:'Otevři JSON pro náhled.'}}
- const line=model.lines.join(' + ')||'—';
- if(!fit(ctx,line,76,398+shift,870,compactHeader?170:190,red,false,headline,58))return {ok:false,message:'Příliš mnoho linek v hlavičce.'};
- if(options.date!==false&&model.date)text(ctx,model.date.split('-').reverse().join('. '),76,200+shift/2,34,'#ddd',true);
- let headerY=455+shift;
+ const baseline=335+shift;
+ if(!drawHeaderNumber(ctx,headerParts(model,options.order!==false),76,baseline,830,!!options.photo))return {ok:false,message:'Linky a pořadí se nevejdou do hlavičky.'};
  const period=options.manual?timeRange(options.manual.from,options.manual.to):timeRange(model.from,model.to);
- text(ctx,period,76,headerY,53,white,true);
- if(options.order!==false&&model.orders.length){const value=model.orders.map(([l,o])=>(model.lines.length>1?l+'/':'')+o.join(', ')).join(' · ');
-  if(!fit(ctx,'Pořadí '+value,76,headerY+46,920,29,'#c4c4ca',false,face,22))return {ok:false,message:'Pořadí se nevejdou do hlavičky.'};headerY+=47;}
- const top=Math.max(heroH+20,headerY+42),bottom=1690,available=bottom-top;
+ const metaY=baseline+61;
+ outlined(ctx,period,76,metaY,42,white,true,!!options.photo);
+ if(options.date!==false&&model.date){
+  const date=model.date.split('-').reverse().join('. ');
+  font(ctx,42,true);const px=76+ctx.measureText(period).width+29;
+  outlined(ctx,'·  '+date,px,metaY,32,'#e6e6e8',true,!!options.photo);
+ }
+ const top=Math.max(heroH+20,metaY+42),bottom=1690,available=bottom-top;
  ctx.fillStyle=red;ctx.fillRect(76,top-12,928,3);
  if(model.invalidDuty||!model.rows.length){text(ctx,'Není dostupný výkon.',76,top+90,40,'#ddd');return {ok:false,message:model.invalidDuty?'Neplatné hranice osobního výkonu.':'Vozák neobsahuje zastávky.'}}
  const mode=options.mode??'auto';
