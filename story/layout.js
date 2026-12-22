@@ -74,7 +74,7 @@ function directionGroups(segment){
  // an unambiguous context, a chronological view is safer than a guessed alignment.
  const repeats=new Set();
  for(const t of trips){const last=new Map();for(let i=0;i<t.stops.length;i++){const k=nameKey(t.stops[i]);if(last.has(k)){if(last.get(k)!==i-1)return null;repeats.add(k)}last.set(k,i)}}
- if(trips.some(t=>repeats.has(nameKey(t.stops[0]))||repeats.has(nameKey(t.stops.at(-1)))))return null;
+ // Adjacent platform calls retain separate occurrence keys, including at termini.
  const longest=trips.reduce((a,b)=>a.stops.length>=b.stops.length?a:b);
  if(longest.stops.length<2)return null;
  const groups=[[],[]];
@@ -171,7 +171,7 @@ export function makeArrowTables(segment,{maxColumns=4,density='hubs'}={}){
   const last=new Map();
   for(let i=0;i<t.stops.length;i++){const k=nameKey(t.stops[i]);if(last.has(k)){if(last.get(k)!==i-1)return null;repeats.add(k)}last.set(k,i)}
  }
- if(trips.some(t=>repeats.has(nameKey(t.stops[0]))||repeats.has(nameKey(t.stops.at(-1)))))return null;
+ // Adjacent platform calls at termini are valid; keep their oriented occurrence keys.
  const longest=trips.reduce((a,b)=>a.stops.length>=b.stops.length?a:b);
  let axis=[...longest.stops];
  const representative=trips.find(t=>t.stops.length>=longest.stops.length*.6)??trips[0];
