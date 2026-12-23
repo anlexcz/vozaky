@@ -19,19 +19,24 @@ function normalize(entry){
  if(!Array.isArray(arr)||!arr.length)throw Error('Chybí stop_times: '+entry.id);
  const offset=entry.day_offset??0;
  const ordered=arr.map((s,i)=>({s,i})).sort((a,b)=>(number(a.s.stop_sequence)??a.i)-(number(b.s.stop_sequence)??b.i));
+ // PID feeds use km, while an API may expose metres. For trams infer from
+ // positive interstop increments, or honour an explicit unit in the recipe.
+ const deltas=ordered.map(({s},i)=>i?number(s.shape_dist_traveled)-number(ordered[i-1].s.shape_dist_traveled):0).filter(v=>v>0).sort((a,b)=>a-b);
+ const unit=entry.distance_unit==='m'||entry.distance_unit==='km'?entry.distance_unit:(deltas.length&&deltas[Math.floor(deltas.length/2)]>20?'m':'km');
+ const divisor=unit==='m'?1000:1;
  let prev=null;
  const stops=ordered.map(({s},i)=>{
   const raw=s.stop??s.stops??{},obj=Array.isArray(raw)?raw[0]??{}:raw, props=obj.properties??obj;
   const name=s.stop_name??props.stop_name??props.name??s.name??'';
-  const d=number(s.shape_dist_traveled),km=i===0?0:d!==null&&prev!==null&&d>=prev?round((d-prev)/1000):null;prev=d;
+  const d=number(s.shape_dist_traveled),km=i===0?0:d!==null&&prev!==null&&d>=prev?round((d-prev)/divisor):null;prev=d;
   return {name:String(name),time:clock(s.departure_time??s.arrival_time,offset),arrival:clock(s.arrival_time,offset),km,stop_id:s.stop_id??props.stop_id??props.id,sequence:s.stop_sequence??i+1,platform:props.platform_code??s.platform_code??''};
  });
  const route0=Array.isArray(p.route)?p.route[0]:p.route; const route=route0?.properties??route0??{};
- return {id:entry.id,line:String(entry.line??route.route_short_name??route.short_name??p.route_short_name??''),order:String(entry.order??''),kind:'regular',stops,continuation:null};
+ return {id:entry.id,line:String(entry.line??route.route_short_name??route.short_name??p.route_short_name??''),order:String(entry.order??''),kind:'regular',stops,continuation:null,distance_unit:unit};
 }
 function buildProject(backup){
  const r=backup.recipe,errors=[],trips=[];
- for(const e of backup.entries){if(e.error){errors.push(e.id+': '+e.error);continue}try{trips.push(normalize(e))}catch(err){errors.push(err.message)}}
+ for(const e of backup.entries){if(e.error){errors.push(e.id+': '+e.error);continue}try{trips.push(normalize({...e,distance_unit:e.distance_unit??r.distance_unit}))}catch(err){errors.push(err.message)}}
  const project={format:'vozaky-builder-v1',date:r.date,label:String(r.label??''),order:String(r.order??''),depot:String(r.depot??'KO'),coverage:r.coverage==='full'?'full':'partial',trips,errors,backup};
  for(const t of trips)if(!t.order)t.order=project.order;
  for(const [key,mark] of [['duty','duty'],['breaks','break']]){
