@@ -8,4 +8,5 @@ const v=vozaky(p);assert.equal(v.trips[2].stops[1].time,'24:30');assert.equal(v.
 const t=tramstats(p,a).shifts[0];assert.equal(t.parts.length,2);assert.equal(t.parts[0].km,'1.000');assert.equal(t.parts[1].km,'2.500');assert.equal(t.parts[1].to,'00:30');assert.equal(t.breaks[0].to,'00:10');
 p.trips[2].stops[1].km=null;const a2=analyze(p);assert.equal(a2.ownMissing,1);assert.equal(tramstats(p,a2).shifts[0].parts[1].km,null);
 p.trips[2].kind='pull_in';assert.equal(vozaky(p).trips[2].stops[0].section,'pull_in');
+assert.equal(normalize(raw('km','17',0,[['A','08:00',0],['B','08:10',2.123]])).stops[1].km,2.123);
 console.log('OK: import normalization, midnight, BP, kilometers, JSON contracts, missing distance, pull-in');
