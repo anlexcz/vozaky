@@ -19,10 +19,8 @@ function normalize(entry){
  if(!Array.isArray(arr)||!arr.length)throw Error('Chybí stop_times: '+entry.id);
  const offset=entry.day_offset??0;
  const ordered=arr.map((s,i)=>({s,i})).sort((a,b)=>(number(a.s.stop_sequence)??a.i)-(number(b.s.stop_sequence)??b.i));
- // PID feeds use km, while an API may expose metres. For trams infer from
- // positive interstop increments, or honour an explicit unit in the recipe.
- const deltas=ordered.map(({s},i)=>i?number(s.shape_dist_traveled)-number(ordered[i-1].s.shape_dist_traveled):0).filter(v=>v>0).sort((a,b)=>a-b);
- const unit=entry.distance_unit==='m'||entry.distance_unit==='km'?entry.distance_unit:(deltas.length&&deltas[Math.floor(deltas.length/2)]>20?'m':'km');
+ // Golemio PID distances are in kilometres; metres require an explicit override.
+ const unit=entry.distance_unit==='m'?'m':'km';
  const divisor=unit==='m'?1000:1;
  let prev=null;
  const stops=ordered.map(({s},i)=>{
