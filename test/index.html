@@ -1,47 +1,13 @@
 <!doctype html>
-<html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vozáky – Test</title>
-<style>:root{color-scheme:light dark}body{font:15px system-ui;margin:0}header,main{max-width:900px;margin:auto;padding:16px}header{display:flex;align-items:center;gap:20px}h1{color:#ff3636;font-size:22px}section{border:1px solid #8885;border-radius:8px;padding:16px;margin-bottom:12px}input,textarea,button{font:inherit;padding:8px;border:1px solid #8888;border-radius:5px;box-sizing:border-box}input:not([type=file]),textarea{width:100%}textarea{min-height:180px;font-family:monospace}button{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}label{display:block;margin:8px 0}a{color:inherit}progress{width:100%;height:18px;accent-color:#ff3636}#status{font-variant-numeric:tabular-nums}#detail{overflow-wrap:anywhere}</style>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vozáky – Test sestavení</title>
+<style>
+:root{color-scheme:light dark;--accent:#ff3636;--border:#8885;--surface:#8881}*{box-sizing:border-box}body{font:15px/1.45 system-ui;margin:0}header,main{max-width:1250px;margin:auto;padding:16px}header{display:flex;align-items:center;gap:20px;justify-content:space-between}h1{color:var(--accent);font-size:22px;margin:0}h2{font-size:19px;margin:0 0 12px}section{border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:12px}input,textarea,button,select{font:inherit;color:inherit;padding:8px;border:1px solid var(--border);border-radius:5px;max-width:100%;background:transparent}input:not([type=file]),textarea{width:100%}textarea{min-height:120px;font-family:monospace}button{cursor:pointer;min-height:36px}button.primary{background:#d82626;color:white;border-color:#d82626;font-weight:600}button:disabled{opacity:.42;cursor:default}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:350px;overflow:auto}label{display:block;margin:6px 0;color:inherit}a{color:inherit}progress{width:100%;height:18px;accent-color:var(--accent)}#status,#totals{font-variant-numeric:tabular-nums}#detail,#message,#issues{overflow-wrap:anywhere}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.insert{padding:7px 0;justify-content:center}details{border:1px solid var(--border);border-radius:6px;margin:6px 0;padding:10px;background:var(--surface)}summary{cursor:pointer;font-weight:600}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--border);text-align:left;padding:5px;white-space:nowrap}th{font-size:12px}.scroll{overflow:auto;margin:8px 0}td input{min-width:76px}td:first-child input{min-width:150px}td select{min-width:65px}td .actions{flex-wrap:nowrap}.error{color:#e64545}.warn{color:inherit}#message{color:var(--accent)}[hidden]{display:none!important}.summary{position:sticky;top:0;z-index:2;background:Canvas;padding:8px 0}@media(max-width:600px){header,main{padding:10px}section{padding:10px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}@media print{header,#setup,#loader,#editor,#message,#print{display:none!important}#sheetBox{border:0;padding:0}body,main{background:white;color:black;padding:0}table{font-size:10px}td,th{white-space:normal}}
+</style></head><body>
 <header><h1>VOZÁKY / TEST</h1><a href="../">Zpět do Vozáků</a></header><main>
-<section><h2>Golemio API</h2><label>API klíč<input id="key" type="password" autocomplete="off"></label><button id="save">Uložit klíč</button> <button id="clear">Odstranit klíč</button><p id="keyStatus"></p></section>
-<section><h2>Vstupní JSON</h2><input id="file" type="file" accept=".json,application/json"><textarea id="recipe" spellcheck="false" placeholder='{"date":"2026-12-29","trips":["trip_id"]}'></textarea><button id="load">Načíst spoje</button><div id="progressBox" hidden><p id="status" role="status"></p><progress id="progress" value="0" max="1" aria-label="Průběh načítání"></progress><p id="detail"></p></div></section>
-<section><h2>Diagnostika API</h2><p>Experimentální načítání metadat spojů a jízdních dob. Zatím bez převodu do editoru.</p><pre id="result" aria-live="polite"></pre></section></main>
-<script>
-const $=id=>document.getElementById(id), storage='vozaky.golemio.key';
-try{$('key').value=localStorage.getItem(storage)||''}catch(e){$('keyStatus').textContent=e.message}
-$('save').onclick=()=>{try{localStorage.setItem(storage,$('key').value.trim());$('keyStatus').textContent='Klíč uložen lokálně.'}catch(e){$('keyStatus').textContent=e.message}};
-$('clear').onclick=()=>{try{localStorage.removeItem(storage);$('key').value='';$('keyStatus').textContent='Klíč odstraněn.'}catch(e){$('keyStatus').textContent=e.message}};
-$('file').onchange=async()=>{try{if($('file').files[0])$('recipe').value=await $('file').files[0].text()}catch(e){$('result').textContent=e.message}};
-const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-let lastRequest=0;
-async function request(id,key,date,phase){
- const query=new URLSearchParams({includeStops:'true',includeStopTimes:'true',includeShapes:'true',includeRoute:'true',includeService:'true',date});
- for(let attempt=0;attempt<3;attempt++){
-  const wait=Math.max(0,500-(Date.now()-lastRequest));
-  if(wait){phase('Čekání na další požadavek');await sleep(wait)}
-  phase('Načítám '+id);lastRequest=Date.now();
-  const r=await fetch('https://api.golemio.cz/v2/gtfs/trips/'+encodeURIComponent(id)+'?'+query,{headers:{'X-Access-Token':key,Accept:'application/json'},signal:AbortSignal.timeout(20000)});
-  if(r.status===429&&attempt<2){const h=r.headers.get('Retry-After');const ms=h&&Number.isFinite(Number(h))?Number(h)*1000:h&&Number.isFinite(Date.parse(h))?Date.parse(h)-Date.now():8000;const delay=Math.max(8000,ms);phase('Limit API – čekám '+Math.ceil(delay/1000)+' s');await sleep(delay);continue}
-  if(!r.ok)throw Error('HTTP '+r.status);
-  return r.json();
- }
-}
-$('load').onclick=async()=>{
- const out=$('result'),btn=$('load');btn.disabled=true;out.textContent='';
- let timer,done=0,ok=0,total=0,start=Date.now(),state='';
- const render=()=>{const elapsed=(Date.now()-start)/1000;const remaining=done?Math.ceil(elapsed/done*(total-done)):null;$('progress').value=done;$('status').textContent=done+' / '+total+' spojů · '+Math.round(done/total*100)+' % · '+ok+' úspěšně';$('detail').textContent=state+' · uplynulo '+Math.floor(elapsed)+' s · zbývá '+(remaining===null?'odhaduji…':'cca '+remaining+' s')};
- const phase=t=>{state=t;render()};
- try{
-  const data=JSON.parse($('recipe').value),key=$('key').value.trim();
-  if(!key)throw Error('Zadej API klíč.');
-  if(!Array.isArray(data.trips)||!data.trips.length||data.trips.some(x=>typeof x!=='string'||!x.trim()))throw Error('trips musí být neprázdné pole identifikátorů.');
-  if(typeof data.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(data.date))throw Error('date musí být ve formátu YYYY-MM-DD.');
-  total=data.trips.length;start=Date.now();$('progressBox').hidden=false;$('progress').max=total;phase('Zahajuji');timer=setInterval(render,250);
-  for(const id of data.trips){
-   try{const result=await request(id,key,data.date,phase);const stops=result?.stop_times; if(!Array.isArray(stops)||!stops.length)throw Error('Odpověď neobsahuje stop_times.');ok++;out.textContent+='Spoj '+id+' – '+stops.length+' zastávek\n'+JSON.stringify(result,null,2)+'\n\n'}
-   catch(e){out.textContent+='Spoj '+id+' – CHYBA: '+e.message+'\n\n'}
-   done++;render();
-  }
-  phase('Dokončeno'+(ok<total?' s chybami ('+(total-ok)+')':''));
- }catch(e){out.textContent+=e.message;$('progressBox').hidden=true}finally{clearInterval(timer);btn.disabled=false}
-};
-</script></html>
+<section id="setup"><details><summary>Golemio API – nastavení klíče</summary><label>API klíč<input id="key" type="password" autocomplete="off"></label><div class="actions"><button id="save">Uložit klíč</button><button id="clear">Odstranit klíč</button></div><p id="keyStatus"></p></details></section>
+<section id="loader"><h2>1. Načtení spojů</h2><label>Vstupní JSON, záloha API nebo rozpracovaný projekt<input id="file" type="file" accept=".json,application/json"></label><textarea id="recipe" spellcheck="false" placeholder='{"date":"2026-12-23","trips":["1_14895_261223","1_14896_261223"]}'></textarea><div class="actions"><button id="load" class="primary">Načíst spoje</button><button id="restore" hidden>Obnovit rozpracovaný vozák</button></div><div id="progressBox" hidden><p id="status" role="status"></p><progress id="progress" value="0" max="1" aria-label="Průběh načítání"></progress><p id="detail"></p></div><div id="actions" hidden><div class="actions"><button id="backup">Stáhnout výstup API</button><button id="continue" class="primary">Pokračovat</button></div><details><summary>Diagnostika – původní odpovědi API</summary><pre id="raw"></pre></details></div></section>
+<p id="message" role="status"></p>
+<section id="editor" hidden><h2>2. Sestavení vozáku</h2><div class="fields"><label>Datum<input type="date" id="p-date"></label><label>Označení vozáku<input id="p-label" placeholder="např. 17/33"></label><label>Pořadí<input id="p-order" placeholder="33"></label><label>Vozovna (kód TramStats)<input id="p-depot"></label><label>Rozsah<select id="p-coverage"><option value="partial">Částečný</option><option value="full">Celý oběh</option></select></label></div><div class="actions"><button id="applyOrder">Použít pořadí u všech spojů</button><button id="sort">Seřadit podle času</button></div><div class="summary"><strong id="totals"></strong></div><p>Rozbal spoj a uprav zastávky, časy a vzdálenosti. Výkon a BP označ na příslušných zastávkách jako Od / Do. Běžný pobyt na konečné není BP. Po půlnoci používej 24:xx a více.</p><div id="trips"></div><ul id="issues"></ul>
+<h2>3. Výstupy</h2><div class="actions"><button id="saveDraft">Pracovní JSON</button><button id="exportV" class="primary">JSON Vozáky</button><button id="exportT">JSON TramStats</button><button id="preview">Zobrazit tabulku</button><button id="csv">CSV pro Tabulky</button></div><p id="draftStatus"></p><p>JSON Vozáky otevři v hlavním editoru. Zápis do Google Disku zatím není připojen.</p></section>
+<section id="sheetBox" hidden><h2 id="sheetTitle"></h2><button id="print">Tisk / PDF</button><div class="scroll"><table id="sheet"></table></div></section>
+</main><script src="builder.js"></script><script src="ui.js"></script></body></html>
