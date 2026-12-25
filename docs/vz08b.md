@@ -1,0 +1,2 @@
+# VZ-08b
+Cumulative rounding of known parts to whole meters preserves their aggregate. Unknown parts remain null. Optional per-part course, snack classification, source_part_no and note; explicit split boundary. Manual identity mapping, not live database lookup. Reject duplicate mappings, overlapping breaks and ambiguous part day rollover. Actual PHP preview, dictionary checks and browser UI verification remain pending. No production writes.
