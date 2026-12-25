@@ -1,10 +1,12 @@
 const {test, expect} = require('@playwright/test');
 const fs = require('node:fs');
+const {randomInt, randomUUID} = require('node:crypto');
+const path = require('node:path');
 const base = 'http://vozaky.local';
-const fixture = 'C:/Vozaky/repo/app-v1/tests/fixtures/05-bp-deleny.json';
+const fixture = path.join(__dirname, '../fixtures/05-bp-deleny.json');
 const data = JSON.parse(fs.readFileSync(fixture,'utf8'));
 // Keep all relative times intact; use a separate order for this test.
-data.order = 987654;
+data.order = randomInt(1000000000, 2000000000);
 const payload = (d) => ({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});
 const identity = {date:data.date,line:data.trips[0].line,order:data.order};
 const query = new URLSearchParams({api:'1',action:'detail',...identity});
@@ -93,9 +95,10 @@ test('admin lifecycle', async ({page}) => {
 test('login limiter isolates unknown accounts and logout invalidates cookie', async ({page}) => {
   await page.goto(base);
   const csrf = await page.locator('input[name=csrf]').getAttribute('value');
+  const unknownAccount = '__vozaky_test_'+randomUUID();
   const attempt = () => page.request.post(base+'/', {
     headers:{Origin:base}, maxRedirects:0,
-    form:{action:'login',csrf,username:'__vozaky_nonexistent_security_test__',password:'invalid'}
+    form:{action:'login',csrf,username:unknownAccount,password:'invalid'}
   });
   for(let i=0;i<10;i++) {
     const response=await attempt();
