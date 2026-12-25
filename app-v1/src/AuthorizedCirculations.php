@@ -16,7 +16,7 @@ final class AuthorizedCirculations
         $entries=[];
         foreach($r['entries'] as $e){
             if(!$this->policy->canView($this->role,$e['public']))continue;
-            if($this->role!==Role::Admin)unset($e['status']);
+            if($this->role!==Role::Admin)$e=array_intersect_key($e,array_flip(['date','line','lines','order','public']));
             $entries[]=$e;
         }
         $out=['entries'=>$entries,'dates'=>array_values(array_unique(array_column($entries,'date')))];
