@@ -20,7 +20,7 @@ final class AdminApi
             if(in_array($action,['validate','import','update'],true)){
                 $json=$body['json']??null;
                 if(!is_string($json)||strlen($json)>8*1024*1024)return $this->response(400,['error'=>'Neplatný nebo příliš velký JSON.']);
-                if($action==='validate'){$v=(new Validator())->validate($json);return $this->response($v['valid']?200:422,$v);}
+                if($action==='validate'){$v=(new ImportPreview($this->storage))->inspect($json);return $this->response($v['valid']?200:422,$v);}
                 return $this->storageResponse($service->save($json,$action==='update',$action==='update'?$this->hash($body):null));
             }
             $date=$body['date']??null;$line=$body['line']??null;$order=$body['order']??null;

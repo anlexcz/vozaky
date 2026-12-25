@@ -33,3 +33,5 @@ jobs:
       - run: php app-v1/tests/session_auth.php
       - run: php app-v1/tests/security_integration.php
       - run: php app-v1/tests/admin_api.php
+      - run: php app-v1/tests/import_preview.php
+      - run: node --check app-v1/admin/import.mjs
