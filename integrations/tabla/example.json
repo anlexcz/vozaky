@@ -1,0 +1,38 @@
+{
+  "format": "mobilni-tabla-v1",
+  "date": "2026-12-31",
+  "label": "6/58",
+  "coverage": "partial",
+  "circulations": [
+    {
+      "id": "c1",
+      "trips": [
+        {
+          "id": "t1",
+          "line": "6",
+          "order": "58",
+          "stops": [
+            {
+              "id": "a",
+              "name": "A",
+              "departure": "23:50",
+              "meters": null
+            },
+            {
+              "id": "b",
+              "name": "B",
+              "arrival": "24:10",
+              "meters": 1234.5
+            }
+          ]
+        }
+      ],
+      "duties": [
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ]
+    }
+  ]
+}
