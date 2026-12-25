@@ -44,3 +44,4 @@ jobs:
       - run: node app-v1/tests/detail_ui.mjs
       - run: node --check app-v1/admin/admin.mjs
       - run: bash app-v1/tests/apache-production.sh
+      - run: bash app-v1/tests/private_permissions.sh
