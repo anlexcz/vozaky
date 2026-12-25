@@ -23,3 +23,4 @@ jobs:
       - run: php app-v1/tests/operational.php
       - run: php app-v1/tests/duty.php
       - run: php app-v1/tests/diagnostics.php
+      - run: php app-v1/tests/integration.php
