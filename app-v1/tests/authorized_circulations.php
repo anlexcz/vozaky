@@ -1,0 +1,44 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/vendor/autoload.php';
+use Vozaky\{StoragePaths,Storage,Catalog,Role,AuthorizedCirculations,AccessDenied};
+$count=0;
+function check(bool $ok,string $label):void{global $count;if(!$ok)throw new RuntimeException($label);$count++;}
+function denied(callable $fn):bool{try{$fn();return false;}catch(AccessDenied){return true;}}
+function cleanup(string $p):void{if(is_link($p)||is_file($p)){unlink($p);return;}if(is_dir($p)){foreach(scandir($p) as $n)if($n!=='.'&&$n!=='..')cleanup($p.DIRECTORY_SEPARATOR.$n);rmdir($p);}}
+$b=sys_get_temp_dir().'/vozaky-access-'.bin2hex(random_bytes(8));mkdir($b);mkdir("$b/public");mkdir("$b/storage");
+try{
+$p=new StoragePaths("$b/storage","$b/public");$s=new Storage($p);$c=new Catalog($p);
+$a=new AuthorizedCirculations($s,$c,Role::Admin);$u=new AuthorizedCirculations($s,$c,Role::User);$g=new AuthorizedCirculations($s,$c,Role::Guest);
+$d=json_decode(file_get_contents(__DIR__.'/fixtures/05-bp-deleny.json'));
+$d->date='2026-12-31';$d->order=58;$d->note='private note';$d->trips[0]->stops[0]->note='private stop';
+$l=$d->trips[0]->line;$raw=json_encode($d);$r=$a->save($raw);check($r['status']==='created','create');
+check($g->detail($d->date,$l,58)===null,'private direct');
+check($g->catalog()['dates']===[],'private date');
+check(count($u->catalog()['entries'])===1,'user catalog');
+foreach([$g,$u] as $v){
+check(denied(fn()=>$v->raw($d->date,$l,58)),'raw denied');
+check(denied(fn()=>$v->save($raw)),'import denied');
+check(denied(fn()=>$v->save($raw,true)),'update denied');
+check(denied(fn()=>$v->delete($d->date,$l,58,$r['hash'])),'delete denied');
+check(denied(fn()=>$v->setPublic($d->date,$l,58,true,$r['hash'])),'publish denied');
+}
+$a->setPublic($d->date,$l,58,true,$r['hash']);
+foreach([$g,$u,$a] as $i=>$v){
+$x=$v->detail($d->date,$l,58);check($x!==null,'visible');
+check(isset($x['note'])===($i>0),'header note');
+check(isset($x['trips'][0]['stops'][0]['note'])===($i>0),'stop note');
+$events=[];foreach($x['trips'] as $t)foreach($t['stops'] as $st){
+check(array_key_exists('km',$st)===($i===2),'km policy');
+$events=array_merge($events,$st['events']??[]);
+}
+check(in_array('break_start',$events,true)===($i>0),'break policy');
+check(in_array('duty_start',$events,true)===($i>0),'duty policy');
+check(isset($v->catalog()['issues'])===($i===2),'diagnostics policy');
+check(isset($v->catalog()['entries'][0]['status'])===($i===2),'status policy');
+}
+check($a->raw($d->date,$l,58)!==null,'admin raw');
+$d->date='2027-01-01';$a->save(json_encode($d));
+check($g->catalog()['dates']===['2026-12-31'],'hidden dates filtered');
+echo "$count authorized circulation checks passed\n";
+}finally{cleanup($b);}
