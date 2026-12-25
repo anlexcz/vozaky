@@ -37,6 +37,17 @@ check(in_array('duty_start',$events,true)===($i>0),'duty policy');
 check(isset($v->catalog()['issues'])===($i===2),'diagnostics policy');
 check(isset($v->catalog()['entries'][0]['status'])===($i===2),'status policy');
 }
+foreach([$g,$u] as $i=>$v){
+    $x=$v->detail($d->date,$l,58);
+    $keys=static function(array $actual,array $allowed):bool{return array_diff(array_keys($actual),$allowed)===[];};
+    check($keys($x,$i===0?['version','date','lines','order','public','trips']:['version','date','lines','order','public','trips','note']),'detail allowlist');
+    foreach($x['trips'] as $trip){
+        check($keys($trip,['id','line','stops']),'trip allowlist');
+        foreach($trip['stops'] as $stop)check($keys($stop,$i===0?['name','arrival','time','events']:['name','arrival','time','events','note']),'stop allowlist');
+    }
+    foreach($v->catalog()['entries'] as $entry)check($keys($entry,['date','line','lines','order','public']),'catalog allowlist');
+    check($v->detail('2028-01-01',$l,58)===null,'missing detail');
+}
 check($a->raw($d->date,$l,58)!==null,'admin raw');
 $d->date='2027-01-01';$a->save(json_encode($d));
 check($g->catalog()['dates']===['2026-12-31'],'hidden dates filtered');
