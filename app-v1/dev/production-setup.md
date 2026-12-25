@@ -13,3 +13,7 @@ Deployment is not authorized by this document.
 - PHP post_max_size and web server body limits must accommodate the application envelope (48 MiB + 65536 bytes); verify memory limits with maximum-size tests.
 - Do not expose the repository, vendor, configuration, logs or storage through aliases or other virtual hosts.
 - Verify actual hosting paths, PHP handler, TLS and environment-variable support before deploying.
+
+## Private filesystem audit (H.5.3)
+
+Before deployment, run as the PHP service account: `php app-v1/dev/audit-private.php /private/storage /private/config /app/public`. The read-only audit checks directory/file modes, symlinks, and public-root overlap. Exit 0 means Unix mode checks passed, 1 means findings, 2 means incomplete or invalid setup. Verify ownership, parent-directory traversal, ACLs and backup access separately. On Windows inspect ACLs with Get-Acl or icacls; Unix modes are not a substitute. Correct only dedicated private paths after reviewing ownership; never recursively change shared hosting directories. Do not copy real credentials into the repository.
