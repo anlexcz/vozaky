@@ -25,7 +25,9 @@ final class StructuralValidator
         } catch (JsonException $e) {
             return ['valid'=>false,'errors'=>[['code'=>'invalid_json','path'=>'','message'=>'Neplatný JSON: '.$e->getMessage()]]];
         }
+        // Defaults are documentation, not permission to insert missing fields.
         $validator = new Validator();
+        $validator->parser()->setOption('allowDefaults', false);
         $validator->setMaxErrors(100);
         $validator->setStopAtFirstError(false);
         $result = $validator->validate($data, $this->schema);
