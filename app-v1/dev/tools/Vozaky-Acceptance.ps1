@@ -39,7 +39,11 @@ try {
     foreach ($test in @('smoke','production_entry','structural','chronology','operational','duty','diagnostics','integration','storage_paths','catalog','storage','storage_integration','access_policy','authorized_circulations','session_auth','credentials','account_session','security_integration','admin_api','import_preview')) {
         Run "PHP $test" { & $php "app-v1/tests/$test.php" }
     }
-    Run 'JSON schema' { & python app-v1/tests/schema_test.py }
+    Run 'JSON schema' {
+        & python -m pip install jsonschema==4.23.0
+        if ($LASTEXITCODE -ne 0) { throw 'JSON schema dependency installation failed' }
+        & python app-v1/tests/schema_test.py
+    }
     Run 'JS import syntax' { & node --check app-v1/admin/import.mjs }
     Run 'JS admin syntax' { & node --check app-v1/admin/admin.mjs }
     Run 'JS catalog' { & node app-v1/tests/catalog_ui.mjs }
@@ -55,8 +59,11 @@ try {
         $env:VOZAKY_TEST_PASSWORD = $cred.GetNetworkCredential().Password
         $clearCredentials = $true
     }
-    Run 'Playwright desktop' { & npx.cmd playwright test app-v1/tests/browser/vozaky-admin.spec.cjs --workers=1 }
-    Run 'Playwright mobile' { & npx.cmd playwright test app-v1/tests/browser/vozaky-admin.spec.cjs --config=app-v1/tests/browser/playwright.mobile.config.cjs --workers=1 }
+    Push-Location app-v1
+    try {
+        Run 'Playwright desktop' { & .\node_modules\.bin\playwright.cmd test tests/browser/vozaky-admin.spec.cjs --workers=1 }
+        Run 'Playwright mobile' { & .\node_modules\.bin\playwright.cmd test tests/browser/vozaky-admin.spec.cjs --config=tests/browser/playwright.mobile.config.cjs --workers=1 }
+    } finally { Pop-Location }
     Run 'Final repository state' {
         $end = & git rev-parse HEAD
         if ($LASTEXITCODE -ne 0 -or $end -ne $head) { throw 'HEAD changed during tests' }
