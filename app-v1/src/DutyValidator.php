@@ -13,6 +13,7 @@ final class DutyValidator
         $errors = [];
         $warnings = [];
         $add = static function(string $code, string $path, string $message) use (&$errors): void {
+            if (count($errors)>=100) return;
             $errors[] = compact('code', 'path', 'message');
         };
         $duty = false;
@@ -27,7 +28,7 @@ final class DutyValidator
                 if ($i === 0 && $j === 0 && ($stop->km === null || $stop->km != 0)) {
                     $add('first_km', "$p/km", 'První bod musí mít nulovou vzdálenost.');
                 }
-                if ($stop->km === null) {
+                if ($stop->km === null && count($warnings)<100) {
                     $warnings[] = ['code'=>'unknown_km','path'=>"$p/km",'message'=>'Neznámá příchozí vzdálenost.'];
                 }
                 // Arrival events precede departure events, regardless of array order.
