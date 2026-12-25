@@ -11,6 +11,7 @@ final class OperationalValidator
         $data = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
         $errors = [];
         $add = static function(string $code, string $path, string $message) use (&$errors): void {
+            if (count($errors)>=100) return;
             $errors[] = compact('code', 'path', 'message');
         };
         $active = null;
