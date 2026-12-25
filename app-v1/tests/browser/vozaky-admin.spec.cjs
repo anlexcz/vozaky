@@ -89,3 +89,24 @@ test('admin lifecycle', async ({page}) => {
     }
   }
 });
+
+test('login limiter isolates unknown accounts and logout invalidates cookie', async ({page}) => {
+  await page.goto(base);
+  const csrf = await page.locator('input[name=csrf]').getAttribute('value');
+  const attempt = () => page.request.post(base+'/', {
+    headers:{Origin:base}, maxRedirects:0,
+    form:{action:'login',csrf,username:'__vozaky_nonexistent_security_test__',password:'invalid'}
+  });
+  for(let i=0;i<10;i++) {
+    const response=await attempt();
+    expect([200,429]).toContain(response.status());
+  }
+  expect((await attempt()).status()).toBe(429);
+  await login(page);
+  const old=(await page.context().cookies()).find(c=>c.name==='vozaky_session');
+  const token=await page.locator('meta[name=csrf]').getAttribute('content');
+  expect((await page.request.post(base+'/',{headers:{Origin:base},form:{action:'logout',csrf:'wrong'},maxRedirects:0})).status()).toBe(403);
+  expect((await page.request.post(base+'/',{headers:{Origin:base},form:{action:'logout',csrf:token},maxRedirects:0})).status()).toBe(303);
+  const replay=await page.request.get(base+'/?'+query,{headers:{Cookie:'vozaky_session='+old.value}});
+  expect(replay.status()).toBe(401);
+});
