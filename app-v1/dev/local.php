@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-use Vozaky\{StoragePaths,Storage,Catalog,Role,SessionIdentity,AdminApi,AdminHttp,TramStatsCredentials};
+use Vozaky\{StoragePaths,Storage,Catalog,Role,SessionIdentity,AdminApi,AdminHttp,TramStatsCredentials,AccountSession};
 
 if (!defined('VOZAKY_LOCAL_DEV') || VOZAKY_LOCAL_DEV !== true ||
     !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'], true) ||
@@ -25,7 +25,7 @@ if ($asset !== null) {
 require dirname(__DIR__).'/vendor/autoload.php';
 session_name('vozaky_session');
 session_save_path(VOZAKY_LOCAL_STORAGE.'/sessions');
-session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Strict','use_strict_mode'=>true,'use_only_cookies'=>true,'cookie_path'=>'/']);
+session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Strict','use_strict_mode'=>true,'use_only_cookies'=>true,'cookie_path'=>'/','gc_maxlifetime'=>43200]);
 
 $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
 $identity = new SessionIdentity(Role::Guest);
@@ -33,14 +33,8 @@ $error = '';
 try {
     $config = require dirname(VOZAKY_LOCAL_STORAGE).'/config/tramstats.php';
     $pdo = new PDO($config['dsn'],$config['username'],$config['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false]);
-    if (isset($_SESSION['uid'],$_SESSION['issued']) && time()-(int)$_SESSION['issued'] < 43200) {
-        $stmt = $pdo->prepare('SELECT id, username, role, active FROM users WHERE id = ?');
-        $stmt->execute([$_SESSION['uid']]);
-        $u = $stmt->fetch(PDO::FETCH_ASSOC);
-        if ($u && (int)$u['active'] === 1 && in_array($u['role'],['admin','viewer'],true)) {
-            $identity = new SessionIdentity($u['role']==='admin'?Role::Admin:Role::User,(string)$u['id'],$u['username']);
-        }
-    }
+    $sessions = new AccountSession($pdo);
+    $identity = $sessions->resolve($_SESSION,time());
     if (!isset($_GET['api']) && $_SERVER['REQUEST_METHOD']==='POST') {
         if (($_SERVER['HTTP_ORIGIN']??'') !== 'http://vozaky.local' || !is_string($_POST['csrf']??null) || !hash_equals($_SESSION['csrf'],$_POST['csrf'])) { http_response_code(403); exit; }
         if (($_POST['action']??'')==='logout') {
@@ -59,8 +53,9 @@ try {
                 else {
                     $u = is_string($_POST['username']??null)&&is_string($_POST['password']??null) ? (new TramStatsCredentials($pdo))->verify($_POST['username'],$_POST['password']) : null;
                     if ($u) {
-                        session_regenerate_id(true);
-                        $_SESSION=['uid'=>$u->id,'issued'=>time(),'csrf'=>bin2hex(random_bytes(32))];
+                        $newSession = $sessions->begin($u,$_POST['password'],time());
+                        if (!session_regenerate_id(true)) throw new RuntimeException('Session rotation failed');
+                        $_SESSION=$newSession;
                         header('Location: /',true,303); exit;
                     }
                     $attempts[]=time(); $error='Neplatné přihlašovací údaje.';
