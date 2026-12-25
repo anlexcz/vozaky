@@ -1,0 +1,14 @@
+name: Vozaky 1.0
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - run: find app-v1 -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: php app-v1/tests/smoke.php
