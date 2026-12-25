@@ -1,0 +1,8 @@
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+RewriteEngine On
+# Only the front controller is executable or directly accessible.
+RewriteRule ^index\.php$ - [END]
+RewriteRule ^(?:admin\.css|admin\.mjs|http\.mjs|import\.mjs|catalog\.mjs|detail\.mjs|local-bootstrap\.mjs)$ index.php?asset=$0 [END]
+RewriteRule ^$ index.php [END]
+RewriteRule ^ - [R=404,END]
