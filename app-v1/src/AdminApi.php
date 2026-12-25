@@ -24,7 +24,7 @@ final class AdminApi
                 return $this->storageResponse($service->save($json,$action==='update',$action==='update'?$this->hash($body):null));
             }
             $date=$body['date']??null;$line=$body['line']??null;$order=$body['order']??null;
-            if(!is_string($date)||!is_int($line)||!is_int($order)||$line<1||$order<1)throw new \InvalidArgumentException();
+            if(!is_string($date)||!is_int($line)||!is_int($order)||$line<1||$order<1||$line>2147483647||$order>2147483647)throw new \InvalidArgumentException();
             if($action==='detail'){
                 $r=$service->raw($date,$line,$order);
                 return $r===null?$this->response(404,['error'=>'Vozák nenalezen.']):$this->response(200,['data'=>json_decode($r['json'],true,512,JSON_THROW_ON_ERROR),'hash'=>$r['hash']]);
