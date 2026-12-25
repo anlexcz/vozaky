@@ -20,6 +20,8 @@ try {
     check(rejects(fn()=>$s->path('2026-12-31',0,58)),'invalid line');
     check(rejects(fn()=>$s->path('2026-12-31',6,-1)),'invalid order');
     check(rejects(fn()=>new StoragePaths("$base/public","$base/public")),'public root');
+    check(rejects(fn()=>new StoragePaths($base,"$base/public")),'ancestor root');
+    if(PHP_INT_SIZE>=8) check(rejects(fn()=>$s->path('2026-12-31',2147483648,58)),'oversized identity');
     mkdir("$base/public/private");
     check(rejects(fn()=>new StoragePaths("$base/public/private","$base/public")),'public descendant');
     check(rejects(fn()=>new StoragePaths("$base/missing","$base/public")),'missing root');
