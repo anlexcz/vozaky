@@ -28,5 +28,11 @@ check(count($c->scan(null,93)['entries'])===0,'absent line');
 check(count($c->scan(null,null,59)['entries'])===1,'order filter');
 check(count($c->scan('2026-12-31',6,59)['entries'])===0,'combined filter');
 check(!isset($r['entries'][0]['trips']),'metadata only');
+$oversize=$p->path('2027-01-01',5,62,true);
+$fh=fopen($oversize,'wb');ftruncate($fh,\Vozaky\Storage::MAX_BYTES+1);fclose($fh);
+$r=$c->scan();
+check(count($r['entries'])===2 && count($r['issues'])===3,'oversized catalog file isolated');
+try{(new \Vozaky\Storage($p))->read('2027-01-01',5,62);throw new LogicException('oversized read accepted');}
+catch(RuntimeException $e){check(str_contains($e->getMessage(),'limit'),'oversized storage read rejected');}
 echo "$count catalog checks passed\n";
 }finally{cleanup($b);}
