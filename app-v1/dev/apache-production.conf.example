@@ -1,0 +1,32 @@
+# Example only. Replace paths and PHP handler for the actual host.
+# Global server configuration (not inside VirtualHost):
+ServerTokens Prod
+ServerSignature Off
+
+<VirtualHost *:80>
+    ServerName vozaky.anlex.cz
+    Redirect permanent / https://vozaky.anlex.cz/
+</VirtualHost>
+
+<VirtualHost *:443>
+    ServerName vozaky.anlex.cz
+    DocumentRoot "/absolute/vozaky/app-v1/public"
+    SSLEngine on
+    SSLCertificateFile "/absolute/tls/fullchain.pem"
+    SSLCertificateKeyFile "/absolute/tls/privkey.pem"
+    SetEnv VOZAKY_PRODUCTION_CONFIG "/absolute/private/vozaky/config/production.php"
+    <Directory "/absolute/vozaky/app-v1">
+        Require all denied
+        AllowOverride None
+    </Directory>
+    <Directory "/absolute/vozaky/app-v1/public">
+        Require all granted
+        AllowOverride FileInfo Options=Indexes,MultiViews Indexes
+        LimitRequestBody 50397184
+    </Directory>
+    <Directory "/absolute/private/vozaky">
+        Require all denied
+        AllowOverride None
+    </Directory>
+    # Configure the hosting-specific PHP handler and private error log.
+</VirtualHost>
