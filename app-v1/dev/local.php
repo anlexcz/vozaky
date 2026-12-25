@@ -25,23 +25,37 @@ if ($asset !== null) {
 require dirname(__DIR__).'/vendor/autoload.php';
 session_name('vozaky_session');
 session_save_path(VOZAKY_LOCAL_STORAGE.'/sessions');
-session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Strict','use_strict_mode'=>true,'use_only_cookies'=>true,'cookie_path'=>'/','gc_maxlifetime'=>43200]);
+if (!@session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Strict','use_strict_mode'=>true,'use_only_cookies'=>true,'cookie_path'=>'/','gc_maxlifetime'=>43200])) {
+    http_response_code(503); echo 'Relace je nedostupná.'; exit;
+}
 
 $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
 $identity = new SessionIdentity(Role::Guest);
 $error = '';
 try {
+    // Logout must not depend on the account database.
+    if (!isset($_GET['api']) && $_SERVER['REQUEST_METHOD']==='POST' && ($_POST['action']??'')==='logout') {
+        if (($_SERVER['HTTP_ORIGIN']??'') !== 'http://vozaky.local' || !is_string($_POST['csrf']??null) || !hash_equals($_SESSION['csrf'],$_POST['csrf'])) { http_response_code(403); exit; }
+        $_SESSION=[];
+        $destroyed = session_destroy();
+        setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/','httponly'=>true,'samesite'=>'Strict']);
+        if (!$destroyed) throw new RuntimeException('Session destruction failed');
+        header('Location: /',true,303); exit;
+    }
     $config = require dirname(VOZAKY_LOCAL_STORAGE).'/config/tramstats.php';
     $pdo = new PDO($config['dsn'],$config['username'],$config['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false]);
     $sessions = new AccountSession($pdo);
+    $hadAccount = isset($_SESSION['uid']);
     $identity = $sessions->resolve($_SESSION,time());
+    if ($hadAccount && $identity->role === Role::Guest) {
+        if (!session_regenerate_id(true)) {
+            $_SESSION=[];
+            session_destroy();
+            throw new RuntimeException('Session rotation failed');
+        }
+    }
     if (!isset($_GET['api']) && $_SERVER['REQUEST_METHOD']==='POST') {
         if (($_SERVER['HTTP_ORIGIN']??'') !== 'http://vozaky.local' || !is_string($_POST['csrf']??null) || !hash_equals($_SESSION['csrf'],$_POST['csrf'])) { http_response_code(403); exit; }
-        if (($_POST['action']??'')==='logout') {
-            $_SESSION=[]; session_destroy();
-            setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/','httponly'=>true,'samesite'=>'Strict']);
-            header('Location: /',true,303); exit;
-        }
         if (($_POST['action']??'')==='login') {
             // Serialize attempts across local browser sessions, not just a single cookie.
             $lock = fopen(VOZAKY_LOCAL_STORAGE.'/auth/login.lock','c+');
