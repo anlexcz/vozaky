@@ -28,5 +28,17 @@ check($call('GET','detail',$id)['body']['data']['public']===true,'preserve visib
 check($call('POST','delete',$id+['hash'=>$r['body']['hash']])['status']===200,'delete');
 check($call('GET','detail',$id)['status']===404,'missing');
 check($call('GET','catalog')['headers']['Cache-Control']==='no-store','cache');
+$http=new Vozaky\AdminHttp($api);
+$origin='http://vozaky.local';$csrf='test-token';
+$headers=['origin'=>$origin,'x-csrf-token'=>$csrf,'content-type'=>'application/json'];
+$q=['action'=>'validate'];
+foreach([Role::Guest,Role::User] as $role)check($http->handle(new SessionIdentity($role),'POST',$q,$headers,'{',$origin,$csrf)['status']===($role===Role::Guest?401:403),'HTTP role before parse');
+foreach(['origin','x-csrf-token'] as $key)check($http->handle($admin,'POST',$q,array_replace($headers,[$key=>'wrong']),'{}',$origin,$csrf)['status']===403,'HTTP origin or csrf');
+check($http->handle($admin,'POST',$q,array_replace($headers,['content-type'=>'text/plain']),'{}',$origin,$csrf)['status']===415,'HTTP content type');
+check($http->handle($admin,'POST',$q,$headers,'[ ]',$origin,$csrf)['status']===400,'HTTP object required');
+check($http->handle($admin,'POST',$q,$headers,'{',$origin,$csrf)['status']===400,'HTTP malformed JSON');
+check($http->handle($admin,'PUT',$q,$headers,'{}',$origin,$csrf)['status']===405,'HTTP method');
+check($http->handle($admin,'GET',['action'=>'detail','line'=>'2147483648','order'=>'1'],$headers,'',$origin,$csrf)['status']===400,'HTTP ID range');
+check($call('GET','detail',['date'=>'2026-12-25','line'=>2147483648,'order'=>1])['status']===400,'API ID range');
 echo "$n admin API checks passed\n";
 }finally{cleanup($b);}
