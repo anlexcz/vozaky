@@ -40,5 +40,36 @@ check($http->handle($admin,'POST',$q,$headers,'{',$origin,$csrf)['status']===400
 check($http->handle($admin,'PUT',$q,$headers,'{}',$origin,$csrf)['status']===405,'HTTP method');
 check($http->handle($admin,'GET',['action'=>'detail','line'=>'2147483648','order'=>'1'],$headers,'',$origin,$csrf)['status']===400,'HTTP ID range');
 check($call('GET','detail',['date'=>'2026-12-25','line'=>2147483648,'order'=>1])['status']===400,'API ID range');
+
+// H.6.2: complete lifecycle through the HTTP adapter in isolated storage.
+$send=fn($method,$action,$body=[],$role=Role::Admin)=>$http->handle(
+    new SessionIdentity($role),'GET'===$method?'GET':$method,
+    ['action'=>$action]+($method==='GET'?$body:[]),$headers,
+    $method==='GET'?'':json_encode($body,JSON_THROW_ON_ERROR),$origin,$csrf);
+$svc=fn($role)=>new Vozaky\AuthorizedCirculations(new Storage($p),new Catalog($p),$role);
+$d->public=true;
+$raw=json_encode($d,JSON_THROW_ON_ERROR);
+check($send('POST','validate',['json'=>$raw])['status']===200,'lifecycle preview');
+check($send('GET','catalog')['body']['entries']===[],'lifecycle preview read only');
+$r=$send('POST','import',['json'=>$raw]);check($r['status']===201,'lifecycle import');$h=$r['body']['hash'];
+check($svc(Role::Guest)->detail(...array_values($id))===null,'lifecycle private guest');
+check($svc(Role::Guest)->catalog()['entries']===[],'lifecycle private catalog');
+check($svc(Role::User)->detail(...array_values($id))!==null,'lifecycle private viewer');
+check($send('POST','import',['json'=>$raw])['body']['status']==='duplicate','lifecycle duplicate');
+$r=$send('POST','publish',$id+['public'=>true,'hash'=>$h]);check($r['status']===200,'lifecycle publish');$h=$r['body']['hash'];
+$x=$svc(Role::Guest)->detail(...array_values($id));check($x!==null&&!isset($x['note']),'lifecycle public projection');
+foreach($x['trips'] as $trip)foreach($trip['stops'] as $stop)check(!array_key_exists('km',$stop)&&!isset($stop['note'])&&!array_intersect($stop['events']??[],['duty_start','duty_end','break_start','break_end']),'lifecycle public redaction');
+$d->public=false;$d->note='lifecycle update';$raw=json_encode($d,JSON_THROW_ON_ERROR);
+check($send('POST','update',['json'=>$raw,'hash'=>str_repeat('0',64)])['status']===409,'lifecycle stale update');
+check($send('POST','update',['json'=>'{}','hash'=>$h])['status']===422,'lifecycle invalid update');
+check($send('GET','detail',$id)['body']['hash']===$h,'lifecycle failed updates preserve bytes');
+$r=$send('POST','update',['json'=>$raw,'hash'=>$h]);check($r['status']===200,'lifecycle update');$h=$r['body']['hash'];
+check($send('GET','detail',$id)['body']['data']['public']===true,'lifecycle visibility preserved');
+$r=$send('POST','publish',$id+['public'=>false,'hash'=>$h]);check($r['status']===200,'lifecycle hide');$h=$r['body']['hash'];
+check($svc(Role::Guest)->detail(...array_values($id))===null,'lifecycle hidden again');
+check($send('POST','delete',$id+['hash'=>$h],Role::User)['status']===403,'lifecycle viewer cannot delete');
+check($send('POST','delete',$id+['hash'=>$h])['status']===200,'lifecycle delete');
+check($send('GET','detail',$id)['status']===404,'lifecycle removed detail');
+check($send('GET','catalog')['body']['entries']===[],'lifecycle removed catalog');
 echo "$n admin API checks passed\n";
 }finally{cleanup($b);}
