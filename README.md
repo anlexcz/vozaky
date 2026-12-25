@@ -1,7 +1,7 @@
 # Vozáky 2.0
 
-Vývojová větev `v2`. Produkční `main` zůstává beze změny. Původní aplikace je v `oldversion/`.
+Produkční aplikace v kořeni repozitáře. Původní verze v `backup/v1/`.
 
-Statická aplikace HTML/CSS/ES modules, bez build kroku. Spusťte lokální HTTP server (`python -m http.server 8000`) a otevřete kořen projektu. Test kostry: `node --test tests/*.test.mjs`.
+Statická aplikace HTML/CSS/ES modules. Lokálně: `python -m http.server 8000`. Testy: `node --test tests/*.test.mjs`.
 
-[Architektura a roadmapa](docs/architecture.md) · [JSON specifikace v1](specifikace.html)
+[Specifikace JSON](specifikace.html) · [Archiv v1](backup/v1/)
