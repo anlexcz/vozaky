@@ -3,9 +3,9 @@ import {createCirculation,createTrip,createStop,distance} from '../core/model.mj
 export function nextId(items,prefix){let n=1;const ids=new Set(items.map(x=>x.id));while(ids.has(prefix+n))n++;return prefix+n}
 export function addCirculation(p){p.circulations.push(createCirculation(nextId(p.circulations,'c')))}
 export function addTrip(c){c.trips.push(createTrip({id:nextId(c.trips,'t')}))}
-export function addStop(c,t){t.stops.push(createStop({id:nextId(c.trips.flatMap(x=>x.stops),'s')}))}
-export function removeStop(c,t,id){const index=t.stops.findIndex(s=>s.id===id);if(index<0)return;if(t.stops[index+1])t.stops[index+1].distance=null;t.stops=t.stops.filter(s=>s.id!==id);for(const k of ['connections','duties','breaks','sections'])c[k]=(c[k]??[]).filter(x=>x.from!==id&&x.to!==id);if(t.stops.length)t.stops[0].distance=null}
-export function removeTrip(c,id){const t=c.trips.find(x=>x.id===id);if(!t)return;for(const s of [...t.stops])removeStop(c,t,s.id);c.trips=c.trips.filter(x=>x.id!==id)}
+export function addStop(c,t){t.stops.push(createStop({id:nextId(c.trips.flatMap(x=>x.stops),'s')}));prune(c)}
+export function removeStop(c,t,id){const index=t.stops.findIndex(s=>s.id===id);if(index<0)return;if(t.stops[index+1])t.stops[index+1].distance=null;t.stops=t.stops.filter(s=>s.id!==id);for(const k of ['connections','duties','breaks','sections'])c[k]=(c[k]??[]).filter(x=>x.from!==id&&x.to!==id);if(t.stops.length)t.stops[0].distance=null;prune(c)}
+export function removeTrip(c,id){const t=c.trips.find(x=>x.id===id);if(!t)return;for(const s of [...t.stops])removeStop(c,t,s.id);c.trips=c.trips.filter(x=>x.id!==id);prune(c)}
 export function setMeters(s,value){if(value.trim()===''){s.distance=null;return}const n=Number(value.replace(',','.'));s.distance=distance(n,'manual',null,false)}
 
 const clone=x=>JSON.parse(JSON.stringify(x));
