@@ -1,0 +1,156 @@
+<?php
+declare(strict_types=1);
+use Vozaky\{StoragePaths,Storage,Catalog,Role,SessionIdentity,AdminApi,AdminHttp,TramStatsCredentials,AccountSession};
+
+header_remove('X-Powered-By');
+header('Cache-Control: no-store');
+header('Referrer-Policy: no-referrer');
+if ($secureCookies) header('Strict-Transport-Security: max-age=31536000');
+header('X-Content-Type-Options: nosniff');
+header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+$admin = dirname(__DIR__).'/admin';
+$asset = $_GET['asset'] ?? null;
+if ($asset !== null) {
+    if (!is_string($asset) || !in_array($asset,['admin.css','admin.mjs','http.mjs','import.mjs','catalog.mjs','detail.mjs','local-bootstrap.mjs'],true)) {
+        http_response_code(404); exit;
+    }
+    header('Content-Type: '.($asset === 'admin.css' ? 'text/css' : 'text/javascript').'; charset=utf-8');
+    if ($asset === 'local-bootstrap.mjs') {
+        echo "import {startAdmin} from './http.mjs'; startAdmin(document.querySelector('#admin-root'), './?api=1', document.querySelector('meta[name=csrf]').content);";
+    } else readfile($admin.'/'.$asset);
+    exit;
+}
+require dirname(__DIR__).'/vendor/autoload.php';
+session_name('vozaky_session');
+session_save_path($storageRoot.'/sessions');
+if (!@session_start(['cookie_secure'=>$secureCookies,'cookie_httponly'=>true,'cookie_samesite'=>'Strict','use_strict_mode'=>true,'use_only_cookies'=>true,'cookie_path'=>'/','gc_maxlifetime'=>43200])) {
+    http_response_code(503); echo 'Relace je nedostupná.'; exit;
+}
+
+$_SESSION['csrf'] ??= bin2hex(random_bytes(32));
+$identity = new SessionIdentity(Role::Guest);
+$error = '';
+try {
+    // Logout must not depend on the account database.
+    if (!isset($_GET['api']) && $_SERVER['REQUEST_METHOD']==='POST' && ($_POST['action']??'')==='logout') {
+        if (($_SERVER['HTTP_ORIGIN']??'') !== $origin || !is_string($_POST['csrf']??null) || !hash_equals($_SESSION['csrf'],$_POST['csrf'])) { http_response_code(403); exit; }
+        $_SESSION=[];
+        $destroyed = session_destroy();
+        setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/','secure'=>$secureCookies,'httponly'=>true,'samesite'=>'Strict']);
+        if (!$destroyed) throw new RuntimeException('Session destruction failed');
+        header('Location: /',true,303); exit;
+    }
+    $config = require $credentialsFile;
+    $pdo = new PDO($config['dsn'],$config['username'],$config['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false]);
+    $sessions = new AccountSession($pdo);
+    $hadAccount = isset($_SESSION['uid']);
+    $identity = $sessions->resolve($_SESSION,time());
+    if ($hadAccount && $identity->role === Role::Guest) {
+        if (!session_regenerate_id(true)) {
+            $_SESSION=[];
+            session_destroy();
+            throw new RuntimeException('Session rotation failed');
+        }
+    }
+    if (!isset($_GET['api']) && $_SERVER['REQUEST_METHOD']==='POST') {
+        if (($_SERVER['HTTP_ORIGIN']??'') !== $origin || !is_string($_POST['csrf']??null) || !hash_equals($_SESSION['csrf'],$_POST['csrf'])) { http_response_code(403); exit; }
+        if (($_POST['action']??'')==='login') {
+            $username = $_POST['username'] ?? null;
+            $password = $_POST['password'] ?? null;
+            if (!is_string($username) || !is_string($password) || $username === '' || strlen($username)>400 || strlen($password)>4096) {
+                http_response_code(400); exit;
+            }
+            // Resolve aliases using exactly the same database comparison as authentication.
+            $stmt = $pdo->prepare('SELECT id FROM users WHERE username = :username LIMIT 1');
+            $stmt->execute(['username'=>$username]);
+            $uid = $stmt->fetchColumn();
+            $key = $uid === false ? 'unknown' : 'account:'.(string)$uid;
+            $dir = $storageRoot.'/auth';
+            $lock = @fopen($dir.'/limiter.lock','c+');
+            if (!$lock) throw new RuntimeException('Login limiter unavailable');
+            try {
+                if (!flock($lock,LOCK_EX)) throw new RuntimeException('Login limiter unavailable');
+                $file = $dir.'/limiter.json';
+                $now = time();
+                $state = [];
+                if (file_exists($file)) {
+                    $raw = file_get_contents($file,false,null,0,262145);
+                    if ($raw === false || strlen($raw)>262144) throw new RuntimeException('Invalid limiter state');
+                    $state = json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+                    if (!is_array($state)) throw new RuntimeException('Invalid limiter state');
+                }
+                foreach ($state as $k=>$times) {
+                    if (!is_array($times)) throw new RuntimeException('Invalid limiter bucket');
+                    $times = array_values(array_filter($times,static fn($t)=>is_int($t)&&$t>$now-900&&$t<=$now));
+                    if ($times) $state[$k]=$times; else unset($state[$k]);
+                }
+                $attempts = $state[$key] ?? [];
+                $global = $state['global'] ?? [];
+                if (count($attempts)>=10 || count($global)>=100) {
+                    http_response_code(429); $error='Příliš mnoho pokusů. Zkus to později.';
+                } else {
+                    $u = (new TramStatsCredentials($pdo))->verify($username,$password);
+                    if ($u) unset($state[$key]);
+                    else {
+                        $state[$key][]=$now;
+                        $state['global'][]=$now;
+                        $error='Neplatné přihlašovací údaje.';
+                    }
+                    $encoded = json_encode($state,JSON_THROW_ON_ERROR);
+                    $tmp = $dir.'/limiter-'.bin2hex(random_bytes(16)).'.tmp';
+                    $out = fopen($tmp,'xb');
+                    if (!$out) throw new RuntimeException('Login limiter write failed');
+                    try {
+                        try {
+                            if (fwrite($out,$encoded)!==strlen($encoded) || !fflush($out) || !fsync($out)) throw new RuntimeException('Login limiter write failed');
+                        } finally { fclose($out); }
+                        if (!rename($tmp,$file)) throw new RuntimeException('Login limiter replace failed');
+                    } finally { if (file_exists($tmp)) unlink($tmp); }
+                    if ($u) {
+                        $newSession = $sessions->begin($u,$password,time());
+                        if (!session_regenerate_id(true)) throw new RuntimeException('Session rotation failed');
+                        $_SESSION=$newSession;
+                        header('Location: /',true,303); exit;
+                    }
+                }
+            } finally { flock($lock,LOCK_UN); fclose($lock); }
+        }
+    }
+} catch (Throwable $e) { http_response_code(503); echo 'Autentizace je nedostupná.'; exit; }
+if (isset($_GET['api'])) {
+    $paths = new StoragePaths($storageRoot, $publicRoot);
+    $http = new AdminHttp(new AdminApi(new Storage($paths),new Catalog($paths)));
+    $headers = ['origin'=>$_SERVER['HTTP_ORIGIN']??'', 'x-csrf-token'=>$_SERVER['HTTP_X_CSRF_TOKEN']??'', 'content-type'=>$_SERVER['CONTENT_TYPE']??''];
+    $raw = '';
+    if ($identity->role === Role::Admin && $_SERVER['REQUEST_METHOD']==='POST'
+        && $headers['origin']===$origin
+        && hash_equals($_SESSION['csrf'],$headers['x-csrf-token'])
+        && strtolower(trim(explode(';',$headers['content-type'])[0]))==='application/json'
+        && is_string($_GET['action']??null)) {
+        if ((int)($_SERVER['CONTENT_LENGTH']??0)>48*1024*1024+65536) {
+            http_response_code(413); header('Content-Type: application/json'); echo '{"error":"Request too large."}'; exit;
+        }
+        $raw = file_get_contents('php://input',false,null,0,48*1024*1024+65537);
+        if ($raw===false) { http_response_code(400); exit; }
+    }
+    $r = $http->handle($identity,$_SERVER['REQUEST_METHOD'],$_GET,$headers,$raw ?: '', $origin,$_SESSION['csrf']);
+    http_response_code($r['status']);
+    foreach($r['headers'] as $k=>$v) header($k.': '.$v);
+    echo json_encode($r['body'],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE); exit;
+}
+$csrf = htmlspecialchars($_SESSION['csrf'],ENT_QUOTES,'UTF-8');
+$logout = '<form method="post" action="/"><input type="hidden" name="csrf" value="'.$csrf.'"><button name="action" value="logout">Odhlásit se</button></form>';
+if ($identity->role !== Role::Admin) {
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky | Přihlášení</title><link rel="stylesheet" href="./admin.css"></head><body><header class="top"><strong>VOZÁKY</strong></header><main><section>';
+    if ($identity->role === Role::Guest) {
+        echo '<h1>Přihlášení</h1><p>Použij účet TramStats.</p><p role="alert">'.htmlspecialchars($error,ENT_QUOTES,'UTF-8').'</p><form method="post" action="/"><input type="hidden" name="csrf" value="'.$csrf.'"><label>Uživatelské jméno <input name="username" autocomplete="username" required maxlength="100"></label><label>Heslo <input type="password" name="password" autocomplete="current-password" required></label><button name="action" value="login">Přihlásit se</button></form>';
+    } else { echo '<h1>Přihlášený uživatel</h1><p>Prohlížeč vozáků je ve vývoji.</p>'.$logout; }
+    echo '</section></main></body></html>'; exit;
+}
+$html = file_get_contents($admin.'/index.html');
+$html = str_replace('</header>',$logout.'</header>',$html);
+$html = str_replace('</head>','<meta name="csrf" content="'.htmlspecialchars($_SESSION['csrf'],ENT_QUOTES).'"></head>',$html);
+$html = str_replace('</body>','<script type="module" src="./local-bootstrap.mjs"></script></body>',$html);
+header('Content-Type: text/html; charset=utf-8');
+echo $html;
