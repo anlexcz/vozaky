@@ -19,3 +19,4 @@ jobs:
       - run: python app-v1/tests/schema_test.py
       - run: composer install --working-dir=app-v1 --no-interaction --prefer-dist
       - run: php app-v1/tests/structural.php
+      - run: php app-v1/tests/chronology.php
