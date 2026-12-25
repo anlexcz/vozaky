@@ -32,7 +32,8 @@
       "minimum": 1
     },
     "public": {
-      "type": "boolean"
+      "type": "boolean",
+      "default": false
     },
     "note": {
       "type": "string"

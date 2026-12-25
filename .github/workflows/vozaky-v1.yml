@@ -12,3 +12,8 @@ jobs:
           php-version: '8.3'
       - run: find app-v1 -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: php app-v1/tests/smoke.php
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install jsonschema==4.23.0
+      - run: python app-v1/tests/schema_test.py

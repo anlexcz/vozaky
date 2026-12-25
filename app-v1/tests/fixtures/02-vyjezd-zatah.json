@@ -1,0 +1,52 @@
+{
+  "version": "1.0",
+  "date": "2026-12-31",
+  "lines": [
+    6
+  ],
+  "order": 58,
+  "public": false,
+  "trips": [
+    {
+      "id": 1,
+      "line": 6,
+      "stops": [
+        {
+          "name": "A",
+          "time": "10:00",
+          "km": 0,
+          "events": [
+            "departure_start",
+            "duty_start"
+          ]
+        },
+        {
+          "name": "B",
+          "time": "10:10",
+          "km": 1,
+          "events": [
+            "departure_end"
+          ]
+        },
+        {
+          "name": "C",
+          "time": "10:20",
+          "km": 2,
+          "events": [
+            "return_start"
+          ]
+        },
+        {
+          "name": "D",
+          "time": "10:30",
+          "km": 1,
+          "events": [
+            "return_end",
+            "duty_end"
+          ]
+        }
+      ]
+    }
+  ],
+  "note": "Syntetický test, nikoli skutečný jízdní řád."
+}
