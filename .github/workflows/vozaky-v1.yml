@@ -33,6 +33,7 @@ jobs:
       - run: php app-v1/tests/authorized_circulations.php
       - run: php app-v1/tests/session_auth.php
       - run: php app-v1/tests/credentials.php
+      - run: php app-v1/tests/account_session.php
       - run: php app-v1/tests/security_integration.php
       - run: php app-v1/tests/admin_api.php
       - run: php app-v1/tests/import_preview.php
