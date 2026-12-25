@@ -90,6 +90,7 @@ final class Storage
         $h=fopen($p,'c+b');
         if ($h===false) throw new RuntimeException('Nelze otevřít zámek.');
         try {
+            if (PHP_OS_FAMILY !== 'Windows' && !chmod($p,0600)) throw new RuntimeException('Nelze zabezpečit zámek.');
             if (!flock($h,LOCK_EX)) throw new RuntimeException('Nelze zamknout úložiště.');
             clearstatcache();
             return $fn();
