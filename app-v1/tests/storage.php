@@ -14,6 +14,7 @@ $d->date='2026-12-31';$d->order=58;$d->public=true;
 $raw=json_encode($d);
 check($s->save('{')['status']==='invalid','invalid');
 $r=$s->save($raw);check($r['status']==='created','create');
+if(PHP_OS_FAMILY!=='Windows') check((fileperms($p->path($d->date,5,58))&0777)===0600,'private file permissions');
 $h=$r['hash'];$old=$s->read($d->date,5,58);
 check(json_decode($old['json'])->public===false,'private default');
 check($s->save($raw)['status']==='duplicate','duplicate');
