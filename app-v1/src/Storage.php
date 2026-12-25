@@ -6,6 +6,8 @@ use RuntimeException;
 
 final class Storage
 {
+    public const MAX_BYTES = 8 * 1024 * 1024;
+
     public function __construct(private StoragePaths $paths) {}
 
     /** Internal service. Caller must enforce administrator authorization. */
@@ -72,8 +74,9 @@ final class Storage
     private function readPath(string $p): ?string
     {
         if (!file_exists($p)) return null;
-        $raw=file_get_contents($p);
+        $raw=@file_get_contents($p,false,null,0,self::MAX_BYTES+1);
         if ($raw===false) throw new RuntimeException('Čtení selhalo.');
+        if (strlen($raw)>self::MAX_BYTES) throw new RuntimeException('Soubor překračuje limit velikosti.');
         return $raw;
     }
     private function encode(object $d): string
@@ -94,11 +97,13 @@ final class Storage
     }
     private function write(string $p,string $bytes): void
     {
+        if (strlen($bytes)>self::MAX_BYTES) throw new RuntimeException('Soubor překračuje limit velikosti.');
         $tmp=dirname($p).DIRECTORY_SEPARATOR.'.tmp-'.bin2hex(random_bytes(16));
         $h=fopen($tmp,'xb');
         if ($h===false) throw new RuntimeException('Nelze vytvořit dočasný soubor.');
         try {
             try {
+                if (PHP_OS_FAMILY !== 'Windows' && !chmod($tmp,0600)) throw new RuntimeException('Nelze zabezpečit soubor.');
                 if (fwrite($h,$bytes)!==strlen($bytes) || !fflush($h) || !fsync($h)) throw new RuntimeException('Zápis selhal.');
             } finally {fclose($h);}
             if (!rename($tmp,$p)) throw new RuntimeException('Nahrazení souboru selhalo.');
