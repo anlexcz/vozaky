@@ -1,0 +1,66 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Specifikace JSON v1 – Vozáky</title><style>*{box-sizing:border-box}body{font:16px/1.6 system-ui;margin:0;background:#f5f5f5;color:#222}main{max-width:900px;margin:auto;padding:24px}a{color:inherit}h1{color:#ff3636}table{border-collapse:collapse;width:100%}td,th{padding:9px;text-align:left;border-bottom:1px solid #8885;vertical-align:top}pre{overflow:auto;padding:16px;background:#8882;border-radius:8px}code{font-family:monospace}button{font:inherit;padding:8px 12px;cursor:pointer} @media(prefers-color-scheme:dark){body{background:#181818;color:#eee}}</style></head><body><main><nav><a href="./">← Vozáky</a></nav><h1>Specifikace JSON v1</h1><p>Jeden soubor = jeden vozák pro jedno provozní datum. Bez kilometrů, identity řidiče a vozidla.</p><h2>1. Hlavička</h2><table><tr><th>Atribut</th><th>Typ a pravidlo</th></tr><tr><td>version</td><td>Povinné číslo 1</td></tr><tr><td>date</td><td>Povinné YYYY-MM-DD</td></tr><tr><td>label</td><td>Povinný text, označení vozáku</td></tr><tr><td>coverage</td><td>Povinné full nebo partial</td></tr><tr><td>source</td><td>Nepovinný objekt, např. type a reference</td></tr><tr><td>trips</td><td>Povinné pole spojů v chronologickém pořadí</td></tr></table><h2>2. Spoj</h2><table><tr><th>Atribut</th><th>Typ a pravidlo</th></tr><tr><td>id</td><td>Povinný unikátní textový identifikátor</td></tr><tr><td>line, order</td><td>Povinné texty</td></tr><tr><td>number</td><td>Nepovinné celé číslo</td></tr><tr><td>continuation</td><td>Nepovinný boolean; true vynutí návaznost předchozího spoje, false ji zakáže, bez hodnoty automaticky podle shodné zastávky a času</td></tr><tr><td>note</td><td>Nepovinný text</td></tr><tr><td>stops</td><td>Povinné neprázdné pole zastávek v pořadí jízdy</td></tr></table><h2>3. Zastávka</h2><table><tr><th>Atribut</th><th>Typ a pravidlo</th></tr><tr><td>name</td><td>Povinný text</td></tr><tr><td>time</td><td>Povinný HH:MM nebo null (neznámý čas)</td></tr><tr><td>arrival</td><td>Nepovinný HH:MM, pokud se liší</td></tr><tr><td>stop_id</td><td>Nepovinný identifikátor zdroje, zachovat typ</td></tr><tr><td>section</td><td>pull_out: poslední zastávka výjezdu včetně; pull_in: první zastávka zátahu včetně. Ostatní zastávky pravidelná trasa. Hranice platí v rámci spoje.</td></tr><tr><td>transfer</td><td>start/end – přejezd</td></tr><tr><td>diversion</td><td>start/end – mimořádný odklon</td></tr><tr><td>disruption</td><td>start/end – plánovaná výluková trasa</td></tr><tr><td>duty</td><td>start/end – osobní výkon</td></tr><tr><td>break</td><td>start/end – bezpečnostní přestávka</td></tr><tr><td>note</td><td>Nepovinný text</td></tr></table><h2>4. Časy a hranice</h2><p>JSON používá HH:MM, po půlnoci 24:00, 25:00 atd. Prohlížeč a editor zobrazují čas modulo 24. Editor přijímá i 0:10 a podle předchozího známého času napříč spoji normalizuje přechod půlnoci; podezřelý skok vyžaduje kontrolu. Null se zobrazuje pomlčkou a nepřerušuje chronologii známých časů. Časy se nedopočítávají.</p><p>BP začíná příjezdem a končí odjezdem; duty, transfer, diversion a disruption začínají odjezdem a končí příjezdem. Příjezd má fallback na time. Časové hranice BP a duty musí být známé. Trasu lze označit i při neznámém čase podle pořadí zastávek. Značky se párují nezávisle napříč spoji, mohou se překrývat a opakovat. Neúplné nebo chybné páry vyvolají upozornění. Bez duty se zobrazuje celý vozák; BP se neodvozuje.</p><h2>5. Sestavování a kompatibilita</h2><p>První a poslední zastávka na trati, bez nutnosti samostatných depových objektů. Opakované průjezdy se zachovávají jako samostatné záznamy. Větvené a polookružní trasy se řadí podle společných zastávek a skutečné návaznosti. Nestandardní úseky nesmějí určovat základní pořadí pravidelné trasy. Přejezd nepotřebuje vlastní barvu. Neveřejné zastávky ani pass se nezavádějí. Neznámé atributy včetně historického kind se při editaci zachovávají; nové soubory kind nevytvářejí. UTF-8, platný JSON bez komentářů.</p><h2>6. Příklad</h2><p>Ilustrační data.</p><button id="copy">Kopírovat JSON</button><pre id="example">{
+  "version": 1,
+  "date": "2026-12-24",
+  "label": "10/55",
+  "coverage": "partial",
+  "trips": [
+    {
+      "id": "1",
+      "line": "10",
+      "order": "55",
+      "stops": [
+        {
+          "name": "Střelničná",
+          "time": "23:50",
+          "duty": "start"
+        },
+        {
+          "name": "Kyselova",
+          "time": null
+        },
+        {
+          "name": "Ládví",
+          "time": "24:00",
+          "break": "start"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "line": "10",
+      "order": "55",
+      "stops": [
+        {
+          "name": "Ládví",
+          "time": "24:10",
+          "break": "end"
+        },
+        {
+          "name": "Střelničná",
+          "time": "24:15",
+          "duty": "end"
+        }
+      ]
+    }
+  ]
+}</pre><h2>7. Implementace</h2><p>Specifikace je cílový kontrakt. Vizuální editor, úplná validace a řazení nestandardních tras jsou samostatné implementační kroky. Kompatibilita s TramStats nebyla ověřena.</p><h2>8. Vizuální editor – schválené požadavky</h2>
+<h3>E1 – Pracovní prostředí</h3><p>Samostatný pasivní prohlížeč, editor a interaktivní náhled uvnitř editoru. Sbalitelné bloky linek a jednotlivé spoje. Editace dat neprobíhá v běžném prohlížeči. Raw JSON editor zůstává dostupný.</p>
+<h3>E2 – Zakládání a kopírování</h3><p>Nový prázdný vozák nebo kopie existujícího JSONu s novým datem a označením. Volitelně převzít linky a pořadí, trasy, časy, výjezdy/zátahy/přejezdy, odklony/výluky, BP, osobní výkon a poznámky. Výchozí jsou první čtyři skupiny; při vypnutí časů použít null. Původní soubor neměnit. Kopírovat jednotlivý spoj, případně obrátit směr a relativní jízdní doby; nepovinný nový výchozí čas, jinak bez posunu. Kopie má nové ID, otevře se k editaci, časy a trasa jsou pouze výchozí návrh. Osobní a mimořádné značky se standardně nekopírují. Bez hromadného opakování spojů.</p>
+<h3>E3 – Zastávky a časy</h3><p>Volný název s našeptávačem z aktuálního vozáku. Přidání, odstranění, duplikace a vložení před/za zastávku. Drag &amp; drop zastávek, spojů a bloků bez automatického přepisu časů. Standardně jedno časové pole; samostatný příjezd přes kontextovou nabídku. Přijímat 925, 0925, 9:25, prázdné pole; formátovat po opuštění pole, Enter přechází na další zastávku. Posun v minutách: jedna zastávka, zbytek spoje, celý spoj, zbytek vozáku napříč linkami. Ruční přepis nemění jiné zastávky. Vložení jednoho spoje ze schránky: řádky s názvem, případně jedním či dvěma časy, tabulátorové sloupce, náhled před potvrzením. Zachovat opakované zastávky.</p>
+<h3>E4 – Provozní úseky</h3><p>Interaktivní náhled: vybrat nástroj a jednu hranici výjezdu/zátahu nebo dvě hranice ostatních úseků, i napříč spoji. Okamžité uložení s krátkou možností vrátit zpět. Sbalitelný seznam úseků synchronizovaný s tabulkou; kliknutí zvýrazní hranice, umožnit změnu hranic, typu a odstranění. Různé typy jsou nezávislé.</p>
+<h3>E5 – Validace a ukládání</h3><p>Průběžné chyby a upozornění s navigací k dotčenému místu. Neznámý čas není sám o sobě chyba. Export i s chybami po potvrzení; upozornění neblokují export. Jeden automaticky ukládaný lokální rozpracovaný vozák s obnovou a potvrzením zahození neexportovaných změn. Lokální kopie nenahrazuje export. Undo/Redo a rozbalitelná historie posledních 100 operací v relaci, hromadná změna jako jedna operace, Ctrl+Z a Ctrl+Shift+Z. Historie se neexportuje ani trvale neukládá.</p>
+<h3>E6 – Rozložení a vzhled</h3><p>Na desktopu volitelně vedle sebe nebo samostatně editor a náhled; na mobilu přepínání. Kompaktní tmavý technický styl, #FF3636, jemné animace přibližně 150–220 ms, kontextové nabídky, klávesové ovládání a použitelnost na dotykových zařízeních.</p>
+<h3>E7 – Zobrazovací algoritmus (schválená rozhodnutí A1–A10)</h3>
+<p>JSON v1 popisuje skutečný průběh jízdy. Zobrazení nemění časy, pořadí ani identitu výskytů zastávek; nevyžaduje GTFS, síť ani ruční metadata rozložení. Výsledek je deterministický.</p>
+<ol><li><strong>A1 – C:</strong> Kombinovaná analýza četnosti, délky, úplnosti a společných úseků pravidelných tras v obou směrech. Výluka je standardní jízdní řád; výjezdy, zátahy, přejezdy a odklony neurčují hlavní osu.</li>
+<li><strong>A2 – B:</strong> Orientace podle prvního úplného pravidelného spoje, jinak nejreprezentativnějšího dostupného spoje.</li>
+<li><strong>A3 – C:</strong> Zarovnání podle názvu a kontextu sousedních zastávek, stop_id pomocný. Každý výskyt ve spoji má vlastní identitu; opakované průjezdy neslučovat.</li>
+<li><strong>A4 – A:</strong> Jednosměrné úseky seskupit podle směru mezi společnými kotvami; polookruh řadit tak, aby oba směry byly monotónní v samostatných sloupcích a sdílely krajní řádek konečné. Příklad A–B–C–D–E–F a F–G–H–C–B–A má osu A–B–C–D–E–H–G–F. Spojnice prochází prázdnými buňkami.</li>
+<li><strong>A5 – A:</strong> Manipulační úseky využijí existující řádky, pokud zachovají pořadí jízdy. Nové zastávky umístit mimo hlavní osu na příslušný konec, nikoli mezi pravidelné zastávky; neobsloužené řádky zůstanou prázdné.</li>
+<li><strong>A6 – B:</strong> Výluka pouze informační atribut standardní trasy. Po odbočení při mimořádném odklonu ponechat zbytek hlavní osy prázdný a dokončit spoj ve vedlejší větvi, včetně případně opakovaných pravidelných zastávek po návratu. Oranžová pouze po dobu označeného odklonu.</li>
+<li><strong>A7 – C:</strong> Plynulá změna linky pokračuje ve stejném sloupci; změna s pobytem má nový sloupec se spojnicí; přejezd šedou větev; nesouvisející výkon samostatný blok. Respektovat continuation. Bez povinné společné šířky všech bloků.</li>
+<li><strong>A8 – A:</strong> Jedna dominantní barva spojnice v pořadí BP #22C55E, odklon #F97316, výluka #EAB308, výjezd/zátah/přejezd #94A3B8, vlastní výkon #E5E7EB, cizí výkon tlumený #64748B. Nástup a odstup bílá tečka nezávisle na barvě. Po skončení vyšší priority obnovit nižší. Atributy evidovat nezávisle. BP počítat od začátku do konce napříč spoji a linkami, celkovou délku uvést jednou; spojnice na konečné uvádí pouze délku pobytu od 2 minut; při 0 nebo 1 minutě zůstává spojnice bez popisku.</li>
+<li><strong>A9 – B:</strong> Hustota a filtr vlastního výkonu jsou až projekcí hotového modelu, bez přepočtu osy. Skrýt cizí výkony a nevyužité řádky; zachovat relativní pořadí, konečné, hranice úseků, změny linek a neznámé časy v zobrazeném výkonu.</li>
+<li><strong>A10 – A:</strong> Vozáky a TramStats mají nezávislé implementace, společnou specifikaci a očekávané testovací výsledky. TramStats se v této etapě nemění.</li></ol>
+<p>Testovací plán M01–M24: běžná obousměrná linka, jednosměrné zastávky, výjezd/zátah, polookruh, opakovaný průjezd, odklon/výluka, kombinované linky, BP přes konečnou a osobní výkon, začátek uprostřed, konec uprostřed, zkrácený spoj, celodenní výluka, odklon bez návratu, více mimořádností, půlnoc, neznámý čas, šejdr, přejezd, nesouvisející trasy, změna trasy stejné linky, příjezd/odjezd, změna linky s pobytem, jediný spoj, opakování zastávky ve stejném směru. Každý scénář musí mít vstup a očekávaný výsledek; ověřit zachování všech výskytů a časů.</p>
+<h3>E8 – Integrační testování</h3><p>Ověřit zpětnou kompatibilitu JSON v1, půlnoc, neznámé časy, opakované zastávky, návaznosti, větvené trasy, úseky, export, obnovu, historii a mobilní ovládání. Aplikace zůstává statická, bez serveru, databáze a účtů. TramStats se nemění.</p><p><strong>Stav:</strong> schválený návrh; etapy E1–E8 dosud nejsou dokončené ani otestované.</p><p>Červená #FF3636 zůstává akcentem rozhraní. Provozní paleta a její priorita jsou uvedeny v E7.</p></main><script>document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById('example').textContent);document.getElementById('copy').textContent='Zkopírováno'}catch(e){alert('Kopírování se nezdařilo; označte text ručně.')}}</script></body></html>
