@@ -21,6 +21,14 @@ if ($asset !== null) {
     exit;
 }
 require dirname(__DIR__).'/vendor/autoload.php';
+// Private defaults for newly created session and authentication files.
+if (PHP_OS_FAMILY !== 'Windows') umask(0077);
+foreach (['sessions','auth'] as $privateDir) {
+    $dirPath = $storageRoot.DIRECTORY_SEPARATOR.$privateDir;
+    if (is_link($dirPath) || !is_dir($dirPath) || realpath($dirPath) !== realpath($storageRoot).DIRECTORY_SEPARATOR.$privateDir) {
+        http_response_code(503); echo 'Úložiště autentizace je nedostupné.'; exit;
+    }
+}
 session_name('vozaky_session');
 session_save_path($storageRoot.'/sessions');
 if (!@session_start(['cookie_secure'=>$secureCookies,'cookie_httponly'=>true,'cookie_samesite'=>'Strict','use_strict_mode'=>true,'use_only_cookies'=>true,'cookie_path'=>'/','gc_maxlifetime'=>43200])) {
@@ -66,13 +74,16 @@ try {
             $uid = $stmt->fetchColumn();
             $key = $uid === false ? 'unknown' : 'account:'.(string)$uid;
             $dir = $storageRoot.'/auth';
-            $lock = @fopen($dir.'/limiter.lock','c+');
+            $lockPath = $dir.'/limiter.lock';
+            if (is_link($lockPath) || (file_exists($lockPath) && !is_file($lockPath))) throw new RuntimeException('Invalid limiter lock');
+            $lock = @fopen($lockPath,'c+');
             if (!$lock) throw new RuntimeException('Login limiter unavailable');
             try {
                 if (!flock($lock,LOCK_EX)) throw new RuntimeException('Login limiter unavailable');
                 $file = $dir.'/limiter.json';
                 $now = time();
                 $state = [];
+                if (is_link($file) || (file_exists($file) && !is_file($file))) throw new RuntimeException('Invalid limiter file');
                 if (file_exists($file)) {
                     $raw = file_get_contents($file,false,null,0,262145);
                     if ($raw === false || strlen($raw)>262144) throw new RuntimeException('Invalid limiter state');
