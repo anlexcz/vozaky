@@ -24,7 +24,9 @@ check 200 /admin.css
 grep -qi '^Strict-Transport-Security: max-age=31536000' "$tmp/headers"
 grep -qi '^Content-Type: text/css' "$tmp/headers"
 for path in /http.mjs /local-bootstrap.mjs; do check 200 "$path"; done
-for path in /config/production.php /storage/limiter.json /src/web.php /vendor/autoload.php /.htaccess /unknown; do check 404 "$path"; done
+for path in /config/production.php /storage/limiter.json /src/web.php /vendor/autoload.php /unknown; do check 404 "$path"; done
+# Apache explicitly denies its own configuration files before rewriting.
+check 403 /.htaccess
 check 503 /
 grep -qi '^Set-Cookie: vozaky_session=.*secure.*HttpOnly.*SameSite=Strict' "$tmp/headers"
 grep -qi '^Cache-Control: no-store' "$tmp/headers"
