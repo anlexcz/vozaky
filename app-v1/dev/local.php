@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-use Vozaky\{StoragePaths,Storage,Catalog,Role,SessionIdentity,AdminApi,AdminHttp};
+use Vozaky\{StoragePaths,Storage,Catalog,Role,SessionIdentity,AdminApi,AdminHttp,TramStatsCredentials};
 
 if (!defined('VOZAKY_LOCAL_DEV') || VOZAKY_LOCAL_DEV !== true ||
     !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'], true) ||
@@ -23,20 +23,75 @@ if ($asset !== null) {
     exit;
 }
 require dirname(__DIR__).'/vendor/autoload.php';
-session_name('VOZAKY_LOCAL_DEV');
-session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Strict','use_strict_mode'=>true]);
+session_name('vozaky_session');
+session_save_path(VOZAKY_LOCAL_STORAGE.'/sessions');
+session_start(['cookie_httponly'=>true,'cookie_samesite'=>'Strict','use_strict_mode'=>true,'use_only_cookies'=>true,'cookie_path'=>'/']);
+
 $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
+$identity = new SessionIdentity(Role::Guest);
+$error = '';
+try {
+    $config = require dirname(VOZAKY_LOCAL_STORAGE).'/config/tramstats.php';
+    $pdo = new PDO($config['dsn'],$config['username'],$config['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false]);
+    if (isset($_SESSION['uid'],$_SESSION['issued']) && time()-(int)$_SESSION['issued'] < 43200) {
+        $stmt = $pdo->prepare('SELECT id, username, role, active FROM users WHERE id = ?');
+        $stmt->execute([$_SESSION['uid']]);
+        $u = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($u && (int)$u['active'] === 1 && in_array($u['role'],['admin','viewer'],true)) {
+            $identity = new SessionIdentity($u['role']==='admin'?Role::Admin:Role::User,(string)$u['id'],$u['username']);
+        }
+    }
+    if (!isset($_GET['api']) && $_SERVER['REQUEST_METHOD']==='POST') {
+        if (($_SERVER['HTTP_ORIGIN']??'') !== 'http://vozaky.local' || !is_string($_POST['csrf']??null) || !hash_equals($_SESSION['csrf'],$_POST['csrf'])) { http_response_code(403); exit; }
+        if (($_POST['action']??'')==='logout') {
+            $_SESSION=[]; session_destroy();
+            setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/','httponly'=>true,'samesite'=>'Strict']);
+            header('Location: /',true,303); exit;
+        }
+        if (($_POST['action']??'')==='login') {
+            // Serialize attempts across local browser sessions, not just a single cookie.
+            $lock = fopen(VOZAKY_LOCAL_STORAGE.'/auth/login.lock','c+');
+            if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Login limiter unavailable');
+            try {
+                $attempts = json_decode(stream_get_contents($lock) ?: '[]',true,512,JSON_THROW_ON_ERROR);
+                $attempts = array_values(array_filter($attempts,static fn($t)=>is_int($t)&&$t>time()-900));
+                if (count($attempts)>=10) { http_response_code(429); $error='Příliš mnoho pokusů. Zkus to později.'; }
+                else {
+                    $u = is_string($_POST['username']??null)&&is_string($_POST['password']??null) ? (new TramStatsCredentials($pdo))->verify($_POST['username'],$_POST['password']) : null;
+                    if ($u) {
+                        session_regenerate_id(true);
+                        $_SESSION=['uid'=>$u->id,'issued'=>time(),'csrf'=>bin2hex(random_bytes(32))];
+                        header('Location: /',true,303); exit;
+                    }
+                    $attempts[]=time(); $error='Neplatné přihlašovací údaje.';
+                }
+                rewind($lock); if (!ftruncate($lock,0) || fwrite($lock,json_encode($attempts,JSON_THROW_ON_ERROR))===false || !fflush($lock)) throw new RuntimeException('Login limiter write failed');
+            } finally { flock($lock,LOCK_UN); fclose($lock); }
+        }
+    }
+} catch (Throwable $e) { http_response_code(503); echo 'Autentizace je nedostupná.'; exit; }
 if (isset($_GET['api'])) {
     $paths = new StoragePaths(VOZAKY_LOCAL_STORAGE, VOZAKY_LOCAL_PUBLIC);
     $http = new AdminHttp(new AdminApi(new Storage($paths),new Catalog($paths)));
     $headers = ['origin'=>$_SERVER['HTTP_ORIGIN']??'', 'x-csrf-token'=>$_SERVER['HTTP_X_CSRF_TOKEN']??'', 'content-type'=>$_SERVER['CONTENT_TYPE']??''];
     $raw = file_get_contents('php://input',false,null,0,48*1024*1024+65537);
-    $r = $http->handle(new SessionIdentity(Role::Admin,'local-dev','local-dev'),$_SERVER['REQUEST_METHOD'],$_GET,$headers,$raw ?: '', 'http://vozaky.local',$_SESSION['csrf']);
+    $r = $http->handle($identity,$_SERVER['REQUEST_METHOD'],$_GET,$headers,$raw ?: '', 'http://vozaky.local',$_SESSION['csrf']);
     http_response_code($r['status']);
     foreach($r['headers'] as $k=>$v) header($k.': '.$v);
     echo json_encode($r['body'],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE); exit;
 }
+$csrf = htmlspecialchars($_SESSION['csrf'],ENT_QUOTES,'UTF-8');
+$logout = '<form method="post" action="/"><input type="hidden" name="csrf" value="'.$csrf.'"><button name="action" value="logout">Odhlásit se</button></form>';
+if ($identity->role !== Role::Admin) {
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky | Přihlášení</title><link rel="stylesheet" href="./admin.css"></head><body><header class="top"><strong>VOZÁKY</strong></header><main><section>';
+    if ($identity->role === Role::Guest) {
+        echo '<h1>Přihlášení</h1><p>Použij účet TramStats.</p><p role="alert">'.htmlspecialchars($error,ENT_QUOTES,'UTF-8').'</p><form method="post" action="/"><input type="hidden" name="csrf" value="'.$csrf.'"><label>Uživatelské jméno <input name="username" autocomplete="username" required maxlength="100"></label><label>Heslo <input type="password" name="password" autocomplete="current-password" required></label><button name="action" value="login">Přihlásit se</button></form>';
+    } else { echo '<h1>Přihlášený uživatel</h1><p>Prohlížeč vozáků je ve vývoji.</p>'.$logout; }
+    echo '</section></main></body></html>'; exit;
+}
 $html = file_get_contents($admin.'/index.html');
+$html = str_replace('</header>',$logout.'</header>',$html);
 $html = str_replace('</head>','<meta name="csrf" content="'.htmlspecialchars($_SESSION['csrf'],ENT_QUOTES).'"></head>',$html);
 $html = str_replace('</body>','<script type="module" src="./local-bootstrap.mjs"></script></body>',$html);
 header('Content-Type: text/html; charset=utf-8');
