@@ -19,6 +19,8 @@ final class StoragePaths
         $real = realpath($root);
         if ($real === false || !is_dir($real)) throw new InvalidArgumentException('Úložiště neexistuje.');
         $this->assertPrivate($real);
+        $normalize = static fn(string $p): string => PHP_OS_FAMILY === 'Windows' ? strtolower(str_replace('\\','/',$p)) : str_replace('\\','/',$p);
+        if (str_starts_with($normalize($public),rtrim($normalize($real),'/').'/')) throw new RuntimeException('Úložiště nesmí obsahovat webroot.');
         $this->root = $real;
     }
 
@@ -38,7 +40,7 @@ final class StoragePaths
     public function path(string $date, int $line, int $order, bool $createDirectories=false): string
     {
         if (!preg_match('/\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/',$date,$m) ||
-            !checkdate((int)$m[2],(int)$m[3],(int)$m[1]) || $line<1 || $order<1) {
+            !checkdate((int)$m[2],(int)$m[3],(int)$m[1]) || $line<1 || $order<1 || $line>2147483647 || $order>2147483647) {
             throw new InvalidArgumentException('Neplatná identita oběhu.');
         }
         $dir=$this->root;
