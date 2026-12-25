@@ -16,7 +16,7 @@ final class AdminHttp
             $body = $query;
             foreach (['line','order'] as $key) {
                 if (isset($body[$key])) {
-                    $v = filter_var($body[$key], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+                    $v = filter_var($body[$key], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1,'max_range'=>2147483647]]);
                     if ($v === false) return $error(400);
                     $body[$key] = $v;
                 }
