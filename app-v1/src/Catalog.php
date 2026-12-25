@@ -31,8 +31,9 @@ final class Catalog
                             [$l,$o]=explode('-',substr($name,0,-5));
                             if ((string)(int)$l!==$l || (string)(int)$o!==$o) throw new \RuntimeException('Identita mimo rozsah.');
                             $path=$this->paths->path($day,(int)$l,(int)$o);
-                            $raw=@file_get_contents($path);
+                            $raw=@file_get_contents($path,false,null,0,Storage::MAX_BYTES+1);
                             if ($raw===false) throw new \RuntimeException('Soubor nelze načíst.');
+                            if (strlen($raw)>Storage::MAX_BYTES) throw new \RuntimeException('Soubor překračuje limit velikosti.');
                             $r=(new Validator())->validate($raw);
                             if (!$r['valid'] || $r['identity']['date']!==$day ||
                                 $r['identity']['line']!==(int)$l || $r['identity']['order']!==(int)$o) {
