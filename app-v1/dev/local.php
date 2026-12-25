@@ -57,24 +57,64 @@ try {
     if (!isset($_GET['api']) && $_SERVER['REQUEST_METHOD']==='POST') {
         if (($_SERVER['HTTP_ORIGIN']??'') !== 'http://vozaky.local' || !is_string($_POST['csrf']??null) || !hash_equals($_SESSION['csrf'],$_POST['csrf'])) { http_response_code(403); exit; }
         if (($_POST['action']??'')==='login') {
-            // Serialize attempts across local browser sessions, not just a single cookie.
-            $lock = fopen(VOZAKY_LOCAL_STORAGE.'/auth/login.lock','c+');
-            if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Login limiter unavailable');
+            $username = $_POST['username'] ?? null;
+            $password = $_POST['password'] ?? null;
+            if (!is_string($username) || !is_string($password) || $username === '' || strlen($username)>400 || strlen($password)>4096) {
+                http_response_code(400); exit;
+            }
+            // Resolve aliases using exactly the same database comparison as authentication.
+            $stmt = $pdo->prepare('SELECT id FROM users WHERE username = :username LIMIT 1');
+            $stmt->execute(['username'=>$username]);
+            $uid = $stmt->fetchColumn();
+            $key = $uid === false ? 'unknown' : 'account:'.(string)$uid;
+            $dir = VOZAKY_LOCAL_STORAGE.'/auth';
+            $lock = @fopen($dir.'/limiter.lock','c+');
+            if (!$lock) throw new RuntimeException('Login limiter unavailable');
             try {
-                $attempts = json_decode(stream_get_contents($lock) ?: '[]',true,512,JSON_THROW_ON_ERROR);
-                $attempts = array_values(array_filter($attempts,static fn($t)=>is_int($t)&&$t>time()-900));
-                if (count($attempts)>=10) { http_response_code(429); $error='Příliš mnoho pokusů. Zkus to později.'; }
-                else {
-                    $u = is_string($_POST['username']??null)&&is_string($_POST['password']??null) ? (new TramStatsCredentials($pdo))->verify($_POST['username'],$_POST['password']) : null;
+                if (!flock($lock,LOCK_EX)) throw new RuntimeException('Login limiter unavailable');
+                $file = $dir.'/limiter.json';
+                $now = time();
+                $state = [];
+                if (file_exists($file)) {
+                    $raw = file_get_contents($file,false,null,0,262145);
+                    if ($raw === false || strlen($raw)>262144) throw new RuntimeException('Invalid limiter state');
+                    $state = json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+                    if (!is_array($state)) throw new RuntimeException('Invalid limiter state');
+                }
+                foreach ($state as $k=>$times) {
+                    if (!is_array($times)) throw new RuntimeException('Invalid limiter bucket');
+                    $times = array_values(array_filter($times,static fn($t)=>is_int($t)&&$t>$now-900&&$t<=$now));
+                    if ($times) $state[$k]=$times; else unset($state[$k]);
+                }
+                $attempts = $state[$key] ?? [];
+                $global = $state['global'] ?? [];
+                if (count($attempts)>=10 || count($global)>=100) {
+                    http_response_code(429); $error='Příliš mnoho pokusů. Zkus to později.';
+                } else {
+                    $u = (new TramStatsCredentials($pdo))->verify($username,$password);
+                    if ($u) unset($state[$key]);
+                    else {
+                        $state[$key][]=$now;
+                        $state['global'][]=$now;
+                        $error='Neplatné přihlašovací údaje.';
+                    }
+                    $encoded = json_encode($state,JSON_THROW_ON_ERROR);
+                    $tmp = $dir.'/limiter-'.bin2hex(random_bytes(16)).'.tmp';
+                    $out = fopen($tmp,'xb');
+                    if (!$out) throw new RuntimeException('Login limiter write failed');
+                    try {
+                        try {
+                            if (fwrite($out,$encoded)!==strlen($encoded) || !fflush($out) || !fsync($out)) throw new RuntimeException('Login limiter write failed');
+                        } finally { fclose($out); }
+                        if (!rename($tmp,$file)) throw new RuntimeException('Login limiter replace failed');
+                    } finally { if (file_exists($tmp)) unlink($tmp); }
                     if ($u) {
-                        $newSession = $sessions->begin($u,$_POST['password'],time());
+                        $newSession = $sessions->begin($u,$password,time());
                         if (!session_regenerate_id(true)) throw new RuntimeException('Session rotation failed');
                         $_SESSION=$newSession;
                         header('Location: /',true,303); exit;
                     }
-                    $attempts[]=time(); $error='Neplatné přihlašovací údaje.';
                 }
-                rewind($lock); if (!ftruncate($lock,0) || fwrite($lock,json_encode($attempts,JSON_THROW_ON_ERROR))===false || !fflush($lock)) throw new RuntimeException('Login limiter write failed');
             } finally { flock($lock,LOCK_UN); fclose($lock); }
         }
     }
