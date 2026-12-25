@@ -17,3 +17,5 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install jsonschema==4.23.0
       - run: python app-v1/tests/schema_test.py
+      - run: composer install --working-dir=app-v1 --no-interaction --prefer-dist
+      - run: php app-v1/tests/structural.php
