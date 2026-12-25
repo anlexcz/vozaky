@@ -1,0 +1,60 @@
+export function sameIdentity(a,b){
+  return a.date===b.date&&a.line===b.line&&a.order===b.order;
+}
+export function mountDetail(root,request,onChange,ask=message=>window.confirm(message)){
+  const get=id=>root.querySelector('#detail-'+id);
+  const status=get('status'),summary=get('summary'),file=get('file'),diagnostics=get('diagnostics'),
+    update=get('update'),publish=get('publish'),remove=get('delete');
+  let id=null,current=null,pending=null,generation=0,selection=0,busy=false;
+  function controls(){
+    file.disabled=busy||!current;publish.disabled=remove.disabled=busy||!current;
+    update.disabled=busy||!current||pending===null;
+  }
+  function clear(){current=null;pending=null;selection++;file.value='';summary.replaceChildren();diagnostics.replaceChildren();controls();}
+  async function open(identity){
+    const g=++generation;id={...identity};clear();status.textContent='Načítám…';
+    try{
+      const r=await request('detail',id);
+      if(g!==generation)return;
+      if(r.status!==200)throw Error('detail');
+      current=r.body;
+      for(const [k,v] of [['Datum',current.data.date],['Linky',current.data.lines.join(' + ')],['Pořadí',current.data.order],['Viditelnost',current.data.public?'Veřejný':'Neveřejný'],['Jízdy',current.data.trips.length]]){
+        const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=String(v);summary.append(dt,dd);
+      }
+      publish.textContent=current.data.public?'Skrýt vozák':'Zveřejnit vozák';status.textContent='';
+    }catch{if(g===generation)status.textContent='Detail nelze načíst.';}
+    finally{if(g===generation)controls();}
+  }
+  file.addEventListener('change',async()=>{
+    const g=generation,s=++selection;pending=null;diagnostics.replaceChildren();controls();
+    const f=file.files[0];if(!f||!current)return;
+    if(f.size>8*1024*1024){status.textContent='Soubor je příliš velký.';return;}
+    status.textContent='Kontroluji náhradu…';
+    try{
+      const json=await f.text();if(g!==generation||s!==selection)return;
+      const r=await request('validate',{json});if(g!==generation||s!==selection)return;
+      for(const d of [...(r.body.errors??[]),...(r.body.warnings??[])]){const li=document.createElement('li');li.textContent=(d.path??'')+' '+d.message;diagnostics.append(li);}
+      if(!r.body.valid||!sameIdentity(id,r.body.identity)){status.textContent='Neplatný JSON nebo jiná identita oběhu.';return;}
+      pending=json;status.textContent='Náhrada připravena. Viditelnost zůstane zachována.';
+    }catch{if(g===generation&&s===selection)status.textContent='Kontrola selhala.';}
+    finally{if(g===generation&&s===selection)controls();}
+  });
+  async function mutate(action,extra,message){
+    if(busy||!current||!ask(message))return;
+    const g=generation,target={...id};busy=true;controls();
+    try{
+      const r=await request(action,{...target,...extra,hash:current.hash});
+      if(g!==generation)return;
+      if(r.status===409){clear();status.textContent='Soubor se změnil. Otevřete detail znovu.';onChange();return;}
+      if(r.status!==200)throw Error('mutation');
+      if(action==='delete'){clear();status.textContent='Vozák odstraněn.';}
+      else {await open(target);status.textContent='Změna uložena.';}
+      onChange();
+    }catch{if(g===generation)status.textContent='Operace selhala.';}
+    finally{busy=false;controls();}
+  }
+  update.addEventListener('click',()=>{if(pending!==null)mutate('update',{json:pending},'Nahradit uložený vozák?');});
+  publish.addEventListener('click',()=>{if(current)mutate('publish',{public:!current.data.public},current.data.public?'Skrýt vozák?':'Zveřejnit jízdní řád?');});
+  remove.addEventListener('click',()=>mutate('delete',{},'Trvale odstranit vozák? Tuto akci nelze vrátit.'));
+  controls();return {open};
+}
