@@ -36,4 +36,29 @@ check($r['status']==='invalid' && in_array('chronology',array_column($r['errors'
 $d=json_decode($raw);$d->trips[0]->stops[0]->events=['transfer_end'];
 $r=$v->validate(json_encode($d));
 check($r['status']==='invalid' && in_array('operation_unmatched_end',array_column($r['errors'],'code'),true),'operation diagnostic');
+foreach ([
+    static function($d){$d->order=2147483648;},
+    static function($d){$d->trips[0]->id=2147483648;},
+    static function($d){$d->lines=range(1,101);},
+    static function($d){$d->note=str_repeat('x',4097);},
+    static function($d){$d->trips[0]->stops[0]->name=str_repeat('x',257);},
+    static function($d){$d->trips=array_fill(0,1001,$d->trips[0]);},
+    static function($d){$d->trips[0]->stops=array_fill(0,501,$d->trips[0]->stops[0]);},
+    static function($d){$d->trips[0]->stops=array_fill(0,500,$d->trips[0]->stops[0]);$d->trips=array_fill(0,41,$d->trips[0]);},
+] as $mutate) {
+    $d=json_decode($raw);$mutate($d);
+    $r=$v->validate(json_encode($d,JSON_THROW_ON_ERROR));
+    check(!$r['valid'] && $r['identity']===null,'resource limit rejects');
+}
+$r=$v->validate(str_repeat(' ',8*1024*1024+1));
+check(!$r['valid'] && $r['errors'][0]['code']==='resource_limit','byte limit');
+$d=json_decode($raw);
+$stop=(object)['name'=>'Test','time'=>'12:00','km'=>null];
+$d->trips=[(object)['id'=>1,'line'=>$d->lines[0],'stops'=>array_merge([(object)['name'=>'Start','time'=>'12:00','km'=>0]],array_fill(0,150,$stop))]];
+$d->lines=[$d->lines[0]];
+$r=$v->validate(json_encode($d,JSON_THROW_ON_ERROR));
+check($r['valid'] && $r['warning_count']===100,'warning cap');
+$stop->events=['transfer_end'];
+$r=$v->validate(json_encode($d,JSON_THROW_ON_ERROR));
+check(!$r['valid'] && $r['error_count']===100,'error cap');
 echo "$count diagnostic checks passed\n";
