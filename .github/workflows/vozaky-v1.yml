@@ -27,3 +27,4 @@ jobs:
       - run: php app-v1/tests/storage_paths.php
       - run: php app-v1/tests/catalog.php
       - run: php app-v1/tests/storage.php
+      - run: php app-v1/tests/storage_integration.php

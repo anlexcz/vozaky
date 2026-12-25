@@ -19,7 +19,7 @@ final class Storage
             $old=$this->readPath($p);
             $data=json_decode($raw,false,512,JSON_THROW_ON_ERROR);
             if ($old!==null) {
-                $previous=json_decode($old,false,512,JSON_THROW_ON_ERROR);
+                $previous=json_decode($this->read($id['date'],$id['line'],$id['order'])['json'],false,512,JSON_THROW_ON_ERROR);
                 $data->public=$previous->public;
                 if ($this->encode($data)===$this->encode($previous)) return ['status'=>'duplicate','hash'=>hash('sha256',$old)];
                 if (!$update) return ['status'=>'conflict','hash'=>hash('sha256',$old)];
