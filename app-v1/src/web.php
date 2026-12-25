@@ -4,7 +4,7 @@ use Vozaky\{StoragePaths,Storage,Catalog,Role,SessionIdentity,AdminApi,AdminHttp
 
 header_remove('X-Powered-By');
 header('Cache-Control: no-store');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: same-origin');
 if ($secureCookies) header('Strict-Transport-Security: max-age=31536000');
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
