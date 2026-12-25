@@ -37,3 +37,4 @@ jobs:
       - run: node --check app-v1/admin/import.mjs
       - run: node app-v1/tests/catalog_ui.mjs
       - run: node app-v1/tests/detail_ui.mjs
+      - run: node --check app-v1/admin/admin.mjs

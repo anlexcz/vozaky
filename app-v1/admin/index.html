@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky | Administrace</title><link rel="stylesheet" href="./admin.css"></head>
+<body><header class="top"><strong>VOZÁKY</strong><span>Administrace</span></header>
+<main id="admin-root"><nav aria-label="Administrace"><button type="button" data-panel="catalog" aria-current="page">Vozáky</button><button type="button" data-panel="import">Import JSON</button></nav>
+<div data-view="catalog"><section aria-labelledby="catalog-title">
+<h1 id="catalog-title">Uložené vozáky</h1>
+<form id="catalog-filters">
+<label>Datum <input name="date" type="date"></label>
+<label>Linka <input name="line" type="number" min="1" step="1"></label>
+<label>Pořadí <input name="order" type="number" min="1" step="1"></label>
+<button type="submit">Filtrovat</button><button type="reset">Zrušit filtry</button>
+</form>
+<button id="catalog-refresh" type="button">Obnovit</button>
+<p id="catalog-status" role="status" aria-live="polite"></p>
+<div class="catalog-scroll"><table><thead><tr><th>Datum</th><th>Linky</th><th>Pořadí</th><th>Viditelnost</th><th>Stav</th><th>Detail</th></tr></thead><tbody id="catalog-rows"></tbody></table></div>
+<ul id="catalog-issues"></ul>
+</section>
+</div>
+<div data-view="import" hidden><section class="import-panel" aria-labelledby="import-title">
+<h1 id="import-title">Import vozáku</h1>
+<label for="import-file">JSON soubor</label>
+<input id="import-file" type="file" accept=".json,application/json">
+<p id="import-status" role="status" aria-live="polite"></p>
+<dl id="import-preview"></dl>
+<ul id="import-diagnostics"></ul>
+<button id="import-confirm" type="button" disabled>Importovat neveřejně</button>
+</section>
+</div>
+<div data-view="detail" hidden><button type="button" data-panel="catalog">Zpět na katalog</button><section aria-labelledby="detail-title">
+<h1 id="detail-title">Detail vozáku</h1>
+<p id="detail-status" role="status" aria-live="polite"></p>
+<dl id="detail-summary"></dl>
+<label for="detail-file">Náhradní JSON</label><input id="detail-file" type="file" accept=".json,application/json" disabled>
+<ul id="detail-diagnostics"></ul>
+<button id="detail-update" type="button" disabled>Aktualizovat</button>
+<button id="detail-publish" type="button" disabled>Změnit viditelnost</button>
+<button id="detail-delete" type="button" disabled>Odstranit</button>
+</section>
+</div>
+</main></body></html>
