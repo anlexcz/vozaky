@@ -1,1 +1,1 @@
-export const formats=Object.freeze([{id:'story',label:'Story',width:1080,height:1920},{id:'portrait',label:'Na výšku',width:1080,height:1350},{id:'landscape',label:'Na šířku',width:1350,height:1080},{id:'square',label:'Čtverec',width:1080,height:1080},{id:'custom',label:'Vlastní',width:null,height:null}].map(Object.freeze));
+export const formats=Object.freeze([{id:'story',label:'Story',width:1080,height:1920},{id:'portrait',label:'Příspěvek na výšku',width:1080,height:1350}].map(Object.freeze));
