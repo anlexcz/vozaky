@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {filterEntries} from '../admin/catalog.mjs';
+const a={date:'2026-12-25',line:5,lines:[5,6],order:58},b={date:'2026-12-26',line:17,lines:[17],order:3},c={date:'2026-12-25',line:5,lines:[5],order:2};
+const entries=[a,b,c];
+assert.deepEqual(filterEntries(entries),[b,c,a]);
+assert.deepEqual(filterEntries(entries,{line:'6'}),[a]);
+assert.deepEqual(filterEntries(entries,{date:a.date}),[c,a]);
+assert.deepEqual(filterEntries(entries,{order:'3'}),[b]);
+assert.deepEqual(filterEntries(entries,{date:a.date,line:'6',order:'58'}),[a]);
+assert.deepEqual(filterEntries(entries,{line:'99'}),[]);
+assert.deepEqual(entries,[a,b,c]);
+console.log('7 catalog filter checks passed');

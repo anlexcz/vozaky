@@ -1,0 +1,42 @@
+export function filterEntries(entries, filters={}) {
+  return entries.filter(e=>(!filters.date||e.date===filters.date)&&
+    (!filters.line||e.lines.includes(Number(filters.line)))&&
+    (!filters.order||e.order===Number(filters.order)))
+    .sort((a,b)=>b.date.localeCompare(a.date)||a.line-b.line||a.order-b.order);
+}
+export function mountCatalog(root, request, openDetail) {
+  const form=root.querySelector('#catalog-filters'), rows=root.querySelector('#catalog-rows'),
+    status=root.querySelector('#catalog-status'), issues=root.querySelector('#catalog-issues');
+  let entries=[], generation=0;
+  function render(){
+    const filters=Object.fromEntries(new FormData(form));
+    const visible=filterEntries(entries,filters);
+    rows.replaceChildren();
+    for(const e of visible){
+      const tr=document.createElement('tr');
+      for(const value of [e.date,e.lines.join(' + '),e.order,e.public?'Veřejný':'Neveřejný',e.status==='warning'?'Upozornění':'Validní']){
+        const td=document.createElement('td');td.textContent=String(value);tr.append(td);
+      }
+      const td=document.createElement('td'), button=document.createElement('button');
+      button.type='button';button.textContent='Otevřít';
+      button.addEventListener('click',()=>openDetail({date:e.date,line:e.line,order:e.order}));
+      td.append(button);tr.append(td);rows.append(tr);
+    }
+    status.textContent=visible.length?('Vozáky: '+visible.length+' / '+entries.length):'Žádné odpovídající vozáky.';
+  }
+  async function refresh(){
+    const g=++generation;entries=[];rows.replaceChildren();issues.replaceChildren();status.textContent='Načítám…';
+    try{
+      const r=await request('catalog',{});if(g!==generation)return;
+      if(r.status!==200||!Array.isArray(r.body.entries))throw new Error('catalog');
+      entries=r.body.entries;
+      for(const issue of r.body.issues??[]){const li=document.createElement('li');li.textContent=issue.file+': '+issue.message;issues.append(li);}
+      render();
+    }catch{if(g===generation)status.textContent='Katalog nelze načíst.';}
+  }
+  form.addEventListener('submit',e=>{e.preventDefault();render();});
+  form.addEventListener('reset',()=>queueMicrotask(render));
+  root.querySelector('#catalog-refresh').addEventListener('click',refresh);
+  refresh();
+  return {refresh};
+}

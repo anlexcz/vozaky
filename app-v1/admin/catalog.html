@@ -1,0 +1,13 @@
+<section aria-labelledby="catalog-title">
+<h1 id="catalog-title">Uložené vozáky</h1>
+<form id="catalog-filters">
+<label>Datum <input name="date" type="date"></label>
+<label>Linka <input name="line" type="number" min="1" step="1"></label>
+<label>Pořadí <input name="order" type="number" min="1" step="1"></label>
+<button type="submit">Filtrovat</button><button type="reset">Zrušit filtry</button>
+</form>
+<button id="catalog-refresh" type="button">Obnovit</button>
+<p id="catalog-status" role="status" aria-live="polite"></p>
+<div class="catalog-scroll"><table><thead><tr><th>Datum</th><th>Linky</th><th>Pořadí</th><th>Viditelnost</th><th>Stav</th><th>Detail</th></tr></thead><tbody id="catalog-rows"></tbody></table></div>
+<ul id="catalog-issues"></ul>
+</section>
