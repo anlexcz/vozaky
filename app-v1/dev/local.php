@@ -123,7 +123,18 @@ if (isset($_GET['api'])) {
     $paths = new StoragePaths(VOZAKY_LOCAL_STORAGE, VOZAKY_LOCAL_PUBLIC);
     $http = new AdminHttp(new AdminApi(new Storage($paths),new Catalog($paths)));
     $headers = ['origin'=>$_SERVER['HTTP_ORIGIN']??'', 'x-csrf-token'=>$_SERVER['HTTP_X_CSRF_TOKEN']??'', 'content-type'=>$_SERVER['CONTENT_TYPE']??''];
-    $raw = file_get_contents('php://input',false,null,0,48*1024*1024+65537);
+    $raw = '';
+    if ($identity->role === Role::Admin && $_SERVER['REQUEST_METHOD']==='POST'
+        && $headers['origin']==='http://vozaky.local'
+        && hash_equals($_SESSION['csrf'],$headers['x-csrf-token'])
+        && strtolower(trim(explode(';',$headers['content-type'])[0]))==='application/json'
+        && is_string($_GET['action']??null)) {
+        if ((int)($_SERVER['CONTENT_LENGTH']??0)>48*1024*1024+65536) {
+            http_response_code(413); header('Content-Type: application/json'); echo '{"error":"Request too large."}'; exit;
+        }
+        $raw = file_get_contents('php://input',false,null,0,48*1024*1024+65537);
+        if ($raw===false) { http_response_code(400); exit; }
+    }
     $r = $http->handle($identity,$_SERVER['REQUEST_METHOD'],$_GET,$headers,$raw ?: '', 'http://vozaky.local',$_SESSION['csrf']);
     http_response_code($r['status']);
     foreach($r['headers'] as $k=>$v) header($k.': '.$v);
