@@ -59,10 +59,34 @@ test('admin lifecycle', async ({page}) => {
     await expect(page.locator('#import-status')).toContainText('Vozák již existuje');
     await page.getByRole('button',{name:'Vozáky',exact:true}).click();
     await expect(row).toContainText('Neveřejný');
+    const detailUrl = base+'/'+identity.date+'/'+identity.line+'-'+identity.order;
+    const guest = await page.context().browser().newContext();
+    try {
+      expect((await guest.request.get(detailUrl)).status()).toBe(404);
+      const adminView = await page.request.get(detailUrl);
+      expect(adminView.status()).toBe(200);
+      expect(await adminView.text()).toContain('mileage-summary');
+      const catalogue = await page.request.get(base+'/?date='+identity.date+'&order='+identity.order);
+      expect(await catalogue.text()).toContain('href="/'+identity.date+'/'+identity.line+'-'+identity.order+'"');
+    } finally { await guest.close(); }
+
     await row.getByRole('button',{name:'Otevřít'}).click();
     await expect(page.locator('#detail-publish')).toHaveText('Zveřejnit vozák');
     await page.locator('#detail-publish').click();
     await expect(page.locator('#detail-publish')).toHaveText('Skrýt vozák');
+    const publicContext = await page.context().browser().newContext();
+    try {
+      const publicView = await publicContext.request.get(detailUrl);
+      expect(publicView.status()).toBe(200);
+      const html = await publicView.text();
+      expect(html).toContain('timetable-scroll');
+      expect(html).toContain('timetable-legend');
+      expect(html).not.toContain('mileage-summary');
+      expect(html).not.toContain('state-personal');
+      expect(html).not.toContain('state-break');
+      expect(publicView.headers()['cache-control']).toContain('no-store');
+    } finally { await publicContext.close(); }
+
     await expect(page.locator('#detail-publish')).toBeEnabled();
     await page.locator('#detail-file').setInputFiles(payload({...data,note:'Playwright update'}));
     await expect(page.locator('#detail-update')).toBeEnabled();
