@@ -1,0 +1,14 @@
+:root{color-scheme:dark;--bg:#222428;--surface:#1a1c20;--line:#393c43;--muted:#a5abb5;--ink:#f4f4f6;--accent:#ff3636;--link:#28c7c7;--warning:#f2c94c}
+.timetable-scroll{max-width:100%;overflow-x:auto;background:var(--surface);border:1px solid var(--line);font:14px/1.3 Barlow,Arial,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.timetable{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+.timetable caption{text-align:left;padding:8px 12px;color:var(--muted)}
+.timetable th,.timetable td{padding:5px 8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:middle}
+.timetable thead th{background:#1d1f23;color:var(--muted);font-weight:600}
+.timetable th[scope=row],.timetable thead th:first-child{position:sticky;left:0;background:var(--surface);z-index:1;text-align:left;min-width:150px;max-width:240px;overflow-wrap:anywhere}
+.timetable td{min-width:76px;text-align:center}
+.timetable-times{display:flex;justify-content:center;gap:6px;white-space:nowrap}
+.timetable-arrival{color:var(--muted)}
+.timetable-terminal{font-weight:700}
+.timetable-empty{background:#222428}
+.timetable-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:767px){.timetable th[scope=row],.timetable thead th:first-child{min-width:112px;max-width:145px}.timetable th,.timetable td{padding:5px 6px}}
