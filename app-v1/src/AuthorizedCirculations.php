@@ -49,6 +49,20 @@ final class AuthorizedCirculations
         }
         return $out;
     }
+    /** Viewer read model. Visibility and field projection precede layout. */
+    public function timetable(string $date,int $line,int $order): ?array
+    {
+        $data=$this->detail($date,$line,$order);
+        if($data===null)return null;
+        $model=(new TimetableBuilder())->build($data);
+        if($this->policy->allows($this->role,'kilometers')){
+            // Aggregate the very same snapshot used for the table.
+            $model['mileage']=(new MileageAggregator())->summarize(
+                json_encode($data,JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION)
+            );
+        }
+        return $model;
+    }
     public function mileage(string $date,int $line,int $order): ?array
     {
         $this->policy->requirePermission($this->role,'kilometers');
