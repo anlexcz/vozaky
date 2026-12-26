@@ -23,7 +23,7 @@ final class TimetableRenderer
     private const OPERATIONS = ['departure'=>'Výjezd','return'=>'Zátah','transfer'=>'Přejezd'];
     private const PERSONAL = ['personal'=>'Osobní výkon','break'=>'BP','outside'=>'Mimo osobní výkon'];
 
-    private function part(array $p):string
+    private function part(array $p,bool $showMileage):string
     {
         $html='<div class="timetable-part"><span class="timetable-times">';
         if(isset($p['arrival']))$html.=$this->time($p,$p['arrival'],'Příjezd','incoming',true);
@@ -35,6 +35,7 @@ final class TimetableRenderer
         if($events)$html.='<span class="timetable-events">'.implode(' · ',$events).'</span>';
         if(isset($p['dwell_minutes'])&&$p['dwell_minutes']>0)$html.='<span class="timetable-dwell">Pobyt '.(int)$p['dwell_minutes'].' min</span>';
         if(isset($p['note']))$html.='<span class="timetable-note">'.self::e($p['note']).'</span>';
+        if($showMileage && array_key_exists('km',$p))$html.='<span class="timetable-km" title="Vzdálenost od předchozího bodu">'.($p['km']===null?'? km':self::km($p['km'])).'</span>';
         return $html.'</div>';
     }
 
@@ -56,10 +57,41 @@ final class TimetableRenderer
         return '<span class="'.implode(' ',$classes).'" aria-label="'.self::e(implode(', ',$description)).'" title="'.self::e(implode(', ',$description)).'">'.self::e(self::clock($time)).'</span>';
     }
 
+    private static function km(int|float $km):string
+    {
+        return number_format($km,3,',',' ').' km';
+    }
+
+    private static function summary(array $s):string
+    {
+        return self::km($s['known_km']).($s['complete']?'':' + ? (neznámé úseky: '.(int)$s['unknown_segments'].')');
+    }
+
+    private function mileage(array $m):string
+    {
+        $html='<section class="mileage-summary" aria-label="Kilometrické souhrny"><h2>Kilometry</h2><dl class="mileage-totals">';
+        foreach(['total'=>'Celý oběh','personal'=>'Osobní výkon','break'=>'Během BP'] as $key=>$label){
+            $html.='<div><dt>'.$label.'</dt><dd>'.self::summary($m[$key]).'</dd></div>';
+        }
+        $html.='</dl><details><summary>Rozpad podle linek a skupin</summary><table class="mileage-breakdown"><thead><tr><th scope="col">Linka / skupina</th><th scope="col">Celkem</th><th scope="col">Osobní</th><th scope="col">BP</th></tr></thead><tbody>';
+        foreach($m['lines'] as $line=>$b)$html.=$this->mileageRow('Linka '.$line,$b);
+        foreach($m['groups'] as $i=>$b)$html.=$this->mileageRow('Skupina '.($i+1).' ('.implode(' + ',$b['lines']).')',$b);
+        return $html.'</tbody></table></details></section>';
+    }
+
+    private function mileageRow(string $label,array $b):string
+    {
+        $html='<tr><th scope="row">'.self::e($label).'</th>';
+        foreach(['total','personal','break'] as $key)$html.='<td>'.self::summary($b[$key]).'</td>';
+        return $html.'</tr>';
+    }
+
     public function render(array $model):string
     {
         $d=$model['display'];
-        $html='<div class="timetable-scroll" tabindex="0" role="region" aria-label="Vozový jízdní řád"><table class="timetable"><caption>Vozový jízdní řád</caption><thead><tr><th scope="col">Zastávka</th>';
+        $showMileage=isset($model['mileage']);
+        $html=$showMileage?$this->mileage($model['mileage']):'';
+        $html.='<div class="timetable-scroll" tabindex="0" role="region" aria-label="Vozový jízdní řád"><table class="timetable"><caption>Vozový jízdní řád</caption><thead><tr><th scope="col">Zastávka</th>';
         foreach($d['columns'] as $c){
             $html.='<th scope="col">'.self::e(implode(' → ',$c['lines'])).'</th>';
         }
@@ -71,12 +103,24 @@ final class TimetableRenderer
                 if($cell===null){$html.='<td class="timetable-empty"></td>';continue;}
                 $html.='<td'.($cell['first']||$cell['last']?' class="timetable-terminal"':'').'>';
                 foreach($cell['parts'] as $p){
-                    $html.=$this->part($p);
+                    $html.=$this->part($p,$showMileage);
                 }
                 $html.='</td>';
             }
             $html.='</tr>';
         }
-        return $html.'</tbody></table></div>';
+        $html.='</tbody>';
+        if($showMileage){
+            $html.='<tfoot><tr><th scope="row">Kilometry jízd</th>';
+            foreach($d['columns'] as $c){
+                $html.='<td>';
+                foreach($c['trip_ids'] as $i=>$id){
+                    $html.='<div class="timetable-trip-km"><span>Linka '.(int)$c['lines'][$i].'</span><strong>'.self::summary($model['mileage']['trips'][$id]).'</strong><small>Osobní: '.self::summary($model['mileage']['personal_trips'][$id]).'</small></div>';
+                }
+                $html.='</td>';
+            }
+            $html.='</tr></tfoot>';
+        }
+        return $html.'</table></div>';
     }
 }

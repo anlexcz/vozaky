@@ -17,7 +17,18 @@
 .timetable-clock.state-personal{border-inline-start-color:#ff3636}
 .timetable-clock.state-break{border-inline-start-color:#f2c94c;background:#f2c94c18}
 .timetable-clock.operation-departure,.timetable-clock.operation-return{color:var(--muted)}
-.timetable-clock.operation-transfer{color:#28c7c7}
+.timetable-clock.operation-transfer{color:var(--muted)}
 .timetable-events,.timetable-dwell,.timetable-note{display:block;font-size:12px;font-weight:400;color:var(--muted);white-space:normal;overflow-wrap:anywhere}
 .timetable-note{max-width:180px}
 .timetable-part+.timetable-part{border-top:1px dashed var(--line);margin-top:4px;padding-top:4px}
+
+.timetable-km{display:block;color:var(--muted);font-size:12px;font-weight:400;white-space:nowrap}
+.mileage-summary{background:var(--surface);border:1px solid var(--line);padding:12px;margin-bottom:12px;color:var(--ink);font:14px/1.3 Barlow,Arial,sans-serif}
+.mileage-summary h2{margin:0 0 12px;font-size:20px}
+.mileage-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:0 0 12px}
+.mileage-totals dt{color:var(--muted)}.mileage-totals dd{margin:4px 0 0;font-size:20px;font-weight:700}
+.mileage-summary details{overflow-x:auto}.mileage-summary summary{cursor:pointer;color:var(--link)}
+.mileage-breakdown{border-collapse:collapse;width:100%;margin-top:8px}
+.mileage-breakdown th,.mileage-breakdown td{padding:6px;border-bottom:1px solid var(--line);text-align:left}
+.timetable-trip-km{display:grid;gap:3px;font-size:12px}.timetable-trip-km+.timetable-trip-km{border-top:1px dashed var(--line);margin-top:5px;padding-top:5px}
+.timetable-trip-km small{color:var(--muted);font-size:11px}
