@@ -44,6 +44,16 @@ foreach([$g,$u,$a] as $i=>$v){
     check(in_array('duty_start',$events,true)===($i>0),'model duty policy');
     check(in_array('break_start',$events,true)===($i>0),'model break policy');
     check($v->timetable('2028-01-01',$l,58)===null,'missing timetable');
+    foreach($model['display']['columns'] as $column)foreach($column['cells'] as $cell)foreach($cell['parts'] as $part){
+        check(array_key_exists('km',$part)===($i===2),'display km policy');
+        check(array_key_exists('incoming_personal',$part)===($i>0),'display incoming policy');
+        check(array_key_exists('outgoing_personal',$part)===($i>0),'display outgoing policy');
+        if($i===0){
+            check(!isset($part['note']),'display note policy');
+            check(!array_intersect($part['events']??[],['duty_start','duty_end','break_start','break_end']),'display event policy');
+        }
+    }
+    foreach($model['display']['boundaries'] as $boundary)check(array_key_exists('personal',$boundary)===($i>0),'boundary policy');
     if($i===2)check($model['mileage']===$a->mileage($d->date,$l,58),'same mileage');
 }
 foreach([$g,$u,$a] as $i=>$v){
