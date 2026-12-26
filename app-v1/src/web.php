@@ -16,7 +16,7 @@ if ($asset !== null) {
     }
     header('Content-Type: '.($asset === 'admin.css' ? 'text/css' : 'text/javascript').'; charset=utf-8');
     if ($asset === 'local-bootstrap.mjs') {
-        echo "import {startAdmin} from './http.mjs'; startAdmin(document.querySelector('#admin-root'), './?api=1', document.querySelector('meta[name=csrf]').content);";
+        echo "import {startAdmin} from './http.mjs'; startAdmin(document.querySelector('#admin-root'), '/?api=1', document.querySelector('meta[name=csrf]').content);";
     } else readfile($admin.'/'.$asset);
     exit;
 }
@@ -150,18 +150,30 @@ if (isset($_GET['api'])) {
     echo json_encode($r['body'],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE); exit;
 }
 $csrf = htmlspecialchars($_SESSION['csrf'],ENT_QUOTES,'UTF-8');
+$navigation = static function (bool $mobile) use ($identity): string {
+    $items = [['/', 'Vozáky', 'list'], ['https://tramstats.anlex.cz/', 'TramStats', 'tram']];
+    if ($identity->role === Role::Admin) $items[] = ['/admin', 'Správa', 'settings'];
+    $icons = ['list'=>'<path d="M4 6h16M4 12h16M4 18h16"/>','tram'=>'<rect x="5" y="3" width="14" height="15" rx="2"/><path d="M5 10h14M8 21l2-3m6 3-2-3"/>','settings'=>'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'];
+    $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+    $html = '<nav class="site-nav '.($mobile?'site-mobile':'site-desktop').'" aria-label="'.($mobile?'Mobilní navigace':'Hlavní navigace').'">';
+    foreach ($items as [$url,$label,$icon]) {
+        $active = $url === '/admin' ? $path === '/admin' : ($url === '/' && $path !== '/admin');
+        $html .= '<a href="'.$url.'"'.($active?' aria-current="page"':'').'><svg viewBox="0 0 24 24" aria-hidden="true">'.$icons[$icon].'</svg><span>'.$label.'</span></a>';
+    }
+    return $html.'</nav>';
+};
 $logout = '<form method="post" action="/"><input type="hidden" name="csrf" value="'.$csrf.'"><button name="action" value="logout">Odhlásit se</button></form>';
 if ($identity->role !== Role::Admin) {
     header('Content-Type: text/html; charset=utf-8');
-    echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky | Přihlášení</title><link rel="stylesheet" href="./admin.css"></head><body><header class="top"><strong>VOZÁKY</strong></header><main><section>';
+    echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky | Přihlášení</title><link rel="stylesheet" href="/admin.css"></head><body><header class="top"><strong>VOZÁKY</strong>'.$navigation(false).'</header><main><section>';
     if ($identity->role === Role::Guest) {
         echo '<h1>Přihlášení</h1><p>Použij účet TramStats.</p><p role="alert">'.htmlspecialchars($error,ENT_QUOTES,'UTF-8').'</p><form method="post" action="/"><input type="hidden" name="csrf" value="'.$csrf.'"><label>Uživatelské jméno <input name="username" autocomplete="username" required maxlength="100"></label><label>Heslo <input type="password" name="password" autocomplete="current-password" required></label><button name="action" value="login">Přihlásit se</button></form>';
     } else { echo '<h1>Přihlášený uživatel</h1><p>Prohlížeč vozáků je ve vývoji.</p>'.$logout; }
-    echo '</section></main></body></html>'; exit;
+    echo '</section></main>'.$navigation(true).'</body></html>'; exit;
 }
 $html = file_get_contents($admin.'/index.html');
-$html = str_replace('</header>',$logout.'</header>',$html);
+$html = str_replace('</header>',$navigation(false).$logout.'</header>',$html);
 $html = str_replace('</head>','<meta name="csrf" content="'.htmlspecialchars($_SESSION['csrf'],ENT_QUOTES).'"></head>',$html);
-$html = str_replace('</body>','<script type="module" src="./local-bootstrap.mjs"></script></body>',$html);
+$html = str_replace('</body>',$navigation(true).'<script type="module" src="/local-bootstrap.mjs"></script></body>',$html);
 header('Content-Type: text/html; charset=utf-8');
 echo $html;
