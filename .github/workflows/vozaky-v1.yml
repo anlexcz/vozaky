@@ -26,6 +26,7 @@ jobs:
       - run: php app-v1/tests/operational.php
       - run: php app-v1/tests/duty.php
       - run: php app-v1/tests/mileage.php
+      - run: php app-v1/tests/timetable.php
       - run: php app-v1/tests/diagnostics.php
       - run: php app-v1/tests/integration.php
       - run: php app-v1/tests/storage_paths.php

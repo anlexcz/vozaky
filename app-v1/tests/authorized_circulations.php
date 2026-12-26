@@ -26,7 +26,26 @@ check(denied(fn()=>$v->save($raw,true)),'update denied');
 check(denied(fn()=>$v->delete($d->date,$l,58,$r['hash'])),'delete denied');
 check(denied(fn()=>$v->setPublic($d->date,$l,58,true,$r['hash'])),'publish denied');
 }
+check($g->timetable($d->date,$l,58)===null,'private timetable');
+check($u->timetable($d->date,$l,58)!==null,'private user timetable');
+check($a->timetable($d->date,$l,58)!==null,'private admin timetable');
 $a->setPublic($d->date,$l,58,true,$r['hash']);
+foreach([$g,$u,$a] as $i=>$v){
+    $model=$v->timetable($d->date,$l,58);
+    check($model!==null,'published timetable');
+    check(isset($model['mileage'])===($i===2),'summary policy');
+    check(isset($model['note'])===($i>0),'model note policy');
+    $events=[];
+    foreach($model['columns'] as $column)foreach($column['cells'] as $cell){
+        check(array_key_exists('km',$cell)===($i===2),'cell km policy');
+        if($i===0)check(!isset($cell['note']),'cell note policy');
+        $events=array_merge($events,$cell['events']??[]);
+    }
+    check(in_array('duty_start',$events,true)===($i>0),'model duty policy');
+    check(in_array('break_start',$events,true)===($i>0),'model break policy');
+    check($v->timetable('2028-01-01',$l,58)===null,'missing timetable');
+    if($i===2)check($model['mileage']===$a->mileage($d->date,$l,58),'same mileage');
+}
 foreach([$g,$u,$a] as $i=>$v){
 $x=$v->detail($d->date,$l,58);check($x!==null,'visible');
 check(isset($x['note'])===($i>0),'header note');
