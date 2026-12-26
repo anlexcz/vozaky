@@ -61,6 +61,44 @@ final class TimetableBuilder
         return ['rows'=>$rows, 'trip_rows'=>$mappings];
     }
 
+    /**
+     * Sparse columns: absent row key means the trip does not visit that row.
+     * Input must already be validated and projected for the authenticated role.
+     * Never reconstruct redacted fields or derive mileage from missing values.
+     */
+    public function build(array $data): array
+    {
+        $layout = $this->buildRows($data);
+        $columns = [];
+        foreach ($data['trips'] as $trip) {
+            $id = (int)$trip['id'];
+            $cells = [];
+            $last = count($trip['stops']) - 1;
+            foreach ($trip['stops'] as $j => $stop) {
+                $row = $layout['trip_rows'][$id][$j];
+                $cell = array_intersect_key($stop, array_flip(['time','arrival','events','note','km']));
+                $cell['stop_index'] = $j;
+                $cell['first'] = $j === 0;
+                $cell['last'] = $j === $last;
+                if (isset($cell['arrival'])) {
+                    $cell['dwell_minutes'] = self::minutes($cell['time']) - self::minutes($cell['arrival']);
+                }
+                $cells[$row] = $cell;
+            }
+            $columns[] = ['trip_id'=>$id,'line'=>(int)$trip['line'],'cells'=>$cells];
+        }
+        $out = array_intersect_key($data,array_flip(['version','date','lines','order','public','note']));
+        $out['rows'] = $layout['rows'];
+        $out['columns'] = $columns;
+        return $out;
+    }
+
+    private static function minutes(string $time): int
+    {
+        [$h,$m] = explode(':',$time);
+        return (int)$h * 60 + (int)$m;
+    }
+
     private static function lowerBound(array $values, int $target): int
     {
         $lo = 0;
