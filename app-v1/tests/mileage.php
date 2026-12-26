@@ -54,4 +54,32 @@ unset($d['trips'][0]['stops'][0]['events'],$d['trips'][1]['stops'][0]['events'],
 $d['trips'][0]['stops'][1]['events']=['chain'];
 $r=$a->summarize(json_encode($d,JSON_THROW_ON_ERROR));
 check($r['personal']['known_km']===0.0 && $r['personal']['complete'],'no duty');
+$chain=file_get_contents(__DIR__.'/fixtures/04-retezeni-pulnoc.json');
+$r=$a->summarize($chain);
+check(count($r['groups'])===1 && $r['groups'][0]['lines']===[5,6],'chain group');
+check(abs($r['lines'][5]['total']['known_km']-1.0)<1e-9,'line 5');
+check(abs($r['lines'][6]['personal']['known_km']-2.0)<1e-9,'line 6 personal');
+$d=json_decode($chain,true);
+$d['trips'][0]['stops'][1]['events']=['duty_end'];
+$d['trips'][1]['stops'][0]['events']=['duty_start'];
+$r=$a->summarize(json_encode($d,JSON_THROW_ON_ERROR));
+check(count($r['groups'])===2,'unchained line change');
+$unknown=json_decode(file_get_contents(__DIR__.'/fixtures/06-neuplny.json'),true);
+$unknown['order']=59;
+$unknown=json_encode($unknown,JSON_THROW_ON_ERROR);
+$day=$a->summarizeDay('2026-12-31',[$chain,$unknown]);
+check($day['circulation_count']===2 && !$day['total']['complete'],'day incomplete');
+check(abs($day['total']['known_km']-3.0)<1e-9 && $day['personal']['unknown_segments']===1,'day known subtotal');
+check($day['lines'][5]['total']['complete'] && !$day['lines'][6]['total']['complete'],'day line completeness');
+foreach ([['2026-12-31',[$chain,$chain]],['2026-12-30',[$chain]]] as [$date,$items]) {
+    try { $a->summarizeDay($date,$items); throw new RuntimeException('invalid day accepted'); }
+    catch (InvalidArgumentException $e) {}
+}
+foreach(glob(__DIR__.'/fixtures/*.json') as $f) {
+    $r=$a->summarize(file_get_contents($f));
+    foreach(['total','personal','break'] as $key) foreach(['lines','groups'] as $partition) {
+        check(abs(array_sum(array_map(fn($v)=>$v[$key]['known_km'],$r[$partition]))-$r[$key]['known_km'])<1e-9,'partition km');
+        check(array_sum(array_map(fn($v)=>$v[$key]['unknown_segments'],$r[$partition]))===$r[$key]['unknown_segments'],'partition unknown');
+    }
+}
 echo "Mileage checks passed\n";
