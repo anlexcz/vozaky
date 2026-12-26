@@ -90,6 +90,7 @@ final class TimetableBuilder
         $out = array_intersect_key($data,array_flip(['version','date','lines','order','public','note']));
         $out['rows'] = $layout['rows'];
         $out['columns'] = $columns;
+        $out['display'] = (new ChainedTimetable())->build($data, $this);
         return $out;
     }
 
