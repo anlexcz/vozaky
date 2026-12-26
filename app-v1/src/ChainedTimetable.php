@@ -9,6 +9,8 @@ final class ChainedTimetable
     {
         $groups = [];
         $previousChain = false;
+        $previous = null;
+        $boundaries = [];
         foreach ($data['trips'] as $trip) {
             if (!$previousChain) $groups[] = ['id'=>$trip['id'],'trip_ids'=>[],'lines'=>[],'stops'=>[],'parts'=>[]];
             $g = &$groups[count($groups)-1];
@@ -19,6 +21,23 @@ final class ChainedTimetable
                 $part['trip_id']=$trip['id'];
                 $part['line']=$trip['line'];
                 $part['stop_index']=$j;
+                if(isset($stop['arrival'])) $part['dwell_minutes']=self::minutes($stop['time'])-self::minutes($stop['arrival']);
+                if($j===0 && $previous!==null){
+                    $boundary=[
+                        'from_trip_id'=>$previous['trip_id'],
+                        'to_trip_id'=>$trip['id'],
+                        'from_stop'=>$previous['stop']['name'],
+                        'to_stop'=>$stop['name'],
+                        'from_time'=>$previous['stop']['time'],
+                        'to_time'=>$stop['arrival']??$stop['time'],
+                        'interval_minutes'=>self::minutes($stop['arrival']??$stop['time'])-self::minutes($previous['stop']['time']),
+                        'same_name'=>$previous['stop']['name']===$stop['name'],
+                        'chain'=>$previousChain,
+                    ];
+                    // Distance belongs to the destination occurrence, not this annotation.
+                    // Do not infer a loop or stationary dwell from a name match.
+                    $boundaries[]=$boundary;
+                }
                 $last=count($g['stops'])-1;
                 // Only an explicitly chained boundary may share a visual cell.
                 if ($previousChain && $j===0 && $last>=0 && $g['stops'][$last]['name']===$stop['name']) {
@@ -29,6 +48,7 @@ final class ChainedTimetable
                 }
             }
             $lastStop=$trip['stops'][count($trip['stops'])-1];
+            $previous=['trip_id'=>$trip['id'],'stop'=>$lastStop];
             $previousChain=in_array('chain',$lastStop['events']??[],true);
             unset($g);
         }
@@ -42,6 +62,12 @@ final class ChainedTimetable
             }
             $columns[]=['trip_ids'=>$g['trip_ids'],'lines'=>$g['lines'],'cells'=>$cells];
         }
-        return ['rows'=>$layout['rows'],'columns'=>$columns];
+        return ['rows'=>$layout['rows'],'columns'=>$columns,'boundaries'=>$boundaries];
+    }
+
+    private static function minutes(string $time): int
+    {
+        [$h,$m]=explode(':',$time);
+        return (int)$h*60+(int)$m;
     }
 }
