@@ -32,3 +32,26 @@
 .mileage-breakdown th,.mileage-breakdown td{padding:6px;border-bottom:1px solid var(--line);text-align:left}
 .timetable-trip-km{display:grid;gap:3px;font-size:12px}.timetable-trip-km+.timetable-trip-km{border-top:1px dashed var(--line);margin-top:5px;padding-top:5px}
 .timetable-trip-km small{color:var(--muted);font-size:11px}
+
+/* Keep overflow local to the table, including when nested in a flex/grid shell. */
+.timetable-scroll,.mileage-summary{box-sizing:border-box;min-width:0;max-width:100%;width:100%}
+.timetable-scroll{overscroll-behavior-x:contain;isolation:isolate;scrollbar-color:#747e8b var(--surface)}
+.timetable th[scope=row],.timetable thead th:first-child{box-sizing:border-box;width:clamp(150px,22vw,240px);white-space:normal;box-shadow:2px 0 0 var(--line)}
+.timetable thead th:first-child{z-index:2;background:#1d1f23}
+.timetable-scroll-hint{display:none;color:var(--muted);font:12px/1.4 Barlow,Arial,sans-serif;margin:0 0 6px}
+.mileage-totals>div{min-width:0}.mileage-totals dd{overflow-wrap:anywhere}
+.mileage-breakdown td{white-space:normal;min-width:90px}
+.mileage-summary summary{min-height:44px;display:list-item;padding-block:12px;box-sizing:border-box}
+.mileage-summary summary:focus-visible{outline:2px solid var(--accent)}
+@media(width < 768px){
+ .timetable-scroll-hint{display:block}
+ .timetable th[scope=row],.timetable thead th:first-child{width:clamp(112px,34vw,145px);min-width:112px;max-width:145px}
+ .timetable td{min-width:64px}
+ .timetable-times{gap:3px}
+ .timetable-clock{padding:2px 3px}
+ .timetable-note{max-width:130px}
+ .mileage-summary{padding:10px}
+ .mileage-totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .mileage-totals dd{font-size:18px}
+}
+@media(width < 360px){.mileage-totals{grid-template-columns:minmax(0,1fr)}}

@@ -91,6 +91,7 @@ final class TimetableRenderer
         $d=$model['display'];
         $showMileage=isset($model['mileage']);
         $html=$showMileage?$this->mileage($model['mileage']):'';
+        $html.='<p class="timetable-scroll-hint">Další jízdy zobrazíš posunutím tabulky do strany.</p>';
         $html.='<div class="timetable-scroll" tabindex="0" role="region" aria-label="Vozový jízdní řád"><table class="timetable"><caption>Vozový jízdní řád</caption><thead><tr><th scope="col">Zastávka</th>';
         foreach($d['columns'] as $c){
             $html.='<th scope="col">'.self::e(implode(' → ',$c['lines'])).'</th>';
