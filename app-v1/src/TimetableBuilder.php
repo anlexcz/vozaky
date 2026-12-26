@@ -66,7 +66,7 @@ final class TimetableBuilder
      * Input must already be validated and projected for the authenticated role.
      * Never reconstruct redacted fields or derive mileage from missing values.
      */
-    public function build(array $data): array
+    public function build(array $data, bool $showPersonal=false): array
     {
         $layout = $this->buildRows($data);
         $columns = [];
@@ -90,7 +90,7 @@ final class TimetableBuilder
         $out = array_intersect_key($data,array_flip(['version','date','lines','order','public','note']));
         $out['rows'] = $layout['rows'];
         $out['columns'] = $columns;
-        $out['display'] = (new ChainedTimetable())->build($data, $this);
+        $out['display'] = (new ChainedTimetable())->build($data, $this, $showPersonal);
         return $out;
     }
 

@@ -54,7 +54,7 @@ final class AuthorizedCirculations
     {
         $data=$this->detail($date,$line,$order);
         if($data===null)return null;
-        $model=(new TimetableBuilder())->build($data);
+        $model=(new TimetableBuilder())->build($data,$this->policy->allows($this->role,'personal'));
         if($this->policy->allows($this->role,'kilometers')){
             // Aggregate the very same snapshot used for the table.
             $model['mileage']=(new MileageAggregator())->summarize(

@@ -5,13 +5,15 @@ namespace Vozaky;
 /** Presentation grouping only; original occurrences remain independently addressable. */
 final class ChainedTimetable
 {
-    public function build(array $data, TimetableBuilder $builder): array
+    public function build(array $data, TimetableBuilder $builder, bool $showPersonal=false): array
     {
         $groups = [];
         $previousChain = false;
         $previous = null;
         $boundaries = [];
         $operation = null;
+        $duty = false;
+        $break = false;
         $types = ['departure','return','transfer'];
         foreach ($data['trips'] as $trip) {
             if (!$previousChain) $groups[] = ['id'=>$trip['id'],'trip_ids'=>[],'lines'=>[],'stops'=>[],'parts'=>[]];
@@ -32,6 +34,14 @@ final class ChainedTimetable
                     if(in_array($type.'_start',$events,true)) $operation=$type;
                 }
                 $part['outgoing_operation']=$operation;
+                if($showPersonal){
+                    $part['incoming_personal']=$previous===null && $j===0 ? null : self::personalState($duty,$break);
+                    if(in_array('duty_end',$events,true)) $duty=false;
+                    if(in_array('break_start',$events,true)) $break=true;
+                    if(in_array('break_end',$events,true)) $break=false;
+                    if(in_array('duty_start',$events,true)) $duty=true;
+                    $part['outgoing_personal']=self::personalState($duty,$break);
+                }
                 if(isset($stop['arrival'])) $part['dwell_minutes']=self::minutes($stop['time'])-self::minutes($stop['arrival']);
                 if($j===0 && $previous!==null){
                     $boundary=[
@@ -48,6 +58,7 @@ final class ChainedTimetable
                     ];
                     // Distance belongs to the destination occurrence, not this annotation.
                     // Do not infer a loop or stationary dwell from a name match.
+                    if($showPersonal) $boundary['personal']=$part['incoming_personal'];
                     $boundaries[]=$boundary;
                 }
                 $last=count($g['stops'])-1;
@@ -75,6 +86,11 @@ final class ChainedTimetable
             $columns[]=['trip_ids'=>$g['trip_ids'],'lines'=>$g['lines'],'cells'=>$cells];
         }
         return ['rows'=>$layout['rows'],'columns'=>$columns,'boundaries'=>$boundaries];
+    }
+
+    private static function personalState(bool $duty,bool $break): string
+    {
+        return $break ? 'break' : ($duty ? 'personal' : 'outside');
     }
 
     private static function minutes(string $time): int
