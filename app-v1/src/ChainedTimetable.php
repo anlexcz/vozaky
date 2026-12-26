@@ -11,6 +11,8 @@ final class ChainedTimetable
         $previousChain = false;
         $previous = null;
         $boundaries = [];
+        $operation = null;
+        $types = ['departure','return','transfer'];
         foreach ($data['trips'] as $trip) {
             if (!$previousChain) $groups[] = ['id'=>$trip['id'],'trip_ids'=>[],'lines'=>[],'stops'=>[],'parts'=>[]];
             $g = &$groups[count($groups)-1];
@@ -21,6 +23,15 @@ final class ChainedTimetable
                 $part['trip_id']=$trip['id'];
                 $part['line']=$trip['line'];
                 $part['stop_index']=$j;
+                $events=$stop['events']??[];
+                $part['incoming_operation']=$previous===null && $j===0 ? null : $operation;
+                foreach($types as $type){
+                    if(in_array($type.'_end',$events,true)) $operation=null;
+                }
+                foreach($types as $type){
+                    if(in_array($type.'_start',$events,true)) $operation=$type;
+                }
+                $part['outgoing_operation']=$operation;
                 if(isset($stop['arrival'])) $part['dwell_minutes']=self::minutes($stop['time'])-self::minutes($stop['arrival']);
                 if($j===0 && $previous!==null){
                     $boundary=[
@@ -33,6 +44,7 @@ final class ChainedTimetable
                         'interval_minutes'=>self::minutes($stop['arrival']??$stop['time'])-self::minutes($previous['stop']['time']),
                         'same_name'=>$previous['stop']['name']===$stop['name'],
                         'chain'=>$previousChain,
+                        'operation'=>$part['incoming_operation'],
                     ];
                     // Distance belongs to the destination occurrence, not this annotation.
                     // Do not infer a loop or stationary dwell from a name match.
