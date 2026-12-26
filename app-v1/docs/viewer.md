@@ -6,3 +6,5 @@ D.3: red edge = personal, amber edge and subtle fill = relief break; operational
 D.4: mileage rendered only when authorized model contains mileage. Top totals, expandable line/group breakdown, original trip totals in footer (including individual chained trips), incoming distance per original occurrence; null shown as ? km, incomplete sums explicitly marked. All distances formatted to three decimals; no recalculation or rounding of stored data. Operational text uniformly muted gray.
 
 D.5: local native horizontal scrolling with keyboard-focusable region, sticky opaque stop column, mobile width 112–145px, compact times and wrapping notes, mobile scroll hint, responsive mileage totals and local breakdown overflow. No gesture interception or custom zoom. Full page shell/navigation and live routing remain VZ-03E; browser verification is pending D.6.
+
+D.6: renderer fixture regression, HTML role checks and isolated Playwright desktop/mobile overflow and sticky-column checks added to acceptance. Preview uses synthetic data and is not exposed by the web router. Live routing and navigation remain E; visual verification requires local browser acceptance.

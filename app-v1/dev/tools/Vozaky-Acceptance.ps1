@@ -36,7 +36,7 @@ try {
     }
     Run 'Composer install' { & $php $composer install --working-dir=app-v1 --no-interaction --prefer-dist }
     Run 'Composer audit' { & $php $composer audit --working-dir=app-v1 --locked --no-interaction }
-    foreach ($test in @('smoke','production_entry','structural','chronology','operational','duty','mileage','timetable','chained_timetable','diagnostics','integration','storage_paths','catalog','storage','storage_integration','access_policy','authorized_circulations','session_auth','credentials','account_session','security_integration','admin_api','import_preview')) {
+    foreach ($test in @('smoke','production_entry','structural','chronology','operational','duty','mileage','timetable','chained_timetable','renderer','diagnostics','integration','storage_paths','catalog','storage','storage_integration','access_policy','authorized_circulations','session_auth','credentials','account_session','security_integration','admin_api','import_preview')) {
         Run "PHP $test" { & $php "app-v1/tests/$test.php" }
     }
     Run 'JSON schema' {
@@ -59,10 +59,13 @@ try {
         $env:VOZAKY_TEST_PASSWORD = $cred.GetNetworkCredential().Password
         $clearCredentials = $true
     }
+    $env:VOZAKY_TEST_PHP = $php
     Push-Location app-v1
     try {
         Run 'Playwright desktop' { & .\node_modules\.bin\playwright.cmd test tests/browser/vozaky-admin.spec.cjs --workers=1 }
         Run 'Playwright mobile' { & .\node_modules\.bin\playwright.cmd test tests/browser/vozaky-admin.spec.cjs --config=tests/browser/playwright.mobile.config.cjs --workers=1 }
+        Run 'Viewer desktop' { & .\node_modules\.bin\playwright.cmd test tests/browser/vozaky-viewer.spec.cjs --workers=1 }
+        Run 'Viewer mobile' { & .\node_modules\.bin\playwright.cmd test tests/browser/vozaky-viewer.spec.cjs --config=tests/browser/playwright.mobile.config.cjs --workers=1 }
     } finally { Pop-Location }
     Run 'Final repository state' {
         $end = & git rev-parse HEAD

@@ -33,6 +33,13 @@ $a->setPublic($d->date,$l,58,true,$r['hash']);
 foreach([$g,$u,$a] as $i=>$v){
     $model=$v->timetable($d->date,$l,58);
     check($model!==null,'published timetable');
+    $html=(new \Vozaky\TimetableRenderer())->render($model);
+    check(str_contains($html,'class="mileage-summary"')===($i===2),'HTML summary policy');
+    check(str_contains($html,'class="timetable-km"')===($i===2),'HTML distance policy');
+    check(str_contains($html,'state-personal')===($i>0),'HTML duty policy');
+    check(str_contains($html,'state-break')===($i>0),'HTML break policy');
+    check(str_contains($html,'private stop')===($i>0),'HTML note policy');
+    check(str_contains($html,'Začátek BP')===($i>0),'HTML event policy');
     check(isset($model['mileage'])===($i===2),'summary policy');
     check(isset($model['note'])===($i>0),'model note policy');
     $events=[];
