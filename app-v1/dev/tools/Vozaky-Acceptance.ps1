@@ -36,7 +36,7 @@ try {
     }
     Run 'Composer install' { & $php $composer install --working-dir=app-v1 --no-interaction --prefer-dist }
     Run 'Composer audit' { & $php $composer audit --working-dir=app-v1 --locked --no-interaction }
-    foreach ($test in @('smoke','production_entry','structural','chronology','operational','duty','diagnostics','integration','storage_paths','catalog','storage','storage_integration','access_policy','authorized_circulations','session_auth','credentials','account_session','security_integration','admin_api','import_preview')) {
+    foreach ($test in @('smoke','production_entry','structural','chronology','operational','duty','mileage','diagnostics','integration','storage_paths','catalog','storage','storage_integration','access_policy','authorized_circulations','session_auth','credentials','account_session','security_integration','admin_api','import_preview')) {
         Run "PHP $test" { & $php "app-v1/tests/$test.php" }
     }
     Run 'JSON schema' {
