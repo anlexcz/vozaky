@@ -176,8 +176,8 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
     } else {
         try {
             $paths = new StoragePaths($storageRoot,$publicRoot);
-            $service = new \\Vozaky\\AuthorizedCirculations(new Storage($paths),new Catalog($paths),$identity->role);
-            $body = (new \\Vozaky\\CatalogRenderer())->render($service,$_GET);
+            $service = new \Vozaky\AuthorizedCirculations(new Storage($paths),new Catalog($paths),$identity->role);
+            $body = (new \Vozaky\CatalogRenderer())->render($service,$_GET);
         } catch (InvalidArgumentException $e) {
             http_response_code(400); $body = '<h1>Neplatný filtr</h1><a href="/">Zrušit filtry</a>';
         } catch (Throwable $e) {

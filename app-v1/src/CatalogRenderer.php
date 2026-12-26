@@ -10,8 +10,8 @@ final class CatalogRenderer
         $filters = [];
         foreach (['date','line','order'] as $key) {
             $v = $query[$key] ?? '';
-            if (!is_string($v)) throw new \\InvalidArgumentException('Invalid filter');
-            if ($v !== '' && $key !== 'date' && (!preg_match('/^[1-9][0-9]{0,9}$/D',$v) || (int)$v > 2147483647)) throw new \\InvalidArgumentException('Invalid filter');
+            if (!is_string($v)) throw new \InvalidArgumentException('Invalid filter');
+            if ($v !== '' && $key !== 'date' && (!preg_match('/^[1-9][0-9]{0,9}$/D',$v) || (int)$v > 2147483647)) throw new \InvalidArgumentException('Invalid filter');
             $filters[$key] = $v;
         }
         $r = $service->catalog($filters['date'] ?: null,$filters['line'] === '' ? null : (int)$filters['line'],$filters['order'] === '' ? null : (int)$filters['order']);
