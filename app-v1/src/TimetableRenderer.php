@@ -122,6 +122,22 @@ final class TimetableRenderer
             }
             $html.='</tr></tfoot>';
         }
-        return $html.'</table></div>';
+        $html.='</table></div>';
+        if (!empty($d['boundaries'])) {
+            $html.='<details class="timetable-boundaries"><summary>Intervaly mezi jízdami</summary><ul>';
+            foreach ($d['boundaries'] as $b) {
+                $label=self::e($b['from_stop']).($b['same_name']?'':' → '.self::e($b['to_stop']));
+                $html.='<li><span>'.$label.'</span><span>'.self::clock($b['from_time']).' – '.self::clock($b['to_time']).'</span><strong>'.(int)$b['interval_minutes'].' min</strong></li>';
+            }
+            $html.='</ul><p>Interval mezi jízdami nemusí znamenat stání na místě.</p></details>';
+        }
+        $personal=false;
+        foreach ($d['columns'] as $column) foreach ($column['cells'] as $cell) foreach ($cell['parts'] as $part) {
+            if (array_key_exists('outgoing_personal',$part)) $personal=true;
+        }
+        $html.='<details class="timetable-legend"><summary>Legenda</summary><ul><li>Příjezd a odjezd: dva časy vedle sebe</li><li><span class="legend-operation">Šedá</span> – výjezd, zátah, přejezd</li>';
+        if ($personal) $html.='<li><span class="legend-personal">Červený proužek</span> – osobní výkon</li><li><span class="legend-break">Jantarový proužek</span> – BP</li>';
+        if ($showMileage) $html.='<li>? km – neznámá vzdálenost</li>';
+        return $html.'</ul></details>';
     }
 }

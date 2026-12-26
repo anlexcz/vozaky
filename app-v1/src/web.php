@@ -186,11 +186,7 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
                 $model = $service->timetable($date,(int)$line,(int)$order);
                 if ($model === null) { http_response_code(404); $body = '<h1>Stránka nenalezena</h1>'; }
                 else {
-                    $entries = $service->catalog($date,(int)$line,(int)$order)['entries'];
-                    $entry = null;
-                    foreach ($entries as $candidate) if ($candidate['line'] === (int)$line) { $entry = $candidate; break; }
-                    if ($entry === null) { http_response_code(404); $body = '<h1>Stránka nenalezena</h1>'; }
-                    else $body = '<h1>'.$escape(implode('+',$entry['lines'])).' / '.$entry['order'].' · '.$escape($date).'</h1><a href="/'.$escape($date).'">Zpět na den</a>'.(new \Vozaky\TimetableRenderer())->render($model);
+                    $body = '<h1>'.$escape(implode('+',$model['lines'])).' / '.$model['order'].' · '.$escape($date).'</h1><a href="/'.$escape($date).'">Zpět na den</a>'.(new \Vozaky\TimetableRenderer())->render($model);
                 }
             } elseif ($dayRoute) {
                 $date = substr($path,1);
@@ -199,7 +195,7 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
                     $entry = $entries[0];
                     $model = $service->timetable($date,$entry['line'],$entry['order']);
                     if ($model === null) { http_response_code(404); $body = '<h1>Stránka nenalezena</h1>'; }
-                    else $body = '<h1>'.$escape(implode('+',$entry['lines'])).' / '.$entry['order'].' · '.$escape($date).'</h1><a href="/">Zpět na katalog</a>'.(new \Vozaky\TimetableRenderer())->render($model);
+                    else $body = '<h1>'.$escape(implode('+',$model['lines'])).' / '.$model['order'].' · '.$escape($date).'</h1><a href="/">Zpět na katalog</a>'.(new \Vozaky\TimetableRenderer())->render($model);
                 } elseif (!$entries) { http_response_code(404); $body = '<h1>Stránka nenalezena</h1>'; }
                 else $body = (new \Vozaky\CatalogRenderer())->render($service,['date'=>$date]);
             } else $body = (new \Vozaky\CatalogRenderer())->render($service,$_GET);
