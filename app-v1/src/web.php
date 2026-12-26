@@ -163,13 +163,28 @@ $navigation = static function (bool $mobile) use ($identity): string {
     return $html.'</nav>';
 };
 $logout = '<form method="post" action="/"><input type="hidden" name="csrf" value="'.$csrf.'"><button name="action" value="logout">Odhlásit se</button></form>';
-if ($identity->role !== Role::Admin) {
+$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+$escape = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+if ($path !== '/admin' || $identity->role !== Role::Admin) {
     header('Content-Type: text/html; charset=utf-8');
-    echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky | Přihlášení</title><link rel="stylesheet" href="/admin.css"></head><body><header class="top"><strong>VOZÁKY</strong>'.$navigation(false).'</header><main><section>';
-    if ($identity->role === Role::Guest) {
-        echo '<h1>Přihlášení</h1><p>Použij účet TramStats.</p><p role="alert">'.htmlspecialchars($error,ENT_QUOTES,'UTF-8').'</p><form method="post" action="/"><input type="hidden" name="csrf" value="'.$csrf.'"><label>Uživatelské jméno <input name="username" autocomplete="username" required maxlength="100"></label><label>Heslo <input type="password" name="password" autocomplete="current-password" required></label><button name="action" value="login">Přihlásit se</button></form>';
-    } else { echo '<h1>Přihlášený uživatel</h1><p>Prohlížeč vozáků je ve vývoji.</p>'.$logout; }
-    echo '</section></main>'.$navigation(true).'</body></html>'; exit;
+    $account = $identity->role === Role::Guest ? '<a class="account-link" href="/?login=1">Přihlásit se</a>' : $logout;
+    $body = '';
+    if ($path === '/admin' || ($path !== '/' && $path !== '/index.php')) {
+        http_response_code(404); $body = '<h1>Stránka nenalezena</h1>';
+    } elseif ($identity->role === Role::Guest && (isset($_GET['login']) || $_SERVER['REQUEST_METHOD']==='POST')) {
+        $body = '<h1>Přihlášení</h1><p>Použij účet TramStats.</p><p role="alert">'.$escape($error).'</p><form method="post" action="/"><input type="hidden" name="csrf" value="'.$csrf.'"><label>Uživatelské jméno <input name="username" autocomplete="username" required maxlength="100"></label><label>Heslo <input type="password" name="password" autocomplete="current-password" required></label><button name="action" value="login">Přihlásit se</button></form>';
+    } else {
+        try {
+            $paths = new StoragePaths($storageRoot,$publicRoot);
+            $service = new \\Vozaky\\AuthorizedCirculations(new Storage($paths),new Catalog($paths),$identity->role);
+            $body = (new \\Vozaky\\CatalogRenderer())->render($service,$_GET);
+        } catch (InvalidArgumentException $e) {
+            http_response_code(400); $body = '<h1>Neplatný filtr</h1><a href="/">Zrušit filtry</a>';
+        } catch (Throwable $e) {
+            http_response_code(503); $body = '<h1>Katalog je nedostupný</h1>';
+        }
+    }
+    echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky</title><link rel="stylesheet" href="/admin.css"></head><body><header class="top"><strong>VOZÁKY</strong>'.$navigation(false).$account.'</header><main>'.$body.'</main>'.$navigation(true).'</body></html>'; exit;
 }
 $html = file_get_contents($admin.'/index.html');
 $html = str_replace('</header>',$navigation(false).$logout.'</header>',$html);

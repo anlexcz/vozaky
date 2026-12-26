@@ -14,14 +14,15 @@ async function login(page) {
   const username = process.env.VOZAKY_TEST_USERNAME;
   const password = process.env.VOZAKY_TEST_PASSWORD;
   if (!username || !password) throw new Error('Set VOZAKY_TEST_USERNAME and VOZAKY_TEST_PASSWORD locally.');
-  await page.goto(base);
+  await page.goto(base+'/?login=1');
   await page.getByLabel('Uživatelské jméno').fill(username);
   await page.getByLabel('Heslo',{exact:true}).fill(password);
   await page.getByRole('button',{name:'Přihlásit se'}).click();
+  await page.goto(base+'/admin');
   await expect(page.locator('#admin-root')).toBeVisible();
 }
 test('authentication boundary', async ({page}) => {
-  await page.goto(base);
+  await page.goto(base+'/?login=1');
   await expect(page.getByRole('heading',{name:'Přihlášení'})).toBeVisible();
   expect((await page.request.get(base+'/?'+query)).status()).toBe(401);
   expect((await page.request.post(base+'/?api=1&action=delete',{data:identity})).status()).toBe(401);
@@ -34,7 +35,7 @@ test('authentication boundary', async ({page}) => {
   expect(cookie.sameSite).toBe('Strict');
   expect(cookie.domain).toBe('vozaky.local');
   await page.getByRole('button',{name:'Odhlásit se'}).click();
-  await expect(page.getByRole('heading',{name:'Přihlášení'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Přehled vozáků'})).toBeVisible();
   expect((await page.request.get(base+'/?'+query)).status()).toBe(401);
   const replay = await page.request.get(base+'/?'+query,{headers:{Cookie:'vozaky_session='+cookie.value}});
   expect(replay.status()).toBe(401);
@@ -93,7 +94,7 @@ test('admin lifecycle', async ({page}) => {
 });
 
 test('login limiter isolates unknown accounts and logout invalidates cookie', async ({page}) => {
-  await page.goto(base);
+  await page.goto(base+'/?login=1');
   const csrf = await page.locator('input[name=csrf]').getAttribute('value');
   const unknownAccount = '__vozaky_test_'+randomUUID();
   const attempt = () => page.request.post(base+'/', {

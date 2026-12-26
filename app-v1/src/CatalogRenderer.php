@@ -1,0 +1,31 @@
+<?php
+declare(strict_types=1);
+namespace Vozaky;
+
+final class CatalogRenderer
+{
+    public function render(AuthorizedCirculations $service, array $query): string
+    {
+        $e = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $filters = [];
+        foreach (['date','line','order'] as $key) {
+            $v = $query[$key] ?? '';
+            if (!is_string($v)) throw new \\InvalidArgumentException('Invalid filter');
+            if ($v !== '' && $key !== 'date' && (!preg_match('/^[1-9][0-9]{0,9}$/D',$v) || (int)$v > 2147483647)) throw new \\InvalidArgumentException('Invalid filter');
+            $filters[$key] = $v;
+        }
+        $r = $service->catalog($filters['date'] ?: null,$filters['line'] === '' ? null : (int)$filters['line'],$filters['order'] === '' ? null : (int)$filters['order']);
+        $html = '<h1>Přehled vozáků</h1><form class="viewer-filters" method="get" action="/"><label>Datum <input type="date" name="date" value="'.$e($filters['date']).'"></label><label>Linka <input type="number" min="1" max="2147483647" name="line" value="'.$e($filters['line']).'"></label><label>Pořadí <input type="number" min="1" max="2147483647" name="order" value="'.$e($filters['order']).'"></label><button>Filtrovat</button><a href="/">Zrušit filtry</a></form>';
+        if (!$r['entries']) return $html.'<p>Žádné dostupné vozáky.</p>';
+        $day = null;
+        foreach ($r['entries'] as $entry) {
+            if ($day !== $entry['date']) {
+                if ($day !== null) $html .= '</ul></section>';
+                $day = $entry['date'];
+                $html .= '<section class="catalog-day"><h2>'.$e(date('j. n. Y',strtotime($day))).'</h2><ul>';
+            }
+            $html .= '<li><strong>'.$e(implode('+',$entry['lines'])).' / '.$e((string)$entry['order']).'</strong></li>';
+        }
+        return $html.'</ul></section>';
+    }
+}
