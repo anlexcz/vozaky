@@ -11,7 +11,7 @@ final class AdminApi
     public function handle(SessionIdentity $identity,string $method,string $action,array $body=[]):array
     {
         if($identity->role!==Role::Admin)return $this->response($identity->role===Role::Guest?401:403,['error'=>'Přístup odepřen.']);
-        $methods=['catalog'=>'GET','detail'=>'GET','validate'=>'POST','import'=>'POST','update'=>'POST','publish'=>'POST','delete'=>'POST'];
+        $methods=['catalog'=>'GET','detail'=>'GET','mileage'=>'GET','day_mileage'=>'GET','validate'=>'POST','import'=>'POST','update'=>'POST','publish'=>'POST','delete'=>'POST'];
         if(!isset($methods[$action]))return $this->response(404,['error'=>'Neznámá akce.']);
         if($method!==$methods[$action])return $this->response(405,['error'=>'Nepovolená metoda.']);
         $service=new AuthorizedCirculations($this->storage,$this->catalog,$identity->role);
@@ -23,8 +23,16 @@ final class AdminApi
                 if($action==='validate'){$v=(new ImportPreview($this->storage))->inspect($json);return $this->response($v['valid']?200:422,$v);}
                 return $this->storageResponse($service->save($json,$action==='update',$action==='update'?$this->hash($body):null));
             }
+            if($action==='day_mileage'){
+                if(!is_string($body['date']??null))throw new \InvalidArgumentException();
+                return $this->response(200,$service->dayMileage($body['date']));
+            }
             $date=$body['date']??null;$line=$body['line']??null;$order=$body['order']??null;
             if(!is_string($date)||!is_int($line)||!is_int($order)||$line<1||$order<1||$line>2147483647||$order>2147483647)throw new \InvalidArgumentException();
+            if($action==='mileage'){
+                $r=$service->mileage($date,$line,$order);
+                return $r===null?$this->response(404,['error'=>'Vozák nenalezen.']):$this->response(200,$r);
+            }
             if($action==='detail'){
                 $r=$service->raw($date,$line,$order);
                 return $r===null?$this->response(404,['error'=>'Vozák nenalezen.']):$this->response(200,['data'=>json_decode($r['json'],true,512,JSON_THROW_ON_ERROR),'hash'=>$r['hash']]);

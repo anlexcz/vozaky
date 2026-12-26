@@ -49,6 +49,26 @@ final class AuthorizedCirculations
         }
         return $out;
     }
+    public function mileage(string $date,int $line,int $order): ?array
+    {
+        $this->policy->requirePermission($this->role,'kilometers');
+        $r=$this->storage->read($date,$line,$order);
+        return $r===null?null:(new MileageAggregator())->summarize($r['json']);
+    }
+    public function dayMileage(string $date): array
+    {
+        $this->policy->requirePermission($this->role,'kilometers');
+        $catalog=$this->catalog->scan($date);
+        if ($catalog['issues']) throw new \RuntimeException('Neúplný katalog.');
+        $jsons=(function() use($catalog,$date): \Generator {
+            foreach($catalog['entries'] as $entry){
+                $r=$this->storage->read($date,$entry['line'],$entry['order']);
+                if($r===null) throw new \RuntimeException('Oběh během načítání zmizel.');
+                yield $r['json'];
+            }
+        })();
+        return (new MileageAggregator())->summarizeDay($date,$jsons);
+    }
     public function raw(string $date,int $line,int $order): ?array
     {
         $this->policy->requirePermission($this->role,'raw');

@@ -8,7 +8,7 @@ $b=sys_get_temp_dir().'/vozaky-api-'.bin2hex(random_bytes(8));mkdir($b);mkdir("$
 try{
 $p=new StoragePaths("$b/storage","$b/public");$api=new AdminApi(new Storage($p),new Catalog($p));$admin=new SessionIdentity(Role::Admin,'1','test');
 $call=fn($method,$action,$body=[])=>$api->handle($admin,$method,$action,$body);
-foreach([Role::Guest,Role::User] as $role)foreach(['catalog','detail','validate','import','update','publish','delete'] as $action)check($api->handle(new SessionIdentity($role),'POST',$action)['status']===($role===Role::Guest?401:403),'authorization');
+foreach([Role::Guest,Role::User] as $role)foreach(['catalog','detail','mileage','day_mileage','validate','import','update','publish','delete'] as $action)check($api->handle(new SessionIdentity($role),'POST',$action)['status']===($role===Role::Guest?401:403),'authorization');
 $d=json_decode(file_get_contents(__DIR__.'/fixtures/05-bp-deleny.json'));$raw=json_encode($d);$id=['date'=>$d->date,'line'=>$d->trips[0]->line,'order'=>$d->order];
 check($call('GET','import')['status']===405,'method');
 check($call('POST','unknown')['status']===404,'unknown');
@@ -18,6 +18,10 @@ check($call('GET','catalog')['body']['entries']===[],'preview no write');
 $r=$call('POST','import',['json'=>$raw]);check($r['status']===201,'import');$hash=$r['body']['hash'];
 check($call('POST','import',['json'=>$raw])['body']['status']==='duplicate','duplicate');
 check($call('GET','detail',$id)['body']['data']['public']===false,'private');
+check(abs($call('GET','mileage',$id)['body']['personal']['known_km']-9.0)<1e-9,'mileage API');
+check($call('GET','day_mileage',['date'=>$id['date']])['body']['circulation_count']===1,'day API');
+check($call('GET','day_mileage',['date'=>'invalid'])['status']===400,'invalid day');
+check($call('POST','mileage',$id)['status']===405,'mileage method');
 check($call('POST','publish',$id+['public'=>true])['status']===400,'missing hash');
 check($call('POST','publish',$id+['public'=>true,'hash'=>str_repeat('0',64)])['status']===409,'stale');
 $r=$call('POST','publish',$id+['public'=>true,'hash'=>$hash]);check($r['status']===200,'publish');$hash=$r['body']['hash'];
@@ -27,6 +31,7 @@ $r=$call('POST','update',['json'=>$raw,'hash'=>$hash]);check($r['status']===200,
 check($call('GET','detail',$id)['body']['data']['public']===true,'preserve visibility');
 check($call('POST','delete',$id+['hash'=>$r['body']['hash']])['status']===200,'delete');
 check($call('GET','detail',$id)['status']===404,'missing');
+check($call('GET','mileage',$id)['status']===404,'missing mileage');
 check($call('GET','catalog')['headers']['Cache-Control']==='no-store','cache');
 $http=new Vozaky\AdminHttp($api);
 $origin='http://vozaky.local';$csrf='test-token';
@@ -46,6 +51,11 @@ $send=fn($method,$action,$body=[],$role=Role::Admin)=>$http->handle(
     new SessionIdentity($role),'GET'===$method?'GET':$method,
     ['action'=>$action]+($method==='GET'?$body:[]),$headers,
     $method==='GET'?'':json_encode($body,JSON_THROW_ON_ERROR),$origin,$csrf);
+foreach([Role::Guest,Role::User] as $role)foreach(['mileage','day_mileage'] as $action){
+    $r=$send('GET',$action,$id+['role'=>'admin'],$role);
+    check($r['status']===($role===Role::Guest?401:403) && array_keys($r['body'])===['error'],'HTTP mileage denied');
+    check($r['headers']['Cache-Control']==='no-store','denied cache');
+}
 $svc=fn($role)=>new Vozaky\AuthorizedCirculations(new Storage($p),new Catalog($p),$role);
 $d->public=true;
 $raw=json_encode($d,JSON_THROW_ON_ERROR);
@@ -71,5 +81,7 @@ check($send('POST','delete',$id+['hash'=>$h],Role::User)['status']===403,'lifecy
 check($send('POST','delete',$id+['hash'=>$h])['status']===200,'lifecycle delete');
 check($send('GET','detail',$id)['status']===404,'lifecycle removed detail');
 check($send('GET','catalog')['body']['entries']===[],'lifecycle removed catalog');
+check($send('GET','day_mileage',['date'=>$id['date']])['body']['circulation_count']===0,'empty day');
+check($send('GET','day_mileage',['date'=>$id['date']])['headers']['Cache-Control']==='no-store','day cache');
 echo "$n admin API checks passed\n";
 }finally{cleanup($b);}

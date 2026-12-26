@@ -17,6 +17,9 @@ check($g->detail($d->date,$l,58)===null,'private direct');
 check($g->catalog()['dates']===[],'private date');
 check(count($u->catalog()['entries'])===1,'user catalog');
 foreach([$g,$u] as $v){
+check(denied(fn()=>$v->mileage($d->date,$l,58)),'mileage denied');
+check(denied(fn()=>$v->dayMileage($d->date)),'day mileage denied');
+check(denied(fn()=>$v->mileage('invalid',0,0)),'permission before validation');
 check(denied(fn()=>$v->raw($d->date,$l,58)),'raw denied');
 check(denied(fn()=>$v->save($raw)),'import denied');
 check(denied(fn()=>$v->save($raw,true)),'update denied');
@@ -48,6 +51,10 @@ foreach([$g,$u] as $i=>$v){
     foreach($v->catalog()['entries'] as $entry)check($keys($entry,['date','line','lines','order','public']),'catalog allowlist');
     check($v->detail('2028-01-01',$l,58)===null,'missing detail');
 }
+check(abs($a->mileage($d->date,$l,58)['personal']['known_km']-9.0)<1e-9,'admin mileage');
+check($a->dayMileage($d->date)['circulation_count']===1,'admin day mileage');
+check($a->mileage('2028-01-01',$l,58)===null,'missing mileage');
+foreach([$g,$u] as $v)check(denied(fn()=>$v->mileage($d->date,$l,58)),'published mileage denied');
 check($a->raw($d->date,$l,58)!==null,'admin raw');
 $d->date='2027-01-01';$a->save(json_encode($d));
 check($g->catalog()['dates']===['2026-12-31'],'hidden dates filtered');
