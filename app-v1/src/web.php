@@ -11,13 +11,14 @@ header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; bas
 $admin = dirname(__DIR__).'/admin';
 $asset = $_GET['asset'] ?? null;
 if ($asset !== null) {
-    if (!is_string($asset) || !in_array($asset,['admin.css','admin.mjs','http.mjs','import.mjs','catalog.mjs','detail.mjs','local-bootstrap.mjs'],true)) {
+    if (!is_string($asset) || !in_array($asset,['admin.css','timetable.css','admin.mjs','http.mjs','import.mjs','catalog.mjs','detail.mjs','local-bootstrap.mjs'],true)) {
         http_response_code(404); exit;
     }
-    header('Content-Type: '.($asset === 'admin.css' ? 'text/css' : 'text/javascript').'; charset=utf-8');
+    header('Content-Type: '.(in_array($asset,['admin.css','timetable.css'],true) ? 'text/css' : 'text/javascript').'; charset=utf-8');
     if ($asset === 'local-bootstrap.mjs') {
         echo "import {startAdmin} from './http.mjs'; startAdmin(document.querySelector('#admin-root'), '/?api=1', document.querySelector('meta[name=csrf]').content);";
-    } else readfile($admin.'/'.$asset);
+    } elseif ($asset === 'timetable.css') readfile(dirname(__DIR__).'/viewer/timetable.css');
+    else readfile($admin.'/'.$asset);
     exit;
 }
 require dirname(__DIR__).'/vendor/autoload.php';
@@ -169,22 +170,33 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
     header('Content-Type: text/html; charset=utf-8');
     $account = $identity->role === Role::Guest ? '<a class="account-link" href="/?login=1">Přihlásit se</a>' : $logout;
     $body = '';
-    if ($path === '/admin' || ($path !== '/' && $path !== '/index.php')) {
+    $dayRoute = is_string($path) && preg_match('/^\/[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$path) === 1;
+    if ($path === '/admin' || ($path !== '/' && $path !== '/index.php' && !$dayRoute)) {
         http_response_code(404); $body = '<h1>Stránka nenalezena</h1>';
-    } elseif ($identity->role === Role::Guest && (isset($_GET['login']) || $_SERVER['REQUEST_METHOD']==='POST')) {
+    } elseif ($identity->role === Role::Guest && !$dayRoute && (isset($_GET['login']) || $_SERVER['REQUEST_METHOD']==='POST')) {
         $body = '<h1>Přihlášení</h1><p>Použij účet TramStats.</p><p role="alert">'.$escape($error).'</p><form method="post" action="/"><input type="hidden" name="csrf" value="'.$csrf.'"><label>Uživatelské jméno <input name="username" autocomplete="username" required maxlength="100"></label><label>Heslo <input type="password" name="password" autocomplete="current-password" required></label><button name="action" value="login">Přihlásit se</button></form>';
     } else {
         try {
             $paths = new StoragePaths($storageRoot,$publicRoot);
             $service = new \Vozaky\AuthorizedCirculations(new Storage($paths),new Catalog($paths),$identity->role);
-            $body = (new \Vozaky\CatalogRenderer())->render($service,$_GET);
+            if ($dayRoute) {
+                $date = substr($path,1);
+                $entries = $service->catalog($date)['entries'];
+                if (count($entries) === 1) {
+                    $entry = $entries[0];
+                    $model = $service->timetable($date,$entry['line'],$entry['order']);
+                    if ($model === null) { http_response_code(404); $body = '<h1>Stránka nenalezena</h1>'; }
+                    else $body = '<h1>'.$escape(implode('+',$entry['lines'])).' / '.$entry['order'].' · '.$escape($date).'</h1><a href="/">Zpět na katalog</a>'.(new \Vozaky\TimetableRenderer())->render($model);
+                } elseif (!$entries) { http_response_code(404); $body = '<h1>Stránka nenalezena</h1>'; }
+                else $body = (new \Vozaky\CatalogRenderer())->render($service,['date'=>$date]);
+            } else $body = (new \Vozaky\CatalogRenderer())->render($service,$_GET);
         } catch (InvalidArgumentException $e) {
-            http_response_code(400); $body = '<h1>Neplatný filtr</h1><a href="/">Zrušit filtry</a>';
+            http_response_code($dayRoute?404:400); $body = $dayRoute?'<h1>Stránka nenalezena</h1>':'<h1>Neplatný filtr</h1><a href="/">Zrušit filtry</a>';
         } catch (Throwable $e) {
             http_response_code(503); $body = '<h1>Katalog je nedostupný</h1>';
         }
     }
-    echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky</title><link rel="stylesheet" href="/admin.css"></head><body><header class="top"><strong>VOZÁKY</strong>'.$navigation(false).$account.'</header><main>'.$body.'</main>'.$navigation(true).'</body></html>'; exit;
+    echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky</title><link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/?asset=timetable.css"></head><body><header class="top"><strong>VOZÁKY</strong>'.$navigation(false).$account.'</header><main>'.$body.'</main>'.$navigation(true).'</body></html>'; exit;
 }
 $html = file_get_contents($admin.'/index.html');
 $html = str_replace('</header>',$navigation(false).$logout.'</header>',$html);

@@ -22,7 +22,7 @@ final class CatalogRenderer
             if ($day !== $entry['date']) {
                 if ($day !== null) $html .= '</ul></section>';
                 $day = $entry['date'];
-                $html .= '<section class="catalog-day"><h2>'.$e(date('j. n. Y',strtotime($day))).'</h2><ul>';
+                $html .= '<section class="catalog-day"><h2>'.'<a href="/'.$e($day).'">'.$e(date('j. n. Y',strtotime($day))).'</a></h2><ul>';
             }
             $html .= '<li><strong>'.$e(implode('+',$entry['lines'])).' / '.$e((string)$entry['order']).'</strong></li>';
         }
