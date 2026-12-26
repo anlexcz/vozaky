@@ -24,7 +24,7 @@ final class CatalogRenderer
                 $day = $entry['date'];
                 $html .= '<section class="catalog-day"><h2>'.'<a href="/'.$e($day).'">'.$e(date('j. n. Y',strtotime($day))).'</a></h2><ul>';
             }
-            $html .= '<li><strong>'.$e(implode('+',$entry['lines'])).' / '.$e((string)$entry['order']).'</strong></li>';
+            $html .= '<li><a href="/'.$e($entry['date']).'/'.$e((string)$entry['line']).'-'.$e((string)$entry['order']).'"><strong>'.$e(implode('+',$entry['lines'])).' / '.$e((string)$entry['order']).'</strong></a></li>';
         }
         return $html.'</ul></section>';
     }

@@ -171,15 +171,28 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
     $account = $identity->role === Role::Guest ? '<a class="account-link" href="/?login=1">Přihlásit se</a>' : $logout;
     $body = '';
     $dayRoute = is_string($path) && preg_match('/^\/[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$path) === 1;
-    if ($path === '/admin' || ($path !== '/' && $path !== '/index.php' && !$dayRoute)) {
+    $detailRoute = is_string($path) && preg_match('~^/([0-9]{4}-[0-9]{2}-[0-9]{2})/([1-9][0-9]{0,9})-([1-9][0-9]{0,9})$~D',$path,$route) === 1;
+    if ($path === '/admin' || ($path !== '/' && $path !== '/index.php' && !$dayRoute && !$detailRoute)) {
         http_response_code(404); $body = '<h1>Stránka nenalezena</h1>';
-    } elseif ($identity->role === Role::Guest && !$dayRoute && (isset($_GET['login']) || $_SERVER['REQUEST_METHOD']==='POST')) {
+    } elseif ($identity->role === Role::Guest && !$dayRoute && !$detailRoute && (isset($_GET['login']) || $_SERVER['REQUEST_METHOD']==='POST')) {
         $body = '<h1>Přihlášení</h1><p>Použij účet TramStats.</p><p role="alert">'.$escape($error).'</p><form method="post" action="/"><input type="hidden" name="csrf" value="'.$csrf.'"><label>Uživatelské jméno <input name="username" autocomplete="username" required maxlength="100"></label><label>Heslo <input type="password" name="password" autocomplete="current-password" required></label><button name="action" value="login">Přihlásit se</button></form>';
     } else {
         try {
             $paths = new StoragePaths($storageRoot,$publicRoot);
             $service = new \Vozaky\AuthorizedCirculations(new Storage($paths),new Catalog($paths),$identity->role);
-            if ($dayRoute) {
+            if ($detailRoute) {
+                [$unused,$date,$line,$order] = $route;
+                if ((int)$line > 2147483647 || (int)$order > 2147483647) throw new InvalidArgumentException('Invalid identity');
+                $model = $service->timetable($date,(int)$line,(int)$order);
+                if ($model === null) { http_response_code(404); $body = '<h1>Stránka nenalezena</h1>'; }
+                else {
+                    $entries = $service->catalog($date,(int)$line,(int)$order)['entries'];
+                    $entry = null;
+                    foreach ($entries as $candidate) if ($candidate['line'] === (int)$line) { $entry = $candidate; break; }
+                    if ($entry === null) { http_response_code(404); $body = '<h1>Stránka nenalezena</h1>'; }
+                    else $body = '<h1>'.$escape(implode('+',$entry['lines'])).' / '.$entry['order'].' · '.$escape($date).'</h1><a href="/'.$escape($date).'">Zpět na den</a>'.(new \Vozaky\TimetableRenderer())->render($model);
+                }
+            } elseif ($dayRoute) {
                 $date = substr($path,1);
                 $entries = $service->catalog($date)['entries'];
                 if (count($entries) === 1) {
@@ -191,7 +204,7 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
                 else $body = (new \Vozaky\CatalogRenderer())->render($service,['date'=>$date]);
             } else $body = (new \Vozaky\CatalogRenderer())->render($service,$_GET);
         } catch (InvalidArgumentException $e) {
-            http_response_code($dayRoute?404:400); $body = $dayRoute?'<h1>Stránka nenalezena</h1>':'<h1>Neplatný filtr</h1><a href="/">Zrušit filtry</a>';
+            http_response_code(($dayRoute||$detailRoute)?404:400); $body = ($dayRoute||$detailRoute)?'<h1>Stránka nenalezena</h1>':'<h1>Neplatný filtr</h1><a href="/">Zrušit filtry</a>';
         } catch (Throwable $e) {
             http_response_code(503); $body = '<h1>Katalog je nedostupný</h1>';
         }
