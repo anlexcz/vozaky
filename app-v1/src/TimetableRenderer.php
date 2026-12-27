@@ -86,11 +86,22 @@ final class TimetableRenderer
         return $html.'</tr>';
     }
 
+    public function renderDayMileage(array $m):string
+    {
+        $html='<section class="mileage-summary" aria-label="Kilometry za provozní den"><h2>Kilometry za celý provozní den</h2><p>Uložené oběhy: '.(int)$m['circulation_count'].' · Bez ohledu na filtr.</p><dl class="mileage-totals">';
+        foreach(['total'=>'Celkem','personal'=>'Osobní výkon','break'=>'Během BP'] as $key=>$label)
+            $html.='<div><dt>'.$label.'</dt><dd>'.self::summary($m[$key]).'</dd></div>';
+        $html.='</dl><details><summary>Rozpad podle linek</summary><table class="mileage-breakdown"><thead><tr><th>Linka</th><th>Celkem</th><th>Osobní</th><th>BP</th></tr></thead><tbody>';
+        foreach($m['lines'] as $line=>$b)$html.=$this->mileageRow('Linka '.$line,$b);
+        return $html.'</tbody></table></details></section>';
+    }
+
     public function render(array $model):string
     {
         $d=$model['display'];
         $showMileage=isset($model['mileage']);
         $html=$showMileage?$this->mileage($model['mileage']):'';
+        if(isset($model['note']) && $model['note']!=='')$html.='<p class="circulation-note">'.self::e($model['note']).'</p>';
         $html.='<p class="timetable-scroll-hint">Další jízdy zobrazíš posunutím tabulky do strany.</p>';
         $html.='<div class="timetable-scroll" tabindex="0" role="region" aria-label="Vozový jízdní řád"><table class="timetable"><caption>Vozový jízdní řád</caption><thead><tr><th scope="col">Zastávka</th>';
         foreach($d['columns'] as $c){

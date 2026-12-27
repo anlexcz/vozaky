@@ -26,4 +26,16 @@ $d['trips'][0]['stops'][0]['name']='<script>alert(1)</script>';
 $d['trips'][0]['stops'][0]['note']='<img src=x onerror=alert(1)>';
 $html=(new TimetableRenderer())->render((new TimetableBuilder())->build($d,true));
 check(!str_contains($html,'<script>')&&!str_contains($html,'<img')&&str_contains($html,'&lt;script&gt;'),'escaping');
+$d['note']='<script>private note</script>';
+$renderer=new TimetableRenderer();
+$html=$renderer->render((new TimetableBuilder())->build($d,true));
+check(str_contains($html,'&lt;script&gt;private note&lt;/script&gt;')&&!str_contains($html,'<script>'),'top note escaping');
+unset($d['note']);
+check(!str_contains($renderer->render((new TimetableBuilder())->build($d,false)),'circulation-note'),'absent note');
+foreach(glob(__DIR__.'/fixtures/06-*.json') as $f){
+    $json=file_get_contents($f);
+    $date=json_decode($json,true)['date'];
+    $html=$renderer->renderDayMileage((new MileageAggregator())->summarizeDay($date,[$json]));
+    check(str_contains($html,'Uložené oběhy: 1')&&str_contains($html,'neznámé úseky: 1'),'daily unknown mileage');
+}
 echo "$n renderer checks passed\n";

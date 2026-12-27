@@ -57,3 +57,5 @@
 @media(width < 360px){.mileage-totals{grid-template-columns:minmax(0,1fr)}}
 
 .timetable-legend,.timetable-boundaries{box-sizing:border-box;background:var(--surface);border:1px solid var(--line);margin-top:12px;padding:0 12px;color:var(--ink);min-width:0}.timetable-legend summary,.timetable-boundaries summary{cursor:pointer;min-height:44px;padding:12px 0;box-sizing:border-box;color:var(--link)}.timetable-legend ul,.timetable-boundaries ul{list-style:none;padding:0;margin:0 0 12px}.timetable-legend li,.timetable-boundaries li{padding:6px 0}.timetable-boundaries li{display:flex;flex-wrap:wrap;gap:8px 16px;border-top:1px solid var(--line)}.timetable-boundaries li strong{margin-left:auto}.timetable-boundaries p{color:var(--muted);font-size:12px}.legend-personal,.legend-break{padding-left:6px;border-left:3px solid var(--accent)}.legend-break{border-color:var(--warning)}.legend-operation{color:var(--muted)}
+
+.circulation-note{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:var(--surface);border:1px solid var(--line)}

@@ -206,6 +206,13 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
                 } elseif (!$entries) { http_response_code(404); $body = '<h1>Stránka nenalezena</h1>'; }
                 else $body = (new \Vozaky\CatalogRenderer())->render($service,['date'=>$date]);
             } else $body = (new \Vozaky\CatalogRenderer())->render($service,$_GET);
+            if ($dayRoute && $entries && $identity->role===Role::Admin) {
+                try {
+                    $body=(new \Vozaky\TimetableRenderer())->renderDayMileage($service->dayMileage($date)).$body;
+                } catch (Throwable $e) {
+                    $body='<p role="alert">Denní souhrn není dostupný; katalog může být neúplný nebo se právě mění.</p>'.$body;
+                }
+            }
         } catch (InvalidArgumentException $e) {
             http_response_code(($dayRoute||$detailRoute)?404:400); $body = ($dayRoute||$detailRoute)?'<h1>Stránka nenalezena</h1>':'<h1>Neplatný filtr</h1><a href="/">Zrušit filtry</a>';
         } catch (Throwable $e) {
