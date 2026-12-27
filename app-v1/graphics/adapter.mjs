@@ -32,13 +32,7 @@ export function adaptCirculation(data) {
   return validate({version:1,date:data.date,trips});
 }
 
-// Transitional entry point: never silently lose simultaneous boundary markers.
-// Operational rendering and full multi-event support belong to B.3.
+// Current contract projection; server authorization remains mandatory.
 export function buildCirculationModel(data, options) {
-  const adapted = adaptCirculation(data);
-  for (const t of adapted.trips) for (const s of t.stops)
-    for (const key of ['duty','break'])
-      if (s.events.includes(key+'_start') && s.events.includes(key+'_end'))
-        throw Error('Souběžné hranice vyžadují podporu VZ-04B.3.');
-  return buildModel(adapted, options);
+  return buildModel(adaptCirculation(data), options);
 }

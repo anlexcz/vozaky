@@ -23,13 +23,25 @@ test('legacy model receives personal scope and midnight BP',()=>{
  assert.ok(!m.rows.some(r=>r.name==='A'||r.name==='E'));
  assert.ok(buildCirculationModel(input(),{own:false}).rows.some(r=>r.name==='A'));
 });
-test('simultaneous markers preserved in adapter and rejected by transitional model',()=>{
- const d=input();d.trips[0].stops[1].events.push('duty_end');
- assert.deepEqual(adaptCirculation(d).trips[0].stops[1].events,['duty_start','duty_end']);
- assert.throws(()=>buildCirculationModel(d),/VZ-04B.3/);
+test('simultaneous markers preserved and processed in contract order',()=>{
+ const d=input();d.trips[1].stops[1].events.push('duty_end','duty_start');
+ assert.deepEqual(adaptCirculation(d).trips[1].stops[1].events,['duty_end','duty_start']);
+ assert.equal(buildCirculationModel(d).invalidDuty,false);
 });
 test('rejects wrong version, invalid time and unknown event',()=>{
  for(const change of [d=>d.version=1,d=>d.trips[0].stops[0].time='24:60',d=>d.trips[0].stops[0].events=['unknown']]){
  const d=input();change(d);assert.throws(()=>adaptCirculation(d));
  }
+});
+
+test('operational events protect occurrences and force safe timeline rendering',()=>{
+ const d=input();d.trips[1].stops[1].events=['transfer_start'];d.trips[1].stops[2].events.push('transfer_end');
+ const m=buildCirculationModel(d,{stopPreferences:new Map([['93',new Map([['b','hide']])]])});
+ assert.ok(m.rows.some(r=>r.event==='chain'));assert.ok(m.rows.some(r=>r.event==='transfer_start'));
+ assert.ok(m.rows.some(r=>r.name==='B'&&r.line==='93'&&r.required&&!r.hidden));
+ assert.ok(m.segments.every(s=>!s.tableAllowed));
+});
+test('same occurrence break start and end preserves interval',()=>{
+ const d=input();d.trips[0].stops[2].events=['chain'];d.trips[1].stops[0].events=['break_start','break_end'];d.trips[1].stops[0].arrival='24:05';
+ assert.ok(buildCirculationModel(d).rows.some(r=>r.kind==='break'&&r.minutes===undefined&&r.label==='BP · 10 min'));
 });
