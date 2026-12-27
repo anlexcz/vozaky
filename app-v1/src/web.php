@@ -11,6 +11,13 @@ header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; bas
 $admin = dirname(__DIR__).'/admin';
 $asset = $_GET['asset'] ?? null;
 if ($asset !== null) {
+    $fonts = ['Barlow-Regular.ttf','Barlow-SemiBold.ttf','Barlow-Bold.ttf','BebasNeue-Regular.ttf'];
+    if (is_string($asset) && in_array($asset,$fonts,true)) {
+        $file = dirname(__DIR__).'/fonts/'.$asset;
+        if (!is_file($file)) { http_response_code(404); exit; }
+        header('Content-Type: font/ttf');
+        readfile($file); exit;
+    }
     if (!is_string($asset) || !in_array($asset,['admin.css','timetable.css','admin.mjs','http.mjs','import.mjs','catalog.mjs','detail.mjs','local-bootstrap.mjs'],true)) {
         http_response_code(404); exit;
     }

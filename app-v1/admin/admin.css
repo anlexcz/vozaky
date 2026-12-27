@@ -1,3 +1,8 @@
+@font-face{font-family:Barlow;src:url('/?asset=Barlow-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Barlow;src:url('/?asset=Barlow-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap}
+@font-face{font-family:Barlow;src:url('/?asset=Barlow-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:"Bebas Neue";src:url('/?asset=BebasNeue-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+.top strong{font-weight:400}
 *{box-sizing:border-box}
 :root{color-scheme:dark;--accent:#ff3636;--bg:#141414;--panel:#202020;--line:#393939;--text:#f4f4f4;--muted:#bcbcbc;font:15px/1.45 system-ui,sans-serif}
 body{margin:0;background:var(--bg);color:var(--text)}

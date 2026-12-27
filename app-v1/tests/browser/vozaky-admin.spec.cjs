@@ -141,3 +141,12 @@ test('login limiter isolates unknown accounts and logout invalidates cookie', as
   const replay=await page.request.get(base+'/?'+query,{headers:{Cookie:'vozaky_session='+old.value}});
   expect(replay.status()).toBe(401);
 });
+
+test('local fonts actually load', async ({page}) => {
+  await page.goto(base+'/');
+  const loaded=await page.evaluate(async()=>{
+    const faces=await Promise.all(['400 16px Barlow','600 16px Barlow','700 16px Barlow','400 32px "Bebas Neue"'].map(f=>document.fonts.load(f,'Příliš žluťoučký kůň')));
+    return faces.every(group=>group.length>0 && group.every(face=>face.status==='loaded'));
+  });
+  expect(loaded).toBe(true);
+});

@@ -20,6 +20,13 @@ check() {
   if [[ "$actual" != "$expected" ]]; then cat "$tmp/headers"; docker logs "$name"; exit 1; fi
   echo "$path: $actual PASS"
 }
+for font in Barlow-Regular.ttf Barlow-SemiBold.ttf Barlow-Bold.ttf BebasNeue-Regular.ttf; do
+  check 200 "/?asset=$font"
+  grep -qi '^Content-Type: font/ttf' "$tmp/headers"
+  cmp "$tmp/body" "app-v1/fonts/$font"
+done
+check 404 '/?asset=../config/production.php'
+check 404 '/fonts/Barlow-Regular.ttf'
 check 200 /admin.css
 grep -qi '^Strict-Transport-Security: max-age=31536000' "$tmp/headers"
 grep -qi '^Content-Type: text/css' "$tmp/headers"
