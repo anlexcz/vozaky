@@ -83,7 +83,13 @@ final class Storage
     {
         return json_encode($d,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)."\n";
     }
-    private function locked(callable $fn): array
+    /** Consistent read across cooperating application writers. */
+    public function readSnapshot(callable $fn): array
+    {
+        return $this->locked($fn, LOCK_SH);
+    }
+
+    private function locked(callable $fn,int $mode=LOCK_EX): array
     {
         $p=$this->paths->root().DIRECTORY_SEPARATOR.'.write.lock';
         if (is_link($p) || (file_exists($p)&&!is_file($p))) throw new RuntimeException('Neplatný zámek.');
@@ -91,7 +97,7 @@ final class Storage
         if ($h===false) throw new RuntimeException('Nelze otevřít zámek.');
         try {
             if (PHP_OS_FAMILY !== 'Windows' && !chmod($p,0600)) throw new RuntimeException('Nelze zabezpečit zámek.');
-            if (!flock($h,LOCK_EX)) throw new RuntimeException('Nelze zamknout úložiště.');
+            if (!flock($h,$mode)) throw new RuntimeException('Nelze zamknout úložiště.');
             clearstatcache();
             return $fn();
         } finally {flock($h,LOCK_UN);fclose($h);}

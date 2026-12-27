@@ -38,4 +38,17 @@ foreach(glob(__DIR__.'/fixtures/06-*.json') as $f){
     $html=$renderer->renderDayMileage((new MileageAggregator())->summarizeDay($date,[$json]));
     check(str_contains($html,'Uložené oběhy: 1')&&str_contains($html,'neznámé úseky: 1'),'daily unknown mileage');
 }
+// Dense synthetic display: repeated stops and alternating directions.
+$large=['version'=>'1.0','date'=>'2026-12-31','lines'=>[1],'order'=>1,'public'=>false,'trips'=>[]];
+for($i=0;$i<80;$i++){
+    $stops=[];
+    for($j=0;$j<40;$j++){
+        $k=$i%2===0?$j:39-$j;
+        $stops[]=['name'=>'Zastávka '.($k%35),'time'=>sprintf('%02d:%02d',intdiv($i*15+$j,60),($i*15+$j)%60)];
+    }
+    $large['trips'][]=['id'=>$i+1,'line'=>1,'stops'=>$stops];
+}
+$largeHtml=$renderer->render((new TimetableBuilder())->build($large,false));
+check(substr_count($largeHtml,'class="timetable-part"')===3200,'dense repeated occurrences');
+check(strlen($largeHtml)<8*1024*1024,'dense HTML size budget');
 echo "$n renderer checks passed\n";

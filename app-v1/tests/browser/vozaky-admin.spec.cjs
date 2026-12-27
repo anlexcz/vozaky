@@ -69,6 +69,9 @@ test('admin lifecycle', async ({page}) => {
       const adminView = await page.request.get(detailUrl);
       expect(adminView.status()).toBe(200);
       expect(await adminView.text()).toContain('mileage-summary');
+      const dayView=await page.request.get(base+'/'+identity.date);
+      expect(dayView.status()).toBe(200);
+      expect(await dayView.text()).toContain('Kilometry za celý provozní den');
       const catalogue = await page.request.get(base+'/?date='+identity.date+'&order='+identity.order);
       expect(await catalogue.text()).toContain('href="/'+identity.date+'/'+identity.line+'-'+identity.order+'"');
     } finally { await guest.close(); }
@@ -87,6 +90,7 @@ test('admin lifecycle', async ({page}) => {
       expect(html).not.toContain('mileage-summary');
       expect(html).not.toContain('state-personal');
       expect(html).not.toContain('state-break');
+      expect(await (await publicContext.request.get(base+'/'+identity.date)).text()).not.toContain('Kilometry za celý provozní den');
       expect(publicView.headers()['cache-control']).toContain('no-store');
     } finally { await publicContext.close(); }
 
@@ -95,6 +99,10 @@ test('admin lifecycle', async ({page}) => {
     await expect(page.locator('#detail-update')).toBeEnabled();
     await page.locator('#detail-update').click();
     await expect(page.locator('#detail-status')).toHaveText('Změna uložena.');
+    expect(await (await page.request.get(detailUrl)).text()).toContain('Playwright update');
+    const anonymous=await page.context().browser().newContext();
+    try {expect(await (await anonymous.request.get(detailUrl)).text()).not.toContain('Playwright update');}
+    finally {await anonymous.close();}
     await expect(page.locator('#detail-publish')).toHaveText('Skrýt vozák');
     await page.locator('#detail-publish').click();
     await expect(page.locator('#detail-publish')).toHaveText('Zveřejnit vozák');

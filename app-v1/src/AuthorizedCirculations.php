@@ -72,6 +72,7 @@ final class AuthorizedCirculations
     public function dayMileage(string $date): array
     {
         $this->policy->requirePermission($this->role,'kilometers');
+        return $this->storage->readSnapshot(function() use($date): array {
         $catalog=$this->catalog->scan($date);
         if ($catalog['issues']) throw new \RuntimeException('Neúplný katalog.');
         $jsons=(function() use($catalog,$date): \Generator {
@@ -82,6 +83,7 @@ final class AuthorizedCirculations
             }
         })();
         return (new MileageAggregator())->summarizeDay($date,$jsons);
+        });
     }
     public function raw(string $date,int $line,int $order): ?array
     {
