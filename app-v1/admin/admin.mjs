@@ -21,5 +21,5 @@ export function mountAdmin(root,request){
     return result;
   });
   for(const button of root.querySelectorAll('[data-panel]'))button.addEventListener('click',()=>{show(button.dataset.panel);if(button.dataset.panel==='catalog')catalog.refresh();});
-  show('catalog');
+  show('home');
 }

@@ -150,3 +150,16 @@ test('local fonts actually load', async ({page}) => {
   });
   expect(loaded).toBe(true);
 });
+
+test('administration landing page and navigation', async ({page}) => {
+  await login(page);
+  await expect(page.getByRole('heading',{name:'Správa vozáků'})).toBeVisible();
+  await expect(page.locator('[data-view=catalog]')).toBeHidden();
+  await page.getByRole('button',{name:/Uložené vozáky Prohlížení/}).click();
+  await expect(page.getByRole('heading',{name:'Uložené vozáky'})).toBeVisible();
+  await page.getByRole('button',{name:'Správa',exact:true}).click();
+  await page.getByRole('button',{name:/Import vozáku Kontrola/}).click();
+  await expect(page.getByRole('heading',{name:'Import vozáku'})).toBeVisible();
+  await page.getByRole('button',{name:'Správa',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Správa vozáků'})).toBeVisible();
+});
