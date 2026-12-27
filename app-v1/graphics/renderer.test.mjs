@@ -86,3 +86,16 @@ test('manually shown ordinary stops and their times remain regular in every form
   assert.ok(printed.some(([s,f])=>s==='Začátek'&&f.startsWith('700 ')));
  }
 });
+
+test('font preparation requires actual loaded Barlow and Bebas Neue faces',async()=>{
+ const {prepareGraphicsFonts}=await import('./renderer.js');const specs=[];
+ await prepareGraphicsFonts({async load(spec){specs.push(spec);return [{status:'loaded'}]}});
+ assert.deepEqual(specs,['400 32px Barlow','700 32px Barlow','400 100px "Bebas Neue"']);
+ await assert.rejects(prepareGraphicsFonts({async load(){return []}}),/font/);
+});
+test('default mode uses arrows and both formats use Anlex fonts',async()=>{
+ const {render}=await import('./renderer.js');const {buildModel}=await import('./model.js');
+ const model=buildModel({version:1,date:'2026-01-01',trips:[{line:'1',stops:[{name:'A',time:'10:00'},{name:'B',time:'10:10'}]},{line:'1',stops:[{name:'B',time:'10:20'},{name:'A',time:'10:30'}]}]});
+ const printed=[];const ctx=new Proxy({font:'',measureText(s){return {width:String(s).length*Number(this.font.match(/(\d+)px/)?.[1]??30)*.53}},fillText(s){printed.push(this.font)},createRadialGradient(){return {addColorStop(){}}}},{get(t,k){return k in t?t[k]:()=>{}}});
+ for(const format of ['story','post']){printed.length=0;const canvas={getContext:()=>ctx};assert.match(render(canvas,model,{format}).message,/Vozák se šipkami/);assert.equal(canvas.width,1080);assert.equal(canvas.height,format==='post'?1350:1920);assert.ok(printed.some(f=>f.includes('Barlow')));assert.ok(printed.some(f=>f.includes('Bebas Neue')));assert.ok(printed.every(f=>!f.includes('Inter')));}
+});
