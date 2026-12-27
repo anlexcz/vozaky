@@ -12,3 +12,5 @@ jobs:
           node-version: '22'
       - run: node --test tests/*.test.mjs
       - run: find src -name '*.mjs' -exec node --check {} \;
+      - run: node --test app-v1/graphics/*.test.mjs
+      - run: find app-v1/graphics -name '*.js' -exec node --check {} \;
