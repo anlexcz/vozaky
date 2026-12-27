@@ -1,7 +1,14 @@
 import {displayTime,timeRange,abbreviate,departureOnly} from './model.js?v=5';
 import {planBlocks,selectDistributedRows,emphasizedStop,emphasizedRow} from './layout.js?v=7';
 const W=1080,H=1920,red='#ff3636',amber='#d9a441',bg='#101012',white='#f7f7f8';
-const face='Inter, system-ui, sans-serif',headline='Bebas, Impact, sans-serif';
+const face='Barlow, system-ui, sans-serif',headline='"Bebas Neue", Impact, sans-serif';
+export async function prepareGraphicsFonts(fonts=globalThis.document?.fonts){
+ if(!fonts?.load)throw Error('Fonty grafického generátoru nejsou dostupné.');
+ for(const spec of ['400 32px Barlow','700 32px Barlow','400 100px "Bebas Neue"']){
+  const loaded=await fonts.load(spec,'Příliš žluťoučký kůň 0123456789');
+  if(!loaded.length||loaded.some(f=>f.status!=='loaded'))throw Error('Nepodařilo se načíst font: '+spec);
+ }
+}
 const font=(ctx,size,bold=false,family=face)=>ctx.font=(bold?'700 ':'400 ')+size+'px '+family;
 function text(ctx,value,x,y,size,color=white,bold=false,family=face){font(ctx,size,bold,family);ctx.fillStyle=color;ctx.fillText(String(value),x,y)}
 function fit(ctx,s,x,y,width,size,color=white,bold=false,family=face,min=26){
@@ -58,7 +65,7 @@ function layout(rows,available,ctx){
 function drawRow(ctx,r,x,y,width,step,columns){
  const mid=y+step/2;const markerX=x+12,content=x+34,rx=x+width;
  if(r.kind==='gap'){ctx.fillStyle='#48484e';ctx.fillRect(content,mid,width-34,1);if(r.label)text(ctx,r.label,content,mid-10,23,'#aaa');return true}
- if(r.kind==='change'){text(ctx,r.label,content,mid+11,34,red,true);return true}
+ if(r.kind==='change'){return fit(ctx,r.label,content,mid+11,width-38,34,r.event&&r.event!=='chain'?'#bfc0c6':red,true,face,25)}
  if(r.kind==='break'){
   ctx.fillStyle=amber;ctx.fillRect(markerX-3,y+8,6,step-16);
   text(ctx,r.label,content,mid+11,30,amber,true);return true;
@@ -309,7 +316,7 @@ export function render(canvas,model,options={}){
  const available=bottom-top;
  ctx.fillStyle=red;ctx.fillRect(76,top-12,928,3);
  if(model.invalidDuty||!model.rows.length){text(ctx,'Není dostupný výkon.',76,top+90,40,'#ddd');return {ok:false,message:model.invalidDuty?'Neplatné hranice osobního výkonu.':'Vozák neobsahuje zastávky.'}}
- const mode=options.mode??'auto';
+ const mode=options.mode??'arrows';
  if(mode!=='timeline'){
   const blocks=makePlan(model,mode,available,ctx);
   if(blocks){
