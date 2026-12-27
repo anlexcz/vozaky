@@ -316,6 +316,7 @@ export function render(canvas,model,options={}){
  const available=bottom-top;
  ctx.fillStyle=red;ctx.fillRect(76,top-12,928,3);
  if(model.invalidDuty||!model.rows.length){text(ctx,'Není dostupný výkon.',76,top+90,40,'#ddd');return {ok:false,message:model.invalidDuty?'Neplatné hranice osobního výkonu.':'Vozák neobsahuje zastávky.'}}
+ if(options.pageCount>1){ctx.textAlign='right';text(ctx,options.pageNumber+' / '+options.pageCount,1004,height-25,28,'#bfc0c6',true);ctx.textAlign='left';}
  const mode=options.mode??'arrows';
  if(mode!=='timeline'){
   const blocks=makePlan(model,mode,available,ctx);
@@ -334,4 +335,31 @@ export function render(canvas,model,options={}){
   for(let i=0;i<group.length;i++){const r=group[i],next=group[i+1];if(r.kind==='stop'&&next?.kind==='stop'){ctx.fillStyle=r.bpActive&&next.bpActive?amber:'#ff363688';ctx.fillRect(x+10,top+(i+.5)*l.step,4,l.step)}if(!drawRow(ctx,r,x,top+i*l.step,colW,l.step,l.columns))return {ok:false,message:'Název zastávky se nevejde; export je vypnut.'}}
  }
  return {ok:true,message:(mode==='table'||mode==='arrows'||options.fallback?'Grafický vozák nelze bezpečně sestavit; použita časová osa':'Časová osa')+' · '+l.columns+' '+(l.columns===1?'sloupec':'sloupce')+' · '+l.rows.filter(r=>r.kind==='stop').length+' zastávek'};
+}
+
+// Render a complete batch or throw; callers must not publish partial results.
+// First try the preferred structured layout, then paginate chronological rows.
+export function renderPages(createCanvas,model,options={}){
+ const attempt=(m,o)=>{const canvas=createCanvas();return {canvas,...render(canvas,m,o)}};
+ const first=attempt(model,options);
+ if(first.ok)return [first.canvas];
+ if(!model||model.invalidDuty||!model.rows.length)throw Error(first.message);
+ const groups=[];let pending=[];
+ for(const row of model.rows){
+  if(row.kind==='stop'){groups.push([...pending,row]);pending=[];}
+  else if(row.kind==='break'||row.event){if(groups.length)groups.at(-1).push(row);else pending.push(row);}
+  else pending.push(row);
+ }
+ if(pending.length){if(!groups.length)throw Error(first.message);groups.at(-1).push(...pending);}
+ const slice=rows=>({...model,rows:rows.map(r=>r.kind==='stop'?{...r,required:true,hidden:false}:r),segments:[],trips:0});
+ const pages=[];let current=[];
+ for(const group of groups){
+  const candidate=[...current,...group];
+  if(attempt(slice(candidate),{...options,mode:'timeline'}).ok){current=candidate;continue;}
+  if(!current.length)throw Error('Povinný blok se nevejde na obrázek.');
+  pages.push(current);current=group;
+  if(!attempt(slice(current),{...options,mode:'timeline'}).ok)throw Error('Povinný blok se nevejde na obrázek.');
+ }
+ if(current.length)pages.push(current);
+ return pages.map((rows,i)=>{const result=attempt(slice(rows),{...options,mode:'timeline',pageNumber:i+1,pageCount:pages.length});if(!result.ok)throw Error(result.message);return result.canvas;});
 }
