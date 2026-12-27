@@ -99,3 +99,13 @@ test('default mode uses arrows and both formats use Anlex fonts',async()=>{
  const printed=[];const ctx=new Proxy({font:'',measureText(s){return {width:String(s).length*Number(this.font.match(/(\d+)px/)?.[1]??30)*.53}},fillText(s){printed.push(this.font)},createRadialGradient(){return {addColorStop(){}}}},{get(t,k){return k in t?t[k]:()=>{}}});
  for(const format of ['story','post']){printed.length=0;const canvas={getContext:()=>ctx};assert.match(render(canvas,model,{format}).message,/Vozák se šipkami/);assert.equal(canvas.width,1080);assert.equal(canvas.height,format==='post'?1350:1920);assert.ok(printed.some(f=>f.includes('Barlow')));assert.ok(printed.some(f=>f.includes('Bebas Neue')));assert.ok(printed.every(f=>!f.includes('Inter')));}
 });
+
+test('overflow pages preserve all mandatory rows and number both formats',async()=>{
+ const {renderPages}=await import('./renderer.js');
+ const rows=Array.from({length:90},(_,i)=>({kind:'stop',name:'Zastávka '+i,arrival:'24:10',departure:'24:10',required:true,essential:true,terminal:true,index:i}));
+ rows.splice(20,0,{kind:'break',label:'BP · 15 min'});
+ const model={rows,segments:[],lines:['93'],orders:[['93',['55']]],date:'2026-12-31',from:'23:00',to:'30:00',trips:1};
+ const create=()=>{const printed=[];const ctx=new Proxy({font:'',measureText(s){return {width:String(s).length*Number(this.font.match(/(\d+)px/)?.[1]??30)*.53}},fillText(s){printed.push(String(s))},createRadialGradient(){return {addColorStop(){}}}},{get(t,k){return k in t?t[k]:()=>{}}});return {printed,getContext:()=>ctx}};
+ for(const format of ['story','post']){const pages=renderPages(create,model,{format});assert.ok(pages.length>1);const all=pages.flatMap(p=>p.printed);assert.deepEqual(all.filter(s=>/^Zastávka /.test(s)),rows.filter(r=>r.kind==='stop').map(r=>r.name));assert.equal(all.filter(s=>s==='BP · 15 min').length,1);pages.forEach((p,i)=>{assert.equal(p.height,format==='post'?1350:1920);assert.ok(p.printed.includes((i+1)+' / '+pages.length));});}
+ assert.throws(()=>renderPages(create,{...model,invalidDuty:true}),/výkonu/);
+});
