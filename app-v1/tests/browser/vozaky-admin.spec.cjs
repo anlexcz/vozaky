@@ -22,6 +22,9 @@ async function login(page) {
   await expect(page.locator('#admin-root')).toBeVisible();
 }
 test('authentication boundary', async ({page}) => {
+  for (const route of ['/admin','/storage/test.json','/config/production.php','/src/web.php','/vendor/autoload.php','/unknown','/2026-02-30','/2026-12-31/2147483648-1']) {
+    expect((await page.request.get(base+route)).status(),route).toBe(404);
+  }
   await page.goto(base+'/?login=1');
   await expect(page.getByRole('heading',{name:'Přihlášení'})).toBeVisible();
   expect((await page.request.get(base+'/?'+query)).status()).toBe(401);
