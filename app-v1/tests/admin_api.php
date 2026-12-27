@@ -56,6 +56,21 @@ foreach([Role::Guest,Role::User] as $role)foreach(['mileage','day_mileage'] as $
     check($r['status']===($role===Role::Guest?401:403) && array_keys($r['body'])===['error'],'HTTP mileage denied');
     check($r['headers']['Cache-Control']==='no-store','denied cache');
 }
+// F.2B: transport boundary for every action and role, including forged role.
+foreach([Role::Guest,Role::User] as $role)foreach(['catalog','detail','mileage','day_mileage','validate','import','update','publish','delete'] as $action)foreach(['GET','POST'] as $method){
+    $r=$send($method,$action,$id+['role'=>'admin'],$role);
+    check($r['status']===($role===Role::Guest?401:403),'all HTTP actions denied');
+    check(array_keys($r['body'])===['error'],'no denied payload');
+    check($r['headers']['Cache-Control']==='no-store' && $r['headers']['X-Content-Type-Options']==='nosniff','denied headers');
+}
+foreach([['action'=>['detail']],['action'=>'detail','line'=>['1']],['action'=>'detail','order'=>'1e2'],['action'=>'detail','line'=>'0']] as $query){
+    $r=$http->handle($admin,'GET',$query,$headers,'',$origin,$csrf);
+    check($r['status']===400 && $r['headers']['Cache-Control']==='no-store','malformed query');
+}
+foreach(['GET','POST','PUT','HEAD','OPTIONS'] as $method){
+    $r=$http->handle($admin,$method,['action'=>'unknown'],$headers,'{}',$origin,$csrf);
+    check(in_array($r['status'],[404,405],true) && $r['headers']['Cache-Control']==='no-store','unknown action or method');
+}
 $svc=fn($role)=>new Vozaky\AuthorizedCirculations(new Storage($p),new Catalog($p),$role);
 $d->public=true;
 $raw=json_encode($d,JSON_THROW_ON_ERROR);
@@ -69,6 +84,13 @@ check($send('POST','import',['json'=>$raw])['body']['status']==='duplicate','lif
 $r=$send('POST','publish',$id+['public'=>true,'hash'=>$h]);check($r['status']===200,'lifecycle publish');$h=$r['body']['hash'];
 $x=$svc(Role::Guest)->detail(...array_values($id));check($x!==null&&!isset($x['note']),'lifecycle public projection');
 foreach($x['trips'] as $trip)foreach($trip['stops'] as $stop)check(!array_key_exists('km',$stop)&&!isset($stop['note'])&&!array_intersect($stop['events']??[],['duty_start','duty_end','break_start','break_end']),'lifecycle public redaction');
+foreach([Role::Guest,Role::User,Role::Admin] as $role){
+    $model=$svc($role)->timetable(...array_values($id));
+    $html=(new Vozaky\TimetableRenderer())->render($model);
+    check(str_contains($html,'mileage-summary')===($role===Role::Admin),'HTML mileage boundary');
+    check(str_contains($html,'state-break')===($role!==Role::Guest),'HTML break boundary');
+    check(str_contains($html,'state-personal')===($role!==Role::Guest),'HTML duty boundary');
+}
 $d->public=false;$d->note='lifecycle update';$raw=json_encode($d,JSON_THROW_ON_ERROR);
 check($send('POST','update',['json'=>$raw,'hash'=>str_repeat('0',64)])['status']===409,'lifecycle stale update');
 check($send('POST','update',['json'=>'{}','hash'=>$h])['status']===422,'lifecycle invalid update');
