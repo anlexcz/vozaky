@@ -46,5 +46,46 @@ check(!array_intersect($st['events']??[],['duty_start','duty_end','break_start',
 }
 unset($l->rows[$hash]);check(denied(fn()=>$request($token)->save($raw)),'revoked session');
 $l->offline=true;try{$request($token);$failed=false;}catch(RuntimeException $e){$failed=true;}check($failed,'backend unavailable fails closed');
+// F.2C: exercise the same AccountSession implementation used by web.php.
+$db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$db->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, password_hash TEXT, role TEXT, active INTEGER)');
+$passwordHash=password_hash('test-password',PASSWORD_DEFAULT);
+$stmt=$db->prepare('INSERT INTO users VALUES (1,?,?,?,1)');
+$stmt->execute(['integration',$passwordHash,'admin']);
+$account=new Vozaky\AccountSession($db);
+$identity=(new Vozaky\TramStatsCredentials($db))->verify('integration','test-password');
+check($identity!==null,'real credentials');
+$session=$account->begin($identity,'test-password',1000);
+$api=new Vozaky\AdminApi($s,$c);
+$http=new Vozaky\AdminHttp($api);
+$id=['date'=>$d->date,'line'=>(string)$line,'order'=>'58'];
+$read=function()use($account,&$session,$http,$id){
+    return $http->handle($account->resolve($session,1001),'GET',['action'=>'detail']+$id,[],'','http://vozaky.local',$session['csrf']);
+};
+check($read()['status']===200,'real session admin API');
+$db->exec("UPDATE users SET role='viewer'");
+check($read()['status']===403,'real session demotion API');
+$model=(new AuthorizedCirculations($s,$c,$account->resolve($session,1001)->role))->timetable($d->date,$line,58);
+check(!str_contains((new Vozaky\TimetableRenderer())->render($model),'mileage-summary'),'real session viewer HTML');
+$db->exec("UPDATE users SET role='admin'");
+check($read()['status']===200,'real session promotion API');
+$db->exec('UPDATE users SET active=0');
+$oldCsrf=$session['csrf'];
+check($read()['status']===401 && !isset($session['uid']) && $session['csrf']!==$oldCsrf,'real session revoked and csrf rotated');
+$db->exec('UPDATE users SET active=1');
+check($read()['status']===401,'real session reactivation does not revive');
+$session=$account->begin($identity,'test-password',1000);
+$stmt=$db->prepare('UPDATE users SET password_hash=?');
+$stmt->execute([password_hash('changed',PASSWORD_DEFAULT)]);
+check($read()['status']===401,'real session password change');
+$stmt->execute([$passwordHash]);
+check($read()['status']===401,'real session password restoration does not revive');
+$session=$account->begin($identity,'test-password',1000);
+$db->exec('ALTER TABLE users RENAME TO unavailable_users');
+$failed=false;
+try{$read();}catch(PDOException $e){$failed=true;}
+check($failed,'real account lookup outage fails before API');
+$db->exec('ALTER TABLE unavailable_users RENAME TO users');
+check($read()['status']===200,'real session database recovery');
 echo "$n security integration checks passed\n";
 }finally{cleanup($b);}
