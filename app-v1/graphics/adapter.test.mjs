@@ -1,0 +1,35 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {adaptCirculation,buildCirculationModel} from './adapter.mjs';
+const stop=(name,time,events=[],extra={})=>({name,time,km:1.234,events,...extra});
+const input=()=>({version:'1.0',date:'2026-12-31',lines:[6,93],order:58,public:false,note:'private',trips:[
+{id:1,line:6,stops:[stop('A','23:00'),stop('B','23:26',['duty_start']),stop('C','24:01',['chain','break_start'],{arrival:'23:59'})]},
+{id:2,line:93,stops:[stop('C','24:15',['break_end']),stop('B','24:30'),stop('D','30:30',['duty_end']),stop('E','30:40')]}]});
+test('projection preserves chronology, occurrences, order and events without private metadata',()=>{
+ const data=input(),before=JSON.stringify(data),a=adaptCirculation(data);
+ assert.equal(a.version,1);assert.equal(a.trips[1].order,58);
+ assert.deepEqual(a.trips[0].stops[2].events,['chain','break_start']);
+ assert.equal(a.trips[0].stops[2].arrival,'23:59');
+ assert.equal(a.trips[1].stops[0].name,'C');
+ assert.equal(a.trips[1].stops[2].time,'30:30');
+ assert.equal(JSON.stringify(data),before);
+ assert.ok(!JSON.stringify(a).includes('"km"'));assert.ok(!('note' in a));assert.ok(!('public' in a));
+ a.trips[0].stops[2].events.push('return_end');assert.equal(data.trips[0].stops[2].events.length,2);
+});
+test('legacy model receives personal scope and midnight BP',()=>{
+ const m=buildCirculationModel(input());
+ assert.deepEqual(m.lines,['6','93']);assert.equal(m.from,'23:26');assert.equal(m.to,'30:30');
+ assert.ok(m.rows.some(r=>r.kind==='break'&&r.label==='BP · 16 min'));
+ assert.ok(!m.rows.some(r=>r.name==='A'||r.name==='E'));
+ assert.ok(buildCirculationModel(input(),{own:false}).rows.some(r=>r.name==='A'));
+});
+test('simultaneous markers preserved in adapter and rejected by transitional model',()=>{
+ const d=input();d.trips[0].stops[1].events.push('duty_end');
+ assert.deepEqual(adaptCirculation(d).trips[0].stops[1].events,['duty_start','duty_end']);
+ assert.throws(()=>buildCirculationModel(d),/VZ-04B.3/);
+});
+test('rejects wrong version, invalid time and unknown event',()=>{
+ for(const change of [d=>d.version=1,d=>d.trips[0].stops[0].time='24:60',d=>d.trips[0].stops[0].events=['unknown']]){
+ const d=input();change(d);assert.throws(()=>adaptCirculation(d));
+ }
+});
