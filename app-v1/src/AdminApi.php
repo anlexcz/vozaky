@@ -11,7 +11,7 @@ final class AdminApi
     public function handle(SessionIdentity $identity,string $method,string $action,array $body=[]):array
     {
         if($identity->role!==Role::Admin)return $this->response($identity->role===Role::Guest?401:403,['error'=>'Přístup odepřen.']);
-        $methods=['catalog'=>'GET','detail'=>'GET','mileage'=>'GET','day_mileage'=>'GET','validate'=>'POST','import'=>'POST','update'=>'POST','publish'=>'POST','delete'=>'POST'];
+        $methods=['catalog'=>'GET','detail'=>'GET','graphics'=>'GET','mileage'=>'GET','day_mileage'=>'GET','validate'=>'POST','import'=>'POST','update'=>'POST','publish'=>'POST','delete'=>'POST'];
         if(!isset($methods[$action]))return $this->response(404,['error'=>'Neznámá akce.']);
         if($method!==$methods[$action])return $this->response(405,['error'=>'Nepovolená metoda.']);
         $service=new AuthorizedCirculations($this->storage,$this->catalog,$identity->role);
@@ -32,6 +32,19 @@ final class AdminApi
             if($action==='mileage'){
                 $r=$service->mileage($date,$line,$order);
                 return $r===null?$this->response(404,['error'=>'Vozák nenalezen.']):$this->response(200,$r);
+            }
+            if($action==='graphics'){
+                (new AccessPolicy())->requirePermission($identity->role,'graphics');
+                $d=$service->detail($date,$line,$order);
+                if($d===null)return $this->response(404,['error'=>'Vozák nenalezen.']);
+                $out=array_intersect_key($d,array_flip(['version','date','lines','order']));
+                $out['trips']=[];
+                foreach($d['trips'] as $trip){
+                    $t=array_intersect_key($trip,array_flip(['id','line']));
+                    $t['stops']=array_map(static fn(array $s):array=>array_intersect_key($s,array_flip(['name','time','arrival','events'])),$trip['stops']);
+                    $out['trips'][]=$t;
+                }
+                return $this->response(200,['data'=>$out]);
             }
             if($action==='detail'){
                 $r=$service->raw($date,$line,$order);
