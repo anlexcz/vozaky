@@ -20,6 +20,6 @@ export function mountAdmin(root,request){
     if(action==='import'&&result.status===201)catalog.refresh();
     return result;
   });
-  for(const button of root.querySelectorAll('[data-panel]'))button.addEventListener('click',()=>{show(button.dataset.panel);if(button.dataset.panel==='catalog')catalog.refresh();});
+  for(const button of root.querySelectorAll('[data-panel]'))button.addEventListener('click',()=>{detail.closeGraphics();show(button.dataset.panel);if(button.dataset.panel==='catalog')catalog.refresh();});
   show('home');
 }
