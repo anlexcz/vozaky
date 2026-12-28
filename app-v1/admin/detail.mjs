@@ -97,7 +97,26 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
             }
           }
           const pages=renderPages(()=>document.createElement('canvas'),model,{format:root.querySelector('#graphics-format').value,mode:root.querySelector('#graphics-mode').value,photo:photoPanel.hidden?null:photo});
-          for(const canvas of pages)preview.append(canvas);
+          const format=root.querySelector('#graphics-format').value;
+          const base=r.body.data.date+'-'+r.body.data.lines.join('+')+'-'+r.body.data.order+'-'+format;
+          pages.forEach((canvas,i)=>{
+            const section=document.createElement('section'),download=document.createElement('button'),share=document.createElement('button');
+            const filename=base+(pages.length>1?'-'+(i+1):'')+'.png';
+            download.type=share.type='button';download.textContent='Stáhnout PNG'+(pages.length>1?' '+(i+1)+' / '+pages.length:'');share.textContent='Sdílet';download.disabled=true;share.hidden=true;
+            section.append(canvas,download,share);preview.append(section);
+            canvas.toBlob(blob=>{
+              if(!blob||g!==graphicsGeneration||!preview.contains(section))return;
+              const file=new File([blob],filename,{type:'image/png'});
+              download.disabled=false;
+              download.onclick=()=>{
+                if(g!==graphicsGeneration||!preview.contains(section))return;
+                const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+              };
+              if(navigator.canShare?.({files:[file]})&&navigator.share){
+                share.hidden=false;share.onclick=async()=>{if(g!==graphicsGeneration||!preview.contains(section))return;try{await navigator.share({files:[file]});}catch(e){if(e.name!=='AbortError')graphicsStatus.textContent='Sdílení se nezdařilo.';}};
+              }
+            },'image/png');
+          });
           graphicsStatus.textContent=pages.length+' obrázků';
         }catch(e){graphicsStatus.textContent=e.message||'Náhled nelze vytvořit.';}
       };
