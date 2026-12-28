@@ -11,6 +11,10 @@ header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; bas
 $admin = dirname(__DIR__).'/admin';
 $asset = $_GET['asset'] ?? null;
 if ($asset !== null) {
+    if (is_string($asset) && in_array($asset,['adapter.mjs','model.js','layout.js','renderer.js','preferences.js'],true)) {
+        header('Content-Type: text/javascript; charset=utf-8');
+        readfile(dirname(__DIR__).'/graphics/'.$asset); exit;
+    }
     $fonts = ['Barlow-Regular.ttf','Barlow-SemiBold.ttf','Barlow-Bold.ttf','BebasNeue-Regular.ttf'];
     if (is_string($asset) && in_array($asset,$fonts,true)) {
         $file = dirname(__DIR__).'/fonts/'.$asset;
