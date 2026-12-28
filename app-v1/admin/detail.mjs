@@ -65,14 +65,32 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
     resetGraphics();const g=graphicsGeneration;panel.hidden=false;graphicsStatus.textContent='Načítám podklady…';
     try{const r=await request('graphics',{...id});if(g!==graphicsGeneration)return;
       if(r.status!==200)throw Error('graphics');
-      const [{buildCirculationModel},{renderPages,prepareGraphicsFonts}]=await Promise.all([import('/adapter.mjs'),import('/renderer.js')]);
+      const [{buildCirculationModel},{renderPages,prepareGraphicsFonts},{decodePreferences,encodePreferences,choose,stopCatalog,PREFS_KEY}]=await Promise.all([import('/adapter.mjs'),import('/renderer.js'),import('/preferences.js')]);
+      let prefs=new Map();try{prefs=decodePreferences(JSON.parse(localStorage.getItem(PREFS_KEY)));}catch{}
+      const stopList=root.querySelector('#graphics-stop-list');
       await prepareGraphicsFonts();if(g!==graphicsGeneration)return;
       const preview=root.querySelector('#graphics-preview');
       const refresh=()=>{
         if(g!==graphicsGeneration)return;
         preview.replaceChildren();
         try{
-          const model=buildCirculationModel(r.body.data,{own:root.querySelector('#graphics-scope').value==='own'});
+          const model=buildCirculationModel(r.body.data,{own:root.querySelector('#graphics-scope').value==='own',stopPreferences:prefs});
+          stopList.replaceChildren();
+          for(const group of stopCatalog(model)){
+            const heading=document.createElement('h3');heading.textContent='Linka '+group.line;stopList.append(heading);
+            for(const stop of group.stops){
+              const label=document.createElement('label'),select=document.createElement('select');
+              label.textContent=stop.name+' ';
+              for(const [value,name] of [['auto','Automaticky'],['show','Zobrazit'],['hide','Skrýt']]){
+                const option=document.createElement('option');option.value=value;option.textContent=name;select.append(option);
+              }
+              select.value=prefs.get(group.line)?.get(stop.key)??'auto';
+              select.disabled=stop.optional===0;
+              if(select.disabled)label.append(' (povinná) ');
+              select.addEventListener('change',()=>{if(g!==graphicsGeneration)return;choose(prefs,group.line,stop.name,select.value);try{localStorage.setItem(PREFS_KEY,JSON.stringify(encodePreferences(prefs)));}catch{}refresh();});
+              label.append(select);stopList.append(label);
+            }
+          }
           const pages=renderPages(()=>document.createElement('canvas'),model,{format:root.querySelector('#graphics-format').value,mode:root.querySelector('#graphics-mode').value});
           for(const canvas of pages)preview.append(canvas);
           graphicsStatus.textContent=pages.length+' obrázků';
