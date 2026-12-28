@@ -28,6 +28,7 @@ test('authentication boundary', async ({page}) => {
   await page.goto(base+'/?login=1');
   await expect(page.getByRole('heading',{name:'Přihlášení'})).toBeVisible();
   expect((await page.request.get(base+'/?'+query)).status()).toBe(401);
+  expect((await page.request.get(base+'/?'+new URLSearchParams({api:'1',action:'graphics',...identity}))).status()).toBe(401);
   expect((await page.request.post(base+'/?api=1&action=delete',{data:identity})).status()).toBe(401);
   const denied = await page.request.post(base+'/',{form:{action:'login',username:'invalid',password:'invalid'}});
   expect(denied.status()).toBe(403);
@@ -104,6 +105,11 @@ test('admin lifecycle', async ({page}) => {
     await expect(page.locator('#graphics-photo-status')).toHaveText('Fotografie načtena.');
     await page.locator('#graphics-photo-clear').click();
     await expect(page.locator('#graphics-photo-status')).toHaveText('');
+    await page.getByRole('button',{name:'Zpět na katalog'}).click();
+    await expect(page.locator('#graphics-preview canvas')).toHaveCount(0);
+    await expect(page.locator('#graphics-stop-list')).toBeEmpty();
+    await row.getByRole('button',{name:'Otevřít'}).click();
+    await expect(page.locator('#detail-publish')).toBeEnabled();
     await page.locator('#detail-publish').click();
     await expect(page.locator('#graphics-panel')).toBeHidden();
     await expect(page.locator('#detail-publish')).toHaveText('Skrýt vozák');
