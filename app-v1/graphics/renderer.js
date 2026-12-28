@@ -346,6 +346,7 @@ export function renderPages(createCanvas,model,options={}){
  if(!model||model.invalidDuty||!model.rows.length)throw Error(first.message);
  const groups=[];let pending=[];
  for(const row of model.rows){
+  if(row.kind==='stop'&&row.hidden&&!row.required)continue;
   if(row.kind==='stop'){groups.push([...pending,row]);pending=[];}
   else if(row.kind==='break'||row.event){if(groups.length)groups.at(-1).push(row);else pending.push(row);}
   else pending.push(row);
