@@ -34,7 +34,7 @@
 <h1 id="detail-title">Detail vozáku</h1>
 <p id="detail-status" role="status" aria-live="polite"></p>
 <dl id="detail-summary"></dl>
-<label for="detail-file">Náhradní JSON</label><input id="detail-file" type="file" accept=".json,application/json" disabled>
+<section aria-labelledby="graphics-title"><h2 id="graphics-title">Grafický vozák</h2><button id="detail-graphics" type="button" disabled>Otevřít generátor</button><div id="graphics-panel" hidden><label>Formát <select id="graphics-format"><option value="story">Story (1080 × 1920)</option><option value="post">Příspěvek (1080 × 1350)</option></select></label><label>Rozsah <select id="graphics-scope"><option value="own">Osobní výkon</option><option value="all">Celý oběh</option></select></label><label>Rozvržení <select id="graphics-mode"><option value="arrows">Směrové šipky</option><option value="timeline">Časová osa</option></select></label><p id="graphics-status" role="status" aria-live="polite"></p><div id="graphics-preview"></div></div></section><label for="detail-file">Náhradní JSON</label><input id="detail-file" type="file" accept=".json,application/json" disabled>
 <ul id="detail-diagnostics"></ul>
 <button id="detail-update" type="button" disabled>Aktualizovat</button>
 <button id="detail-publish" type="button" disabled>Změnit viditelnost</button>
