@@ -58,3 +58,5 @@ button[aria-current=page]{background:#4b3034;color:var(--text);border-color:var(
 .catalog-scroll{max-width:100%}#admin-root th{background:#1d1f23}label{min-width:0;color:#cbd0d6;font-size:.8125rem;font-weight:600}[role=status]:empty{display:none}
 @media(width < 1024px){:root{--page-gutter:20px}.top{gap:20px}}
 @media(width < 768px){:root{--page-gutter:12px}html{scroll-padding-bottom:76px}main{padding:16px var(--page-gutter) calc(76px + env(safe-area-inset-bottom))}.top{gap:12px;padding:8px var(--page-gutter)}.top strong{flex-shrink:0}.top>form{flex:none}.top>form button,button,input{min-height:44px}.site-mobile a{padding-inline:4px}.admin-hub{max-width:none;gap:8px}.admin-hub button{padding:12px}.admin-hub svg{width:36px;height:36px}section{padding:12px}#admin-root>nav button{flex:1 1 auto}}
+
+#graphics-panel{display:grid;gap:12px;margin:12px 0}#graphics-preview{display:grid;gap:12px;justify-items:start}#graphics-preview canvas{display:block;width:min(100%,420px);height:auto}
