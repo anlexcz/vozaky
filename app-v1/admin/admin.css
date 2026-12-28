@@ -62,3 +62,5 @@ button[aria-current=page]{background:#4b3034;color:var(--text);border-color:var(
 #graphics-panel{display:grid;gap:12px;margin:12px 0}#graphics-preview{display:grid;gap:12px;justify-items:start}#graphics-preview canvas{display:block;width:min(100%,420px);height:auto}
 
 #graphics-stop-list{display:grid;gap:6px;max-height:360px;overflow:auto}#graphics-stop-list label{display:flex;align-items:center;justify-content:space-between;gap:8px}#graphics-stop-list select{max-width:45%}
+
+#graphics-preview section{display:grid;gap:8px;width:100%;max-width:420px}#graphics-preview section button{justify-self:start}
