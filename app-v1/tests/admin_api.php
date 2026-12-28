@@ -8,7 +8,7 @@ $b=sys_get_temp_dir().'/vozaky-api-'.bin2hex(random_bytes(8));mkdir($b);mkdir("$
 try{
 $p=new StoragePaths("$b/storage","$b/public");$api=new AdminApi(new Storage($p),new Catalog($p));$admin=new SessionIdentity(Role::Admin,'1','test');
 $call=fn($method,$action,$body=[])=>$api->handle($admin,$method,$action,$body);
-foreach([Role::Guest,Role::User] as $role)foreach(['catalog','detail','mileage','day_mileage','validate','import','update','publish','delete'] as $action)check($api->handle(new SessionIdentity($role),'POST',$action)['status']===($role===Role::Guest?401:403),'authorization');
+foreach([Role::Guest,Role::User] as $role)foreach(['catalog','detail','graphics','mileage','day_mileage','validate','import','update','publish','delete'] as $action)check($api->handle(new SessionIdentity($role),'POST',$action)['status']===($role===Role::Guest?401:403),'authorization');
 $d=json_decode(file_get_contents(__DIR__.'/fixtures/05-bp-deleny.json'));$raw=json_encode($d);$id=['date'=>$d->date,'line'=>$d->trips[0]->line,'order'=>$d->order];
 check($call('GET','import')['status']===405,'method');
 check($call('POST','unknown')['status']===404,'unknown');
@@ -18,6 +18,13 @@ check($call('GET','catalog')['body']['entries']===[],'preview no write');
 $r=$call('POST','import',['json'=>$raw]);check($r['status']===201,'import');$hash=$r['body']['hash'];
 check($call('POST','import',['json'=>$raw])['body']['status']==='duplicate','duplicate');
 check($call('GET','detail',$id)['body']['data']['public']===false,'private');
+$g=$call('GET','graphics',$id);
+check($g['status']===200 && $g['headers']['Cache-Control']==='no-store','graphics private admin');
+check(array_keys($g['body'])===['data'],'graphics envelope');
+$gd=$g['body']['data'];
+check(!array_diff(array_keys($gd),['version','date','lines','order','trips']),'graphics root projection');
+foreach($gd['trips'] as $trip)foreach($trip['stops'] as $stop)check(!array_diff(array_keys($stop),['name','time','arrival','events']),'graphics stop projection');
+check($call('POST','graphics',$id)['status']===405,'graphics method');
 check(abs($call('GET','mileage',$id)['body']['personal']['known_km']-9.0)<1e-9,'mileage API');
 check($call('GET','day_mileage',['date'=>$id['date']])['body']['circulation_count']===1,'day API');
 check($call('GET','day_mileage',['date'=>'invalid'])['status']===400,'invalid day');
@@ -32,6 +39,7 @@ check($call('GET','detail',$id)['body']['data']['public']===true,'preserve visib
 check($call('POST','delete',$id+['hash'=>$r['body']['hash']])['status']===200,'delete');
 check($call('GET','detail',$id)['status']===404,'missing');
 check($call('GET','mileage',$id)['status']===404,'missing mileage');
+check($call('GET','graphics',$id)['status']===404,'missing graphics');
 check($call('GET','catalog')['headers']['Cache-Control']==='no-store','cache');
 $http=new Vozaky\AdminHttp($api);
 $origin='http://vozaky.local';$csrf='test-token';
@@ -57,7 +65,7 @@ foreach([Role::Guest,Role::User] as $role)foreach(['mileage','day_mileage'] as $
     check($r['headers']['Cache-Control']==='no-store','denied cache');
 }
 // F.2B: transport boundary for every action and role, including forged role.
-foreach([Role::Guest,Role::User] as $role)foreach(['catalog','detail','mileage','day_mileage','validate','import','update','publish','delete'] as $action)foreach(['GET','POST'] as $method){
+foreach([Role::Guest,Role::User] as $role)foreach(['catalog','detail','graphics','mileage','day_mileage','validate','import','update','publish','delete'] as $action)foreach(['GET','POST'] as $method){
     $r=$send($method,$action,$id+['role'=>'admin'],$role);
     check($r['status']===($role===Role::Guest?401:403),'all HTTP actions denied');
     check(array_keys($r['body'])===['error'],'no denied payload');
