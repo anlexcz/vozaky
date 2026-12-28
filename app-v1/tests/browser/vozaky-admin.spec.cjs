@@ -78,7 +78,34 @@ test('admin lifecycle', async ({page}) => {
 
     await row.getByRole('button',{name:'Otevřít'}).click();
     await expect(page.locator('#detail-publish')).toHaveText('Zveřejnit vozák');
+    // VZ-04: real browser, real fonts, canvas and PNG download.
+    await page.locator('#detail-graphics').click();
+    const canvas=page.locator('#graphics-preview canvas').first();
+    await expect(canvas).toBeVisible({timeout:20000});
+    await expect(canvas).toHaveAttribute('width','1080');
+    await expect(canvas).toHaveAttribute('height','1920');
+    await page.locator('#graphics-format').selectOption('post');
+    await expect(canvas).toHaveAttribute('height','1350');
+    await expect(page.locator('#graphics-photo-panel')).toBeHidden();
+    await page.locator('#graphics-scope').selectOption('all');
+    await page.locator('#graphics-mode').selectOption('timeline');
+    await expect(canvas).toBeVisible();
+    const downloadButton=page.locator('#graphics-preview').getByRole('button',{name:/Stáhnout PNG/}).first();
+    await expect(downloadButton).toBeEnabled();
+    const [download]=await Promise.all([page.waitForEvent('download'),downloadButton.click()]);
+    expect(download.suggestedFilename()).toMatch(/-post(?:-\d+)?\.png$/);
+    const png=fs.readFileSync(await download.path());
+    expect(png.subarray(0,8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect(png.readUInt32BE(16)).toBe(1080);
+    expect(png.readUInt32BE(20)).toBe(1350);
+    await page.locator('#graphics-format').selectOption('story');
+    await expect(page.locator('#graphics-photo-panel')).toBeVisible();
+    await page.locator('#graphics-photo').setInputFiles({name:'test.png',mimeType:'image/png',buffer:png});
+    await expect(page.locator('#graphics-photo-status')).toHaveText('Fotografie načtena.');
+    await page.locator('#graphics-photo-clear').click();
+    await expect(page.locator('#graphics-photo-status')).toHaveText('');
     await page.locator('#detail-publish').click();
+    await expect(page.locator('#graphics-panel')).toBeHidden();
     await expect(page.locator('#detail-publish')).toHaveText('Skrýt vozák');
     const publicContext = await page.context().browser().newContext();
     try {
