@@ -65,7 +65,21 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
     resetGraphics();const g=graphicsGeneration;panel.hidden=false;graphicsStatus.textContent='Načítám podklady…';
     try{const r=await request('graphics',{...id});if(g!==graphicsGeneration)return;
       if(r.status!==200)throw Error('graphics');
-      graphicsStatus.textContent='Podklady načteny. Náhled bude dostupný v další etapě.';
+      const [{buildCirculationModel},{renderPages,prepareGraphicsFonts}]=await Promise.all([import('/adapter.mjs'),import('/renderer.js')]);
+      await prepareGraphicsFonts();if(g!==graphicsGeneration)return;
+      const preview=root.querySelector('#graphics-preview');
+      const refresh=()=>{
+        if(g!==graphicsGeneration)return;
+        preview.replaceChildren();
+        try{
+          const model=buildCirculationModel(r.body.data,{own:root.querySelector('#graphics-scope').value==='own'});
+          const pages=renderPages(()=>document.createElement('canvas'),model,{format:root.querySelector('#graphics-format').value,mode:root.querySelector('#graphics-mode').value});
+          for(const canvas of pages)preview.append(canvas);
+          graphicsStatus.textContent=pages.length+' obrázků';
+        }catch(e){graphicsStatus.textContent=e.message||'Náhled nelze vytvořit.';}
+      };
+      for(const key of ['scope','format','mode'])root.querySelector('#graphics-'+key).onchange=refresh;
+      refresh();
     }catch{if(g===graphicsGeneration)graphicsStatus.textContent='Podklady nelze načíst.';}
   });
   controls();return {open};
