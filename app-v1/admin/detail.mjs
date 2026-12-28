@@ -5,12 +5,16 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
   const get=id=>root.querySelector('#detail-'+id);
   const status=get('status'),summary=get('summary'),file=get('file'),diagnostics=get('diagnostics'),
     update=get('update'),publish=get('publish'),remove=get('delete');
+  const graphics=get('graphics'),panel=root.querySelector('#graphics-panel'),graphicsStatus=root.querySelector('#graphics-status');
+  let graphicsGeneration=0;
+  function resetGraphics(){graphicsGeneration++;if(panel)panel.hidden=true;if(graphicsStatus)graphicsStatus.textContent='';root.querySelector('#graphics-preview')?.replaceChildren();}
   let id=null,current=null,pending=null,generation=0,selection=0,busy=false;
   function controls(){
+    if(graphics)graphics.disabled=busy||!current;
     file.disabled=busy||!current;publish.disabled=remove.disabled=busy||!current;
     update.disabled=busy||!current||pending===null;
   }
-  function clear(){current=null;pending=null;selection++;file.value='';summary.replaceChildren();diagnostics.replaceChildren();controls();}
+  function clear(){resetGraphics();current=null;pending=null;selection++;file.value='';summary.replaceChildren();diagnostics.replaceChildren();controls();}
   async function open(identity){
     const g=++generation;id={...identity};clear();status.textContent='Načítám…';
     try{
@@ -56,5 +60,13 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
   update.addEventListener('click',()=>{if(pending!==null)mutate('update',{json:pending},'Nahradit uložený vozák?');});
   publish.addEventListener('click',()=>{if(current)mutate('publish',{public:!current.data.public},current.data.public?'Skrýt vozák?':'Zveřejnit jízdní řád?');});
   remove.addEventListener('click',()=>mutate('delete',{},'Trvale odstranit vozák? Tuto akci nelze vrátit.'));
+  graphics?.addEventListener('click',async()=>{
+    if(!current||busy)return;
+    resetGraphics();const g=graphicsGeneration;panel.hidden=false;graphicsStatus.textContent='Načítám podklady…';
+    try{const r=await request('graphics',{...id});if(g!==graphicsGeneration)return;
+      if(r.status!==200)throw Error('graphics');
+      graphicsStatus.textContent='Podklady načteny. Náhled bude dostupný v další etapě.';
+    }catch{if(g===graphicsGeneration)graphicsStatus.textContent='Podklady nelze načíst.';}
+  });
   controls();return {open};
 }
