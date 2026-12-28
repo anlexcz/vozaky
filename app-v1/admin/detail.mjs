@@ -7,7 +7,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
     update=get('update'),publish=get('publish'),remove=get('delete');
   const graphics=get('graphics'),panel=root.querySelector('#graphics-panel'),graphicsStatus=root.querySelector('#graphics-status');
   let graphicsGeneration=0,releasePhoto=()=>{};
-  function resetGraphics(){graphicsGeneration++;releasePhoto();releasePhoto=()=>{};if(panel)panel.hidden=true;if(graphicsStatus)graphicsStatus.textContent='';root.querySelector('#graphics-preview')?.replaceChildren();}
+  function resetGraphics(){graphicsGeneration++;releasePhoto();releasePhoto=()=>{};if(panel)panel.hidden=true;if(graphicsStatus)graphicsStatus.textContent='';root.querySelector('#graphics-preview')?.replaceChildren();root.querySelector('#graphics-stop-list')?.replaceChildren();for(const key of ['scope','format','mode','photo']){const el=root.querySelector('#graphics-'+key);if(el)el.onchange=null;}const clear=root.querySelector('#graphics-photo-clear');if(clear)clear.onclick=null;}
   let id=null,current=null,pending=null,generation=0,selection=0,busy=false;
   function controls(){
     if(graphics)graphics.disabled=busy||!current;
@@ -45,7 +45,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
   });
   async function mutate(action,extra,message){
     if(busy||!current||!ask(message))return;
-    const g=generation,target={...id};busy=true;controls();
+    const g=generation,target={...id};busy=true;resetGraphics();controls();
     try{
       const r=await request(action,{...target,...extra,hash:current.hash});
       if(g!==generation)return;
@@ -105,7 +105,8 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
             download.type=share.type='button';download.textContent='Stáhnout PNG'+(pages.length>1?' '+(i+1)+' / '+pages.length:'');share.textContent='Sdílet';download.disabled=true;share.hidden=true;
             section.append(canvas,download,share);preview.append(section);
             canvas.toBlob(blob=>{
-              if(!blob||g!==graphicsGeneration||!preview.contains(section))return;
+              if(g!==graphicsGeneration||!preview.contains(section))return;
+              if(!blob){graphicsStatus.textContent='PNG nelze vytvořit.';return;}
               const file=new File([blob],filename,{type:'image/png'});
               download.disabled=false;
               download.onclick=()=>{
@@ -136,5 +137,5 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
       refresh();
     }catch{if(g===graphicsGeneration)graphicsStatus.textContent='Podklady nelze načíst.';}
   });
-  controls();return {open};
+  controls();return {open,closeGraphics:resetGraphics};
 }
