@@ -5,7 +5,7 @@ export function createHttpRequest(endpoint, csrf) {
     const url = new URL(endpoint, window.location.href);
     if (url.origin !== window.location.origin) throw new Error('Invalid API origin');
     url.searchParams.set('action', action);
-    const read = action === 'catalog' || action === 'detail';
+    const read = action === 'catalog' || action === 'detail' || action === 'graphics';
     if (read) for (const [key, value] of Object.entries(body)) url.searchParams.set(key, String(value));
     const response = await fetch(url, {
       method: read ? 'GET' : 'POST',
