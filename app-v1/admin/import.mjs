@@ -18,7 +18,7 @@ export function mountImport(root, request) {
   fresh?.addEventListener('click',()=>{generation++;reset();file.value='';editor.value=JSON.stringify({version:'1.0',date:'',lines:[],order:1,public:false,trips:[]},null,2);status.textContent='Vyplňte údaje a ověřte JSON.';});
   file.addEventListener('change',async()=>{
     const g=++generation;reset();status.textContent='';
-    const f=file.files[0];if(!f)return;
+    const f=file.files[0];if(editor)editor.value='';if(!f)return;
     if(file.files.length>1){const files=[...file.files];pending=files;confirm.disabled=false;status.textContent=files.length+' souborů připraveno. Každý bude samostatně ověřen a importován neveřejně; existující se nepřepíší.';return;}
     if(f.size>8*1024*1024){status.textContent='Soubor je příliš velký.';return;}
     status.textContent='Kontroluji JSON…';
@@ -37,7 +37,7 @@ export function mountImport(root, request) {
   });
   confirm.addEventListener('click',async()=>{
     if(busy||pending===null)return;
-    const g=generation,json=pending;busy=true;confirm.disabled=true;file.disabled=true;
+    const g=generation,json=pending;busy=true;confirm.disabled=true;file.disabled=true;if(editor)editor.disabled=true;if(check)check.disabled=true;if(fresh)fresh.disabled=true;
     try{
       if(Array.isArray(json)){const files=json;reset();let saved=0;for(const f of files){const li=document.createElement('li');try{if(f.size>8*1024*1024)throw Error('Soubor je příliš velký.');const r=await request('import',{json:await f.text()});const state=r.body.status; if(state==='created')saved++;li.textContent=f.name+': '+({created:'Uloženo',duplicate:'Identický vozák',conflict:'Existuje – nepřepsáno',invalid:'Nevalidní JSON'}[state]??'Import selhal');for(const d of r.body.validation?.errors??[]){const p=document.createElement('div');p.textContent=(d.path??'')+' '+d.message;li.append(p);}}catch(e){li.textContent=f.name+': '+e.message;}diagnostics.append(li);}status.textContent='Uloženo '+saved+' z '+files.length+' souborů.';return;}
       const r=await request('import',{json});
@@ -46,6 +46,6 @@ export function mountImport(root, request) {
       else if(r.status===409){reset();status.textContent='Vozák mezitím vznikl. Použijte správu.';}
       else status.textContent='Import selhal.';
     }catch{status.textContent='Import selhal.';}
-    finally{busy=false;file.disabled=false;confirm.disabled=pending===null;}
+    finally{busy=false;file.disabled=false;if(editor)editor.disabled=false;if(check)check.disabled=false;if(fresh)fresh.disabled=false;confirm.disabled=pending===null;}
   });
 }
