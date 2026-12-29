@@ -49,8 +49,9 @@ final class AdminApi
             if($action==='detail'){
                 $r=$this->storage->inspectStored($date,$line,$order);
                 if($r!==null){
-                    try{$valid=$service->raw($date,$line,$order);}catch(\RuntimeException|\JsonException $e){$valid=null;}
-                    if($valid===null)return $this->response(200,['invalid'=>true,'raw'=>$r['json'],'hash'=>$r['hash'],'data'=>['date'=>$date,'lines'=>[$line],'order'=>$order,'public'=>false,'trips'=>[]]]);
+                    $v=(new Validator())->validate($r['json']);
+                    $valid=$v['valid'] && $v['identity']['date']===$date && $v['identity']['line']===$line && $v['identity']['order']===$order;
+                    if(!$valid)return $this->response(200,['invalid'=>true,'raw'=>mb_convert_encoding($r['json'],'UTF-8','UTF-8'),'hash'=>$r['hash'],'data'=>['date'=>$date,'lines'=>[$line],'order'=>$order,'public'=>false,'trips'=>[]]]);
                 }
                 return $r===null?$this->response(404,['error'=>'Vozák nenalezen.']):$this->response(200,['data'=>json_decode($r['json'],true,512,JSON_THROW_ON_ERROR),'hash'=>$r['hash']]);
             }
