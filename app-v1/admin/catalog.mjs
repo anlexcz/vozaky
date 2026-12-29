@@ -30,7 +30,7 @@ export function mountCatalog(root, request, openDetail) {
       const r=await request('catalog',{});if(g!==generation)return;
       if(r.status!==200||!Array.isArray(r.body.entries))throw new Error('catalog');
       entries=r.body.entries;
-      for(const issue of r.body.issues??[]){const li=document.createElement('li');li.textContent=issue.file+': '+issue.message;issues.append(li);}
+      for(const issue of r.body.issues??[]){const li=document.createElement('li');li.textContent=issue.file+': '+issue.message;const m=issue.file.match(/^\d{4}\/\d{2}\/(\d{4}-\d{2}-\d{2})\/(\d+)-(\d+)\.json$/);if(m){const b=document.createElement('button');b.type='button';b.textContent='Spravovat nevalidní vozák';b.onclick=()=>openDetail({date:m[1],line:Number(m[2]),order:Number(m[3])});li.append(' ',b);}issues.append(li);}
       render();
     }catch{if(g===generation)status.textContent='Katalog nelze načíst.';}
   }
