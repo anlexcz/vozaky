@@ -24,8 +24,8 @@ function intervals(flat,key,warnings){
   else{
    const a=key==='break'?(start.stop.arrival??start.stop.time):start.stop.time;
    const b=key==='break'?r.stop.time:(r.stop.arrival??r.stop.time);
-   if(minute(a)===null||minute(b)===null||minute(b)<minute(a))warnings.push('Neplatné časy: '+label);
-   else result.push({start:start.index,end:r.index,from:a,to:b,minutes:minute(b)-minute(a)});
+   if(minute(a)!==null&&minute(b)!==null&&minute(b)<minute(a))warnings.push('Neplatné časy: '+label);
+   else result.push({start:start.index,end:r.index,from:a,to:b,minutes:minute(a)===null||minute(b)===null?null:minute(b)-minute(a)});
    start=null;
   }
  }
@@ -93,7 +93,7 @@ export function buildModel(data,{own=true,bp=true,stopPreferences=new Map()}={})
     prev.departure=s.time;prev.required=true;prev.essential=true;prev.hidden=false;prev.terminal=true;
    }else append(item);
    for(const e of operational)append({kind:'change',label:operationalLabels[e],event:e,index:r.index});
-   if(bp)for(const d of breaks.result.filter(d=>d.start===r.index&&shown.some(x=>x.index===d.end)))append({kind:'break',label:'BP · '+d.minutes+' min',from:d.from,to:d.to,start:d.start,end:d.end});
+   if(bp)for(const d of breaks.result.filter(d=>d.start===r.index&&shown.some(x=>x.index===d.end)))append({kind:'break',label:d.minutes===null?'BP':'BP · '+d.minutes+' min',from:d.from,to:d.to,start:d.start,end:d.end});
   }
   previous={...end,line};
  }
