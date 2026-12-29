@@ -60,4 +60,30 @@ check((new Validator())->validate(json_encode($d))['valid'],'valid chain break')
 $m=$b->build($d,true)['display'];
 check($m['boundaries'][0]['personal']==='break','break across chain');
 check(parts($m)[2]['incoming_personal']==='break'&&parts($m)[2]['outgoing_personal']==='personal','break boundary states');
+// VZ-05D: explicit chain, transfer and plain line change remain distinct.
+$d=fixture('04-retezeni-pulnoc');
+$d['lines']=[5,6,93];
+$d['trips'][1]['stops'][1]['events']=['transfer_start'];
+$d['trips'][]=['id'=>3,'line'=>93,'stops'=>[
+    ['name'=>'D','time'=>'24:30','km'=>0.75,'events'=>['transfer_end']],
+    ['name'=>'E','time'=>'24:45','km'=>1.25,'events'=>['duty_end']],
+]];
+$json=json_encode($d,JSON_THROW_ON_ERROR);
+check((new Validator())->validate($json)['valid'],'chain followed by transfer');
+$m=$b->build($d,true)['display'];
+check(count($m['columns'])===2,'chain and transfer separate columns');
+check($m['columns'][0]['lines']===[5,6]&&$m['columns'][1]['lines']===[93],'chain group retained');
+check($m['boundaries'][1]['operation']==='transfer'&&!$m['boundaries'][1]['chain'],'transfer boundary not chain');
+$r=(new MileageAggregator())->summarize($json);
+check(count($r['groups'])===2&&$r['groups'][0]['lines']===[5,6]&&$r['groups'][1]['lines']===[93],'transfer mileage groups');
+check(abs($r['total']['known_km']-5.0)<1e-9&&abs($r['personal']['known_km']-5.0)<1e-9,'transfer distance counted once');
+$d=fixture('04-retezeni-pulnoc');
+$d['lines']=[10,93];$d['trips'][0]['line']=10;$d['trips'][1]['line']=93;
+unset($d['trips'][0]['stops'][1]['events']);
+$json=json_encode($d,JSON_THROW_ON_ERROR);
+check((new Validator())->validate($json)['valid'],'plain line change valid');
+$m=$b->build($d,true)['display'];
+check(count($m['columns'])===2&&!$m['boundaries'][0]['chain']&&$m['boundaries'][0]['operation']===null,'plain change not inferred as chain or transfer');
+$r=(new MileageAggregator())->summarize($json);
+check(count($r['groups'])===2&&abs($r['total']['known_km']-3.0)<1e-9,'plain change separate mileage groups');
 echo "$n chained timetable checks passed\n";
