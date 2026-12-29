@@ -23,20 +23,6 @@ final class DutyValidator
             }
         };
         $checkNote($data->note ?? null, '/note');
-        $first = $data->trips[0]->stops[0];
-        $lastTrip = $data->trips[count($data->trips)-1];
-        $last = $lastTrip->stops[count($lastTrip->stops)-1];
-        foreach (['departure'=>[$first,'duty_start'],'return'=>[$last,'duty_end']] as $type=>[$boundary,$event]) {
-            $field=$type.'_km';
-            $flag=$type.'_personal';
-            if (property_exists($data,$flag) && (!property_exists($data,$field) ||
-                ($data->$flag && !in_array($event,$boundary->events ?? [],true)))) {
-                $add('technical_personal_boundary','/'.$flag,'Osobní technický pohyb vyžaduje vzdálenost a při potvrzení odpovídající hranici výkonu.');
-            }
-            if (property_exists($data,$field) && $data->$field===null) {
-                $warnings[]=['code'=>'unknown_km','path'=>'/'.$field,'message'=>'Neznámá technická vzdálenost.'];
-            }
-        }
         $duty = false;
         $break = false;
         $dutyPath = '';
@@ -52,6 +38,10 @@ final class DutyValidator
                 }
                 if ($stop->km === null && count($warnings)<100) {
                     $warnings[] = ['code'=>'unknown_km','path'=>"$p/km",'message'=>'Neznámá příchozí vzdálenost.'];
+                }
+                foreach (['loop','depot'] as $field) {
+                    if (property_exists($stop,$field) && $stop->$field===null && count($warnings)<100)
+                        $warnings[]=['code'=>'unknown_km','path'=>"$p/$field",'message'=>'Neznámá vzdálenost.'];
                 }
                 // Arrival events precede departure events, regardless of array order.
                 if ($has('duty_end')) {
