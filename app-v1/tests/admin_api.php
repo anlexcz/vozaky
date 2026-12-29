@@ -113,5 +113,23 @@ check($send('GET','detail',$id)['status']===404,'lifecycle removed detail');
 check($send('GET','catalog')['body']['entries']===[],'lifecycle removed catalog');
 check($send('GET','day_mileage',['date'=>$id['date']])['body']['circulation_count']===0,'empty day');
 check($send('GET','day_mileage',['date'=>$id['date']])['headers']['Cache-Control']==='no-store','day cache');
+// VZ-06: invalid stored data remains inaccessible except for administrative recovery.
+$r=$call('POST','import',['json'=>$raw]);check($r['status']===201,'recovery setup');
+$path=$p->path($id['date'],$id['line'],$id['order']);
+file_put_contents($path,'{}');$badHash=hash('sha256','{}');
+check($call('POST','validate',['json'=>$raw])['body']['preview']['exists']===true,'invalid collision preview');
+check($call('POST','import',['json'=>$raw])['status']===409,'invalid collision import');
+$r=$call('GET','detail',$id);
+check($r['status']===200 && $r['body']['invalid']===true && $r['body']['hash']===$badHash,'recovery detail');
+check(count($call('GET','catalog')['body']['issues'])===1,'recovery catalog');
+foreach([Role::Guest,Role::User] as $role){
+    check($svc($role)->detail(...array_values($id))===null,'invalid hidden');
+    check(!isset($svc($role)->catalog()['issues']),'invalid issues hidden');
+}
+check($call('POST','publish',$id+['public'=>true,'hash'=>$badHash])['status']!==200,'invalid cannot publish');
+check($call('POST','update',['json'=>$raw,'hash'=>$badHash])['status']===200,'recovery update');
+check($call('GET','detail',$id)['body']['data']['public']===false,'recovery private');
+file_put_contents($path,'{}');
+check($call('POST','delete',$id+['hash'=>$badHash])['status']===200,'recovery delete');
 echo "$n admin API checks passed\n";
 }finally{cleanup($b);}
