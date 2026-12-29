@@ -27,7 +27,9 @@ final class TimetableRenderer
     {
         $html='<div class="timetable-part"><span class="timetable-times">';
         if(isset($p['arrival']))$html.=$this->time($p,$p['arrival'],'Příjezd','incoming',true);
-        $html.=$this->time($p,$p['time'],'Odjezd','outgoing',false).'</span>';
+        if(isset($p['time']))$html.=$this->time($p,$p['time'],'Odjezd','outgoing',false);
+        if(!isset($p['time'],$p['arrival']) && !isset($p['time']) && !isset($p['arrival']))$html.='—';
+        $html.='</span>';
         $events=[];
         foreach($p['events']??[] as $event){
             if(isset(self::EVENTS[$event]))$events[]=self::e(self::EVENTS[$event]);
@@ -36,6 +38,8 @@ final class TimetableRenderer
         if(isset($p['dwell_minutes'])&&$p['dwell_minutes']>0)$html.='<span class="timetable-dwell">Pobyt '.(int)$p['dwell_minutes'].' min</span>';
         if(isset($p['note']))$html.='<span class="timetable-note">'.self::e($p['note']).'</span>';
         if($showMileage && array_key_exists('km',$p))$html.='<span class="timetable-km" title="Vzdálenost od předchozího bodu">'.($p['km']===null?'? km':self::km($p['km'])).'</span>';
+        foreach(['loop'=>'Smyčka','depot'=>'Depo'] as $field=>$label)
+            if($showMileage && array_key_exists($field,$p))$html.='<span class="timetable-km">'.self::e($label).': '.($p[$field]===null?'? km':self::km($p[$field])).'</span>';
         return $html.'</div>';
     }
 
@@ -138,7 +142,7 @@ final class TimetableRenderer
             $html.='<details class="timetable-boundaries"><summary>Intervaly mezi jízdami</summary><ul>';
             foreach ($d['boundaries'] as $b) {
                 $label=self::e($b['from_stop']).($b['same_name']?'':' → '.self::e($b['to_stop']));
-                $html.='<li><span>'.$label.'</span><span>'.self::clock($b['from_time']).' – '.self::clock($b['to_time']).'</span><strong>'.(int)$b['interval_minutes'].' min</strong></li>';
+                $html.='<li><span>'.$label.'</span><span>'.($b['from_time']===null?'—':self::clock($b['from_time'])).' – '.($b['to_time']===null?'—':self::clock($b['to_time'])).'</span><strong>'.(int)$b['interval_minutes'].' min</strong></li>';
             }
             $html.='</ul><p>Interval mezi jízdami nemusí znamenat stání na místě.</p></details>';
         }
