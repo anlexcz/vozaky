@@ -21,9 +21,10 @@ final class Storage
             $old=$this->readPath($p);
             $data=json_decode($raw,false,512,JSON_THROW_ON_ERROR);
             if ($old!==null) {
-                $previous=json_decode($this->read($id['date'],$id['line'],$id['order'])['json'],false,512,JSON_THROW_ON_ERROR);
-                $data->public=$previous->public;
-                if ($this->encode($data)===$this->encode($previous)) return ['status'=>'duplicate','hash'=>hash('sha256',$old)];
+                $previous=null;
+                try {$previous=json_decode($this->read($id['date'],$id['line'],$id['order'])['json'],false,512,JSON_THROW_ON_ERROR);} catch (RuntimeException|\JsonException $e) {}
+                $data->public=$previous?->public ?? false;
+                if ($previous!==null && $this->encode($data)===$this->encode($previous)) return ['status'=>'duplicate','hash'=>hash('sha256',$old)];
                 if (!$update) return ['status'=>'conflict','hash'=>hash('sha256',$old)];
                 if ($expectedHash===null || !hash_equals(hash('sha256',$old),$expectedHash)) return ['status'=>'stale'];
             } else {
@@ -34,6 +35,14 @@ final class Storage
             $this->write($p,$bytes);
             return ['status'=>$old===null?'created':'updated','hash'=>hash('sha256',$bytes),'validation'=>$r];
         });
+    }
+
+    /** Administrative recovery metadata; never used by the viewer. */
+    public function inspectStored(string $date,int $line,int $order): ?array
+    {
+        $raw=$this->readPath($this->paths->path($date,$line,$order));
+        if ($raw===null) return null;
+        return ['json'=>$raw,'hash'=>hash('sha256',$raw)];
     }
 
     public function read(string $date,int $line,int $order): ?array
@@ -63,7 +72,7 @@ final class Storage
     public function delete(string $date,int $line,int $order,string $expectedHash): array
     {
         return $this->locked(function()use($date,$line,$order,$expectedHash){
-            $old=$this->read($date,$line,$order);
+            $old=$this->inspectStored($date,$line,$order);
             if ($old===null) return ['status'=>'missing'];
             if (!hash_equals($old['hash'],$expectedHash)) return ['status'=>'stale'];
             if (!unlink($this->paths->path($date,$line,$order))) throw new RuntimeException('Mazání selhalo.');
