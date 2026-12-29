@@ -10,8 +10,8 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
   function resetGraphics(){graphicsGeneration++;releasePhoto();releasePhoto=()=>{};if(panel)panel.hidden=true;if(graphicsStatus)graphicsStatus.textContent='';root.querySelector('#graphics-preview')?.replaceChildren();root.querySelector('#graphics-stop-list')?.replaceChildren();for(const key of ['scope','format','mode','photo']){const el=root.querySelector('#graphics-'+key);if(el)el.onchange=null;}const clear=root.querySelector('#graphics-photo-clear');if(clear)clear.onclick=null;}
   let id=null,current=null,pending=null,generation=0,selection=0,busy=false;
   function controls(){
-    if(graphics)graphics.disabled=busy||!current;
-    file.disabled=busy||!current;publish.disabled=remove.disabled=busy||!current;
+    if(graphics)graphics.disabled=busy||!current||current.invalid;
+    file.disabled=busy||!current;remove.disabled=busy||!current;publish.disabled=busy||!current||current.invalid;
     update.disabled=busy||!current||pending===null;
   }
   function clear(){resetGraphics();current=null;pending=null;selection++;file.value='';summary.replaceChildren();diagnostics.replaceChildren();controls();}
@@ -25,7 +25,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
       for(const [k,v] of [['Datum',current.data.date],['Linky',current.data.lines.join(' + ')],['Pořadí',current.data.order],['Viditelnost',current.data.public?'Veřejný':'Neveřejný'],['Jízdy',current.data.trips.length]]){
         const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=String(v);summary.append(dt,dd);
       }
-      publish.textContent=current.data.public?'Skrýt vozák':'Zveřejnit vozák';status.textContent='';
+      publish.textContent=current.data.public?'Skrýt vozák':'Zveřejnit vozák';status.textContent=current.invalid?'Nevalidní uložený vozák. Nahrajte opravený JSON nebo jej smažte. Náhrada bude neveřejná.':'';
     }catch{if(g===generation)status.textContent='Detail nelze načíst.';}
     finally{if(g===generation)controls();}
   }
