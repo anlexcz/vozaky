@@ -21,7 +21,7 @@ final class ChainedTimetable
             $g['trip_ids'][] = $trip['id'];
             $g['lines'][] = $trip['line'];
             foreach ($trip['stops'] as $j=>$stop) {
-                $part = array_intersect_key($stop,array_flip(['time','arrival','events','note','km']));
+                $part = array_intersect_key($stop,array_flip(['time','arrival','events','note','km','loop','depot']));
                 $part['trip_id']=$trip['id'];
                 $part['line']=$trip['line'];
                 $part['stop_index']=$j;
@@ -42,16 +42,16 @@ final class ChainedTimetable
                     if(in_array('duty_start',$events,true)) $duty=true;
                     $part['outgoing_personal']=self::personalState($duty,$break);
                 }
-                if(isset($stop['arrival'])) $part['dwell_minutes']=self::minutes($stop['time'])-self::minutes($stop['arrival']);
+                if(isset($stop['arrival'],$stop['time'])) $part['dwell_minutes']=self::minutes($stop['time'])-self::minutes($stop['arrival']);
                 if($j===0 && $previous!==null){
                     $boundary=[
                         'from_trip_id'=>$previous['trip_id'],
                         'to_trip_id'=>$trip['id'],
                         'from_stop'=>$previous['stop']['name'],
                         'to_stop'=>$stop['name'],
-                        'from_time'=>$previous['stop']['time'],
-                        'to_time'=>$stop['arrival']??$stop['time'],
-                        'interval_minutes'=>self::minutes($stop['arrival']??$stop['time'])-self::minutes($previous['stop']['time']),
+                        'from_time'=>$previous['stop']['time']??null,
+                        'to_time'=>$stop['arrival']??$stop['time']??null,
+                        'interval_minutes'=>isset($previous['stop']['time']) && isset($stop['arrival']) || isset($previous['stop']['time'],$stop['time']) ? self::minutes($stop['arrival']??$stop['time'])-self::minutes($previous['stop']['time']) : null,
                         'same_name'=>$previous['stop']['name']===$stop['name'],
                         'chain'=>$previousChain,
                         'operation'=>$part['incoming_operation'],
