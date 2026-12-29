@@ -16,6 +16,13 @@ final class DutyValidator
             if (count($errors)>=100) return;
             $errors[] = compact('code', 'path', 'message');
         };
+        // Notes are visible to non-admin users; explicit distance quantities belong in km.
+        $checkNote = static function(?string $note, string $path) use ($add): void {
+            if ($note !== null && preg_match('/(?<![\\p{L}\\p{N}])\\d+(?:[.,]\\d+)?\\s*(?:km|m|kilometr\\p{L}*|metr\\p{L}*)(?![\\p{L}])/iu', $note)) {
+                $add('distance_in_note', $path, 'Vzdálenost patří do atributu km, nikoli do poznámky.');
+            }
+        };
+        $checkNote($data->note ?? null, '/note');
         $duty = false;
         $break = false;
         $dutyPath = '';
@@ -23,6 +30,7 @@ final class DutyValidator
         foreach ($data->trips as $i => $trip) {
             foreach ($trip->stops as $j => $stop) {
                 $p = "/trips/$i/stops/$j";
+                $checkNote($stop->note ?? null, "$p/note");
                 $e = $stop->events ?? [];
                 $has = static fn(string $event): bool => in_array($event, $e, true);
                 if ($i === 0 && $j === 0 && ($stop->km === null || $stop->km != 0)) {
