@@ -38,6 +38,14 @@ export const stopKey=name=>name.trim().toLocaleLowerCase('cs');
 export function buildModel(data,{own=true,bp=true,stopPreferences=new Map()}={}){
  validate(data);
  const flat=[],warnings=[],trips=data.trips.map((t,ti)=>({...t,ref:ti,stops:t.stops.map((stop,si)=>{const r={stop,ti,si,index:flat.length};flat.push(r);return r})}));
+ let operation=null;
+ for(const r of flat){
+  r.incomingOperation=operation;
+  const events=r.stop.events??[];
+  for(const type of ['departure','return','transfer'])if(events.includes(type+'_end'))operation=null;
+  for(const type of ['departure','return','transfer'])if(events.includes(type+'_start'))operation=type;
+  r.outgoingOperation=operation;
+ }
  const duty=intervals(flat,'duty',warnings),breaks=intervals(flat,'break',warnings);
  // No duty markers is the v1 whole-file fallback. Invalid/incomplete ones are not silently published as all duty.
  const invalidDuty=duty.marked&&(!duty.result.length||warnings.some(w=>w.includes('osobní výkon')));
@@ -76,8 +84,8 @@ export function buildModel(data,{own=true,bp=true,stopPreferences=new Map()}={})
    const choice=stopPreferences.get(line)?.get(stopKey(s.name))??'auto';
    const events=s.events??[];
    const operational=events.filter(e=>operationalLabels[e]);
-   if(operational.length)segment.tableAllowed=false;
-   const item={events:[...events],kind:'stop',name:s.name,arrival:s.arrival??s.time,departure:s.time,index:r.index,line,terminal,essential:isImportant,required:isImportant||choice==='show',hidden:!isImportant&&choice==='hide',choice,mark:s.duty??(events.includes('duty_end')?'end':events.includes('duty_start')?'start':null),bpMark:bpMark??(bp&&events.includes('break_start')?'start':bp&&events.includes('break_end')?'end':null),bpActive,section:s.section??null};
+   if(operational.length||r.incomingOperation||r.outgoingOperation)segment.tableAllowed=false;
+   const item={events:[...events],kind:'stop',name:s.name,arrival:s.arrival??s.time,departure:s.time,index:r.index,line,terminal,essential:isImportant,required:isImportant||choice==='show',hidden:!isImportant&&choice==='hide',choice,mark:s.duty??(events.includes('duty_end')?'end':events.includes('duty_start')?'start':null),bpMark:bpMark??(bp&&events.includes('break_start')?'start':bp&&events.includes('break_end')?'end':null),bpActive,section:r.incomingOperation??r.outgoingOperation??s.section??null};
    trip.stops.push({...item});
    const prev=rows.at(-1);
    // Merge a linked arrival/departure ONLY at a shared stop, without erasing any boundary.
