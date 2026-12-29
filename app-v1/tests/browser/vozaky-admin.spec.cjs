@@ -54,7 +54,11 @@ test('admin lifecycle', async ({page}) => {
     await page.getByRole('button',{name:'Import JSON',exact:true}).click();
     await page.locator('#import-file').setInputFiles(payload({}));
     await expect(page.locator('#import-status')).toHaveText('Import nelze provést.');
-    await page.locator('#import-file').setInputFiles(payload(data));
+    await expect(page.getByRole('link',{name:'Specifikace JSON 1.0'}).first()).toBeVisible();
+    await page.locator('#import-new').click();
+    await expect(page.locator('#import-editor')).toContainText('version');
+    await page.locator('#import-editor').fill(JSON.stringify(data));
+    await page.locator('#import-check').click();
     await expect(page.locator('#import-confirm')).toBeEnabled();
     await page.locator('#import-confirm').click();
     await expect(page.locator('#import-status')).toHaveText('Vozák uložen.');
@@ -128,11 +132,17 @@ test('admin lifecycle', async ({page}) => {
     } finally { await publicContext.close(); }
 
     await expect(page.locator('#detail-publish')).toBeEnabled();
-    await page.locator('#detail-file').setInputFiles(payload({...data,note:'Playwright update'}));
+    await page.locator('#detail-edit').click();
+    await expect(page.locator('#detail-editor')).toBeVisible();
+    await page.locator('#detail-editor').fill(JSON.stringify({...data,note:'Playwright update'}));
+    await expect(page.locator('#detail-update')).toBeDisabled();
+    await page.locator('#detail-check').click();
     await expect(page.locator('#detail-update')).toBeEnabled();
     await page.locator('#detail-update').click();
     await expect(page.locator('#detail-status')).toHaveText('Změna uložena.');
     expect(await (await page.request.get(detailUrl)).text()).toContain('Playwright update');
+    const [jsonDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#detail-export').click()]);
+    expect(JSON.parse(fs.readFileSync(await jsonDownload.path(),'utf8')).note).toBe('Playwright update');
     const anonymous=await page.context().browser().newContext();
     try {expect(await (await anonymous.request.get(detailUrl)).text()).not.toContain('Playwright update');}
     finally {await anonymous.close();}
@@ -200,7 +210,7 @@ test('administration landing page and navigation', async ({page}) => {
   await expect(page.getByRole('heading',{name:'Uložené vozáky'})).toBeVisible();
   await page.getByRole('button',{name:'Správa',exact:true}).click();
   await page.getByRole('button',{name:"Import vozáku"}).click();
-  await expect(page.getByRole('heading',{name:'Import vozáku'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Import a vytvoření vozáku'})).toBeVisible();
   await page.getByRole('button',{name:'Správa',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Správa vozáků'})).toBeVisible();
 });
