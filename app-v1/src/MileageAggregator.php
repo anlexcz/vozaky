@@ -35,6 +35,20 @@ final class MileageAggregator
                 self::add($breakTrips[$segment['trip_id']], $segment['km']);
             }
         }
+        $first = $data['trips'][0];
+        $last = $data['trips'][count($data['trips'])-1];
+        foreach (['departure'=>$first,'return'=>$last] as $type=>$trip) {
+            $field=$type.'_km';
+            if (!array_key_exists($field,$data)) continue;
+            $km=$data[$field];
+            $id=(int)$trip['id'];
+            self::add($total,$km);
+            self::add($trips[$id],$km);
+            if (($data[$type.'_personal'] ?? false) === true) {
+                self::add($personal,$km);
+                self::add($personalTrips[$id],$km);
+            }
+        }
         $lines = [];
         $groups = [];
         $group = -1;
