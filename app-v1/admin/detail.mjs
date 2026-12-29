@@ -6,15 +6,17 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
   const status=get('status'),summary=get('summary'),file=get('file'),diagnostics=get('diagnostics'),
     update=get('update'),publish=get('publish'),remove=get('delete');
   const graphics=get('graphics'),panel=root.querySelector('#graphics-panel'),graphicsStatus=root.querySelector('#graphics-status');
+  const edit=get('edit'),download=get('export'),editor=get('editor'),editorPanel=get('editor-panel'),check=get('check');
   let graphicsGeneration=0,releasePhoto=()=>{};
   function resetGraphics(){graphicsGeneration++;releasePhoto();releasePhoto=()=>{};if(panel)panel.hidden=true;if(graphicsStatus)graphicsStatus.textContent='';root.querySelector('#graphics-preview')?.replaceChildren();root.querySelector('#graphics-stop-list')?.replaceChildren();for(const key of ['scope','format','mode','photo']){const el=root.querySelector('#graphics-'+key);if(el)el.onchange=null;}const clear=root.querySelector('#graphics-photo-clear');if(clear)clear.onclick=null;}
   let id=null,current=null,pending=null,generation=0,selection=0,busy=false;
   function controls(){
     if(graphics)graphics.disabled=busy||!current||current.invalid;
+    if(edit)edit.disabled=busy||!current;if(download)download.disabled=busy||!current;if(check)check.disabled=busy||!current;
     file.disabled=busy||!current;remove.disabled=busy||!current;publish.disabled=busy||!current||current.invalid;
     update.disabled=busy||!current||pending===null;
   }
-  function clear(){resetGraphics();current=null;pending=null;selection++;file.value='';summary.replaceChildren();diagnostics.replaceChildren();controls();}
+  function clear(){if(editorPanel)editorPanel.hidden=true;if(editor)editor.value='';resetGraphics();current=null;pending=null;selection++;file.value='';summary.replaceChildren();diagnostics.replaceChildren();controls();}
   async function open(identity){
     const g=++generation;id={...identity};clear();status.textContent='Načítám…';
     try{
@@ -29,6 +31,10 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
     }catch{if(g===generation)status.textContent='Detail nelze načíst.';}
     finally{if(g===generation)controls();}
   }
+  edit?.addEventListener('click',()=>{editorPanel.hidden=false;editor.value=current.raw??JSON.stringify(current.data,null,2);});
+  download?.addEventListener('click',()=>{const blob=new Blob([current.raw??JSON.stringify(current.data,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=id.date.replaceAll('-','').slice(2)+'-'+id.line+'-'+id.order+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});
+  editor?.addEventListener('input',()=>{selection++;pending=null;controls();status.textContent='Změny nejsou ověřeny.';});
+  check?.addEventListener('click',async()=>{const g=generation,s=++selection;pending=null;controls();diagnostics.replaceChildren();try{const json=editor.value,r=await request('validate',{json});if(g!==generation||s!==selection)return;for(const d of [...(r.body.errors??[]),...(r.body.warnings??[])]){const li=document.createElement('li');li.textContent=(d.path??'')+' '+d.message;diagnostics.append(li);}if(!r.body.valid||!sameIdentity(id,r.body.identity)){status.textContent='Neplatný JSON nebo změněná identita.';return;}pending=json;status.textContent='Změny ověřeny. Pro uložení zvolte Aktualizovat.';}catch{if(g===generation&&s===selection)status.textContent='Kontrola selhala.';}finally{controls();}});
   file.addEventListener('change',async()=>{
     const g=generation,s=++selection;pending=null;diagnostics.replaceChildren();controls();
     const f=file.files[0];if(!f||!current)return;
