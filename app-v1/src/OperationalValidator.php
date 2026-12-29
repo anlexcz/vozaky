@@ -14,14 +14,6 @@ final class OperationalValidator
             if (count($errors)>=100) return;
             $errors[] = compact('code', 'path', 'message');
         };
-        $first = $data->trips[0]->stops[0];
-        $lastTrip = $data->trips[count($data->trips)-1];
-        $last = $lastTrip->stops[count($lastTrip->stops)-1];
-        foreach (['departure_km'=>[$first,'departure_start'], 'return_km'=>[$last,'return_end']] as $field=>[$boundary,$event]) {
-            if (property_exists($data,$field) && !in_array($event,$boundary->events ?? [],true)) {
-                $add('technical_boundary', '/'.$field, 'Technická vzdálenost vyžaduje odpovídající událost na krajní zastávce.');
-            }
-        }
         $active = null;
         $opened = '';
         $types = ['departure', 'return', 'transfer'];
@@ -48,6 +40,14 @@ final class OperationalValidator
                     if ($active !== null) {
                         $add('operation_overlap', $p, "Překryv provozních úseků: $active a $type.");
                     } else { $active = $type; $opened = $p; }
+                }
+                $first = $i === 0 && $j === 0;
+                $last = $i === count($data->trips)-1 && $j === count($trip->stops)-1;
+                if (property_exists($stop,'depot') && !(($first && in_array('departure_start',$events,true)) || ($last && in_array('return_end',$events,true)))) {
+                    $add('technical_boundary', "/trips/$i/stops/$j/depot", 'Depo pouze na krajní zastávce výjezdu nebo zátahu.');
+                }
+                if (!isset($stop->time) && $incoming === null && $active === null) {
+                    $add('missing_time', "/trips/$i/stops/$j/time", 'Pravidelná jízda vyžaduje čas.');
                 }
                 if (in_array('chain', $events, true)) {
                     $next = $data->trips[$i+1] ?? null;
