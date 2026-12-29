@@ -22,9 +22,9 @@ echo "8 import preview checks passed\n";
 $dir=getenv('VOZAKY_REAL_FIXTURES');
 if($dir!==false && $dir!==''){
     $names=['261224-10-55.json','261225-25-2.json','261229-1-3.json','261231-6-58.json','270102-17-21.json'];
-    $admin=new \\Vozaky\\AuthorizedCirculations($s,new \\Vozaky\\Catalog(new StoragePaths("$b/storage","$b/public")),\\Vozaky\\Role::Admin);
-    $user=new \\Vozaky\\AuthorizedCirculations($s,new \\Vozaky\\Catalog(new StoragePaths("$b/storage","$b/public")),\\Vozaky\\Role::User);
-    $guest=new \\Vozaky\\AuthorizedCirculations($s,new \\Vozaky\\Catalog(new StoragePaths("$b/storage","$b/public")),\\Vozaky\\Role::Guest);
+    $admin=new \Vozaky\AuthorizedCirculations($s,new \Vozaky\Catalog(new StoragePaths("$b/storage","$b/public")),\Vozaky\Role::Admin);
+    $user=new \Vozaky\AuthorizedCirculations($s,new \Vozaky\Catalog(new StoragePaths("$b/storage","$b/public")),\Vozaky\Role::User);
+    $guest=new \Vozaky\AuthorizedCirculations($s,new \Vozaky\Catalog(new StoragePaths("$b/storage","$b/public")),\Vozaky\Role::Guest);
     foreach($names as $name){
         $raw=file_get_contents($dir.DIRECTORY_SEPARATOR.$name);
         check($raw!==false,$name.' readable');
@@ -50,7 +50,7 @@ if($dir!==false && $dir!==''){
         check(abs($m['mileage']['total']['known_km']-$sum)<1e-8,$name.' total');
         check(abs($m['mileage']['personal']['known_km']-$personal)<1e-8,$name.' personal');
         check($m['mileage']['total']['unknown_segments']===$unknown,$name.' unknown');
-        $renderer=new \\Vozaky\\TimetableRenderer();
+        $renderer=new \Vozaky\TimetableRenderer();
         check(str_contains($renderer->render($m),'class="mileage-summary"'),$name.' admin render');
         check(!str_contains($renderer->render($u),'class="mileage-summary"'),$name.' user render');
         check($p->inspect($raw)['preview']['exists'],$name.' stored');
