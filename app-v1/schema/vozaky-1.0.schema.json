@@ -65,6 +65,14 @@
       ],
       "minimum": 0,
       "description": "Technical distance after the last documented stop; absent means not recorded, null means known movement with unknown distance."
+    },
+    "departure_personal": {
+      "type": "boolean",
+      "description": "Explicitly confirms personal technical movement; absent means not confirmed."
+    },
+    "return_personal": {
+      "type": "boolean",
+      "description": "Explicitly confirms personal technical movement; absent means not confirmed."
     }
   },
   "$defs": {
