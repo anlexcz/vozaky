@@ -94,5 +94,21 @@ foreach([$g,$u] as $v)check(denied(fn()=>$v->mileage($d->date,$l,58)),'published
 check($a->raw($d->date,$l,58)!==null,'admin raw');
 $d->date='2027-01-01';$a->save(json_encode($d));
 check($g->catalog()['dates']===['2026-12-31'],'hidden dates filtered');
+$x=json_decode(file_get_contents(__DIR__.'/fixtures/02-vyjezd-zatah.json'),true);
+$x['order']=999;$x['public']=false;
+$x['trips'][0]['stops'][0]['depot']=.220;
+$x['trips'][0]['stops'][3]['loop']=.306;
+$x['trips'][0]['stops'][3]['depot']=.655;
+unset($x['trips'][0]['stops'][3]['time']);
+$r=$a->save(json_encode($x));
+$a->setPublic($x['date'],6,999,true,$r['hash']);
+foreach([$g,$u,$a] as $i=>$v){
+    $detail=$v->detail($x['date'],6,999);
+    check(array_key_exists('depot',$detail['trips'][0]['stops'][0])===($i===2),'technical departure privacy');
+    check(array_key_exists('loop',$detail['trips'][0]['stops'][3])===($i===2),'loop privacy');
+    $html=(new \Vozaky\TimetableRenderer())->render($v->timetable($x['date'],6,999));
+    check(str_contains($html,'Smyčka:')===($i===2),'loop HTML privacy');
+    check(str_contains($html,'Depo:')===($i===2),'depot HTML privacy');
+}
 echo "$count authorized circulation checks passed\n";
 }finally{cleanup($b);}
