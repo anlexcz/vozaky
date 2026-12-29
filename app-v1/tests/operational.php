@@ -38,19 +38,28 @@ $d->trips[0]->stops[0]->events=['departure_start'];
 $d->trips[0]->stops[1]->events=['return_start','departure_end'];
 $d->trips[1]->stops[1]->events=['return_end'];
 check($v->validate(json_encode($d))['valid'],'close before open regardless of array order');
-// VZ-05B: technical depot movements belong to the operational sections.
-$d=json_decode($raw);
-$d->trips[0]->stops[0]->events=['departure_start'];
-$d->trips[0]->stops[1]->events=['departure_end','chain'];
-$d->trips[1]->stops[0]->events=['return_start'];
-$last=$d->trips[1]->stops[1];
-unset($last->events);
-$last->name='Vozovna Kobylisy';
-$d->trips[1]->stops[]=(object)['name'=>'Depo KO','time'=>$last->time,'km'=>0.655,'events'=>['return_end']];
-check($v->validate(json_encode($d,JSON_THROW_ON_ERROR))['valid'],'return includes depot movement');
-$last->events=['return_end'];
-unset($d->trips[1]->stops[2]->events);
-$r=$v->validate(json_encode($d,JSON_THROW_ON_ERROR));
-check(!$r['valid'] && in_array('return_not_final',array_column($r['errors'],'code'),true),'premature return end before depot');
+// VZ-05H.2: technical distances are outside stops.
+$d=json_decode(file_get_contents(__DIR__.'/fixtures/02-vyjezd-zatah.json'));
+$d->departure_km=0.220;
+$d->return_km=0.655;
+$d->trips[0]->stops[3]->name='Vozovna Kobylisy';
+check($v->validate(json_encode($d))['valid'],'technical distances with boundaries');
+$d->return_km=null;
+check($v->validate(json_encode($d))['valid'],'unknown technical distance');
+$d->return_km=0;
+check($v->validate(json_encode($d))['valid'],'zero technical distance');
+foreach(['Depo KO','Vrata KO'] as $name){
+    $x=clone $d;
+    $x=json_decode(json_encode($x));
+    $x->trips[0]->stops[3]->name=$name;
+    $r=$v->validate(json_encode($x));
+    check(!$r['valid'] && in_array('internal_stop',array_column($r['errors'],'code'),true),'internal point rejected');
+}
+foreach(['departure_km','return_km'] as $field){
+    $x=json_decode($raw);
+    $x->$field=null;
+    $r=$v->validate(json_encode($x));
+    check(!$r['valid'] && in_array('technical_boundary',array_column($r['errors'],'code'),true),'missing boundary '.$field);
+}
 check(!$v->validate('{}')['valid'],'structural gate');
 echo "$count operational checks passed\n";
