@@ -59,3 +59,13 @@ test('technical depot sections survive personal filtering and cross-trip boundar
  assert.equal(m.rows.find(r=>r.name==='B'&&r.line==='6').section,'departure');
  assert.ok(m.segments.every(s=>!s.tableAllowed));
 });
+
+test('untimed return preserves personal scope and hides distance fields',()=>{
+ const d=input();d.trips[1].stops[2].events=['return_start'];
+ const end=d.trips[1].stops[3];end.events=['return_end','duty_end'];delete end.time;end.loop=.306;end.depot=.655;
+ const a=adaptCirculation(d);assert.equal(a.trips[1].stops[3].time,null);
+ assert.ok(!('loop' in a.trips[1].stops[3])&&!('depot' in a.trips[1].stops[3]));
+ const m=buildCirculationModel(d);assert.equal(m.invalidDuty,false);assert.equal(m.to,null);
+ assert.ok(m.rows.some(r=>r.name==='E'&&r.section==='return'&&r.departure===null));
+ delete d.trips[0].stops[0].time;assert.throws(()=>adaptCirculation(d));
+});
