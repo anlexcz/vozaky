@@ -45,3 +45,17 @@ test('same occurrence break start and end preserves interval',()=>{
  const d=input();d.trips[0].stops[2].events=['chain'];d.trips[1].stops[0].events=['break_start','break_end'];d.trips[1].stops[0].arrival='24:05';
  assert.ok(buildCirculationModel(d).rows.some(r=>r.kind==='break'&&r.minutes===undefined&&r.label==='BP · 10 min'));
 });
+
+test('technical depot sections survive personal filtering and cross-trip boundaries',()=>{
+ const d=input();
+ d.trips[0].stops[0].events=['departure_start'];
+ d.trips[0].stops[1].events.push('departure_end');
+ d.trips[1].stops[1].events=['return_start'];
+ d.trips[1].stops[2].events=[];
+ d.trips[1].stops[3].events=['return_end','duty_end'];
+ const m=buildCirculationModel(d);
+ assert.equal(m.rows.find(r=>r.name==='D').section,'return');
+ assert.equal(m.rows.find(r=>r.name==='E').section,'return');
+ assert.equal(m.rows.find(r=>r.name==='B'&&r.line==='6').section,'departure');
+ assert.ok(m.segments.every(s=>!s.tableAllowed));
+});
