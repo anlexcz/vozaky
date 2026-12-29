@@ -15,7 +15,8 @@ check($r['preview']['stops']===array_sum(array_map(fn($t)=>count($t['stops']),$d
 check(!$r['preview']['exists']&&!$r['preview']['public_on_import'],'new private');
 check($r['preview']['input_hash']===hash('sha256',$raw),'hash');
 check($s->read($d['date'],$d['trips'][0]['line'],$d['order'])===null,'no write');
-$s->save($raw);check($p->inspect($raw)['preview']['exists'],'existing');
+$saved=$s->save($raw);check($saved['status']==='created','synthetic created');check($p->inspect($raw)['preview']['exists'],'existing');
+check($s->delete($d['date'],$d['trips'][0]['line'],$d['order'],$saved['hash'])['status']==='deleted','synthetic cleanup before real fixtures');
 echo "8 import preview checks passed\n";
 
 // VZ-05H.5: synthetic untimed technical return through the complete import path.
@@ -47,7 +48,8 @@ if($dir!==false && $dir!==''){
         check($r['valid'],$name.' validation: '.json_encode($r['errors']??[],JSON_UNESCAPED_UNICODE));
         $d=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
         $date=$d['date'];$line=$d['trips'][0]['line'];$order=$d['order'];
-        $admin->save($raw);
+        $saved=$admin->save($raw);
+        check($saved['status']==='created',$name.' save: '.$saved['status']);
         check($guest->detail($date,$line,$order)===null,$name.' private');
         $m=$admin->timetable($date,$line,$order);
         $u=$user->timetable($date,$line,$order);
