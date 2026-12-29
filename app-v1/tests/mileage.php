@@ -82,4 +82,19 @@ foreach(glob(__DIR__.'/fixtures/*.json') as $f) {
         check(array_sum(array_map(fn($v)=>$v[$key]['unknown_segments'],$r[$partition]))===$r[$key]['unknown_segments'],'partition unknown');
     }
 }
+// VZ-05E: distances are data, not notes visible to ordinary users.
+$d=json_decode($chain,true);
+foreach (['3,000 km','655 m','0.655km','2 kilometry'] as $note) {
+    $d['note']=$note;
+    $v=(new Vozaky\Validator())->validate(json_encode($d,JSON_THROW_ON_ERROR));
+    check(!$v['valid'] && in_array('distance_in_note',array_column($v['errors'],'code'),true),'root distance note');
+}
+$d['note']='Pobyt 5 min, linka 93.';
+$d['trips'][1]['stops'][0]['note']='Smyčka 402 m.';
+$v=(new Vozaky\Validator())->validate(json_encode($d,JSON_THROW_ON_ERROR));
+check(!$v['valid'] && in_array('/trips/1/stops/0/note',array_column($v['errors'],'path'),true),'stop distance note');
+$d['trips'][1]['stops'][0]['note']='Smyčka dle číselníku.';
+$d['trips'][1]['stops'][0]['km']=0.402;
+$r=$a->summarize(json_encode($d,JSON_THROW_ON_ERROR));
+check(abs($r['total']['known_km']-3.402)<1e-9,'distance in km only');
 echo "Mileage checks passed\n";
