@@ -27,14 +27,14 @@ final class CirculationValidator
             $lines[(string)(int)$trip->line] = true;
             foreach ($trip->stops as $j => $stop) {
                 $p = "$path/stops/$j";
-                $arrival = $stop->arrival ?? $stop->time;
-                if (strcmp($arrival, $stop->time) > 0) {
+                $arrival = $stop->arrival ?? $stop->time ?? null;
+                if ($arrival !== null && isset($stop->time) && strcmp($arrival, $stop->time) > 0) {
                     $add('arrival_after_departure', "$p/arrival", 'Příjezd je později než odjezd.');
                 }
-                if ($previous !== null && strcmp($arrival, $previous) < 0) {
+                if ($arrival !== null && $previous !== null && strcmp($arrival, $previous) < 0) {
                     $add('chronology', "$p/".(isset($stop->arrival) ? 'arrival' : 'time'), 'Čas předchází odjezdu z předchozího bodu.');
                 }
-                $previous = $stop->time;
+                $previous = $stop->time ?? $arrival ?? $previous;
             }
         }
         $declared = array_map(static fn($n)=>(int)$n, $data->lines);
