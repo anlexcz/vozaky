@@ -4,15 +4,26 @@ export function mountImport(root, request) {
     preview=root.querySelector('#import-preview'), diagnostics=root.querySelector('#import-diagnostics'),
     confirm=root.querySelector('#import-confirm');
   let generation=0, pending=null, busy=false;
+  const editor=root.querySelector('#import-editor');
+  const check=root.querySelector('#import-check');
+  const fresh=root.querySelector('#import-new');
   const reset=()=>{pending=null;confirm.disabled=true;preview.replaceChildren();diagnostics.replaceChildren();};
   const item=(label,value)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=String(value);preview.append(dt,dd);};
+  async function validateText(json){
+    const g=++generation;reset();status.textContent='Kontroluji JSON…';
+    try{const r=await request('validate',{json});if(g!==generation)return;const v=r.body;for(const d of [...(v.errors??[]),...(v.warnings??[])]){const li=document.createElement('li');li.textContent=(d.path??'')+' '+d.message;diagnostics.append(li);}if(!v.valid||!v.preview){status.textContent='JSON není validní.';return;}const p=v.preview;for(const [k,val] of [['Datum',p.date],['Linky',p.lines.join(', ')],['Pořadí',p.order],['Jízdy',p.trips],['Zastávkové události',p.stops]])item(k,val);if(p.exists){status.textContent='Vozák již existuje. Použijte aktualizaci ve správě.';return;}pending=json;confirm.disabled=busy;status.textContent=v.warning_count?'Validní s upozorněními.':'Validní JSON.';}catch{if(g===generation)status.textContent='Kontrola selhala.';}
+  }
+  editor?.addEventListener('input',()=>{generation++;reset();status.textContent='Změny nejsou ověřeny.';});
+  check?.addEventListener('click',()=>validateText(editor.value));
+  fresh?.addEventListener('click',()=>{generation++;reset();file.value='';editor.value=JSON.stringify({version:'1.0',date:'',lines:[],order:1,public:false,trips:[]},null,2);status.textContent='Vyplňte údaje a ověřte JSON.';});
   file.addEventListener('change',async()=>{
     const g=++generation;reset();status.textContent='';
     const f=file.files[0];if(!f)return;
+    if(file.files.length>1){const files=[...file.files];pending=files;confirm.disabled=false;status.textContent=files.length+' souborů připraveno. Každý bude samostatně ověřen a importován neveřejně; existující se nepřepíší.';return;}
     if(f.size>8*1024*1024){status.textContent='Soubor je příliš velký.';return;}
     status.textContent='Kontroluji JSON…';
     try{
-      const json=await f.text();if(g!==generation)return;
+      const json=await f.text();if(g!==generation)return;if(editor)editor.value=json;
       const r=await request('validate',{json});if(g!==generation)return;
       const v=r.body;
       for(const d of [...(v.errors??[]),...(v.warnings??[])]){const li=document.createElement('li');li.textContent=(d.path??'')+' '+d.message;diagnostics.append(li);}
@@ -28,6 +39,7 @@ export function mountImport(root, request) {
     if(busy||pending===null)return;
     const g=generation,json=pending;busy=true;confirm.disabled=true;file.disabled=true;
     try{
+      if(Array.isArray(json)){const files=json;reset();let saved=0;for(const f of files){const li=document.createElement('li');try{if(f.size>8*1024*1024)throw Error('Soubor je příliš velký.');const r=await request('import',{json:await f.text()});const state=r.body.status; if(state==='created')saved++;li.textContent=f.name+': '+({created:'Uloženo',duplicate:'Identický vozák',conflict:'Existuje – nepřepsáno',invalid:'Nevalidní JSON'}[state]??'Import selhal');for(const d of r.body.validation?.errors??[]){const p=document.createElement('div');p.textContent=(d.path??'')+' '+d.message;li.append(p);}}catch(e){li.textContent=f.name+': '+e.message;}diagnostics.append(li);}status.textContent='Uloženo '+saved+' z '+files.length+' souborů.';return;}
       const r=await request('import',{json});
       if(g!==generation)return;
       if(r.body.status==='created'||r.body.status==='duplicate'){reset();status.textContent=r.body.status==='created'?'Vozák uložen.':'Vozák již existuje.';}
