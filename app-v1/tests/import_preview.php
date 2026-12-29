@@ -18,6 +18,21 @@ check($s->read($d['date'],$d['trips'][0]['line'],$d['order'])===null,'no write')
 $s->save($raw);check($p->inspect($raw)['preview']['exists'],'existing');
 echo "8 import preview checks passed\n";
 
+// VZ-05H.5: synthetic untimed technical return through the complete import path.
+$x=json_decode(file_get_contents(__DIR__.'/fixtures/02-vyjezd-zatah.json'),true);
+$x['trips'][0]['stops'][0]['depot']=.220;
+$x['trips'][0]['stops'][3]['loop']=.306;
+$x['trips'][0]['stops'][3]['depot']=.655;
+unset($x['trips'][0]['stops'][3]['time']);
+$x['order']=999;
+$raw=json_encode($x);
+check($p->inspect($raw)['valid'],'untimed technical import');
+$s->save($raw);
+$a=new \Vozaky\AuthorizedCirculations($s,new \Vozaky\Catalog(new StoragePaths("$b/storage","$b/public")),\Vozaky\Role::Admin);
+$m=$a->timetable($x['date'],6,999);
+check(abs($m['mileage']['personal']['known_km']-5.181)<1e-9,'technical personal total');
+check(str_contains((new \Vozaky\TimetableRenderer())->render($m),'Smyčka:'),'loop rendered');
+check(str_contains((new \Vozaky\TimetableRenderer())->render($m),'Depo:'),'depot rendered');
 // VZ-05G: optional real files remain outside the repository and production storage.
 $dir=getenv('VOZAKY_REAL_FIXTURES');
 if($dir!==false && $dir!==''){
@@ -39,17 +54,24 @@ if($dir!==false && $dir!==''){
         check($m!==null&&$u!==null,$name.' timetable');
         check(isset($m['mileage'])&&!isset($u['mileage']),$name.' mileage permission');
         $sum=0.0;$personal=0.0;$active=false;$bp=false;$unknown=0;
-        foreach($d['trips'] as $t)foreach($t['stops'] as $st){
+        foreach($d['trips'] as $ti=>$t)foreach($t['stops'] as $si=>$st){
+            $before=$active&&!$bp;
             if($st['km']===null)$unknown++;else{$sum+=$st['km'];if($active&&!$bp)$personal+=$st['km'];}
             $e=$st['events']??[];
             if(in_array('duty_end',$e,true))$active=false;
             if(in_array('break_start',$e,true))$bp=true;
             if(in_array('break_end',$e,true))$bp=false;
             if(in_array('duty_start',$e,true))$active=true;
+            $final=$ti===count($d['trips'])-1 && $si===count($t['stops'])-1 && in_array('return_end',$e,true);
+            foreach(['loop','depot'] as $field)if(array_key_exists($field,$st)){
+                if($st[$field]===null)$unknown++;else{$sum+=$st[$field];if($final?$before:($active&&!$bp))$personal+=$st[$field];}
+            }
         }
         check(abs($m['mileage']['total']['known_km']-$sum)<1e-8,$name.' total');
         check(abs($m['mileage']['personal']['known_km']-$personal)<1e-8,$name.' personal');
         check($m['mileage']['total']['unknown_segments']===$unknown,$name.' unknown');
+        foreach($user->detail($date,$line,$order)['trips'] as $trip)foreach($trip['stops'] as $stop)
+            check(!array_intersect(['km','loop','depot'],array_keys($stop)),$name.' distance privacy');
         $renderer=new \Vozaky\TimetableRenderer();
         check(str_contains($renderer->render($m),'class="mileage-summary"'),$name.' admin render');
         check(!str_contains($renderer->render($u),'class="mileage-summary"'),$name.' user render');
