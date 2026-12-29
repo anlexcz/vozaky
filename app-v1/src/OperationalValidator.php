@@ -14,6 +14,14 @@ final class OperationalValidator
             if (count($errors)>=100) return;
             $errors[] = compact('code', 'path', 'message');
         };
+        $first = $data->trips[0]->stops[0];
+        $lastTrip = $data->trips[count($data->trips)-1];
+        $last = $lastTrip->stops[count($lastTrip->stops)-1];
+        foreach (['departure_km'=>[$first,'departure_start'], 'return_km'=>[$last,'return_end']] as $field=>[$boundary,$event]) {
+            if (property_exists($data,$field) && !in_array($event,$boundary->events ?? [],true)) {
+                $add('technical_boundary', '/'.$field, 'Technická vzdálenost vyžaduje odpovídající událost na krajní zastávce.');
+            }
+        }
         $active = null;
         $opened = '';
         $types = ['departure', 'return', 'transfer'];
@@ -21,6 +29,10 @@ final class OperationalValidator
             foreach ($trip->stops as $j => $stop) {
                 $p = "/trips/$i/stops/$j/events";
                 $events = $stop->events ?? [];
+                // Explicit internal points are not passenger or documented manipulation stops.
+                if (preg_match('/^\s*(?:depo|vrata)(?:\s|$)/iu', $stop->name)) {
+                    $add('internal_stop', "/trips/$i/stops/$j/name", 'Vrata a depo nepatří do zastávkových dat.');
+                }
                 $incoming = $active;
                 foreach ($types as $type) {
                     if (!in_array($type.'_end', $events, true)) { continue; }
@@ -28,7 +40,7 @@ final class OperationalValidator
                         $add('operation_unmatched_end', $p, "Ukončení bez odpovídajícího začátku: $type.");
                     } else { $active = null; }
                     if ($type === 'return' && ($i !== count($data->trips)-1 || $j !== count($trip->stops)-1)) {
-                        $add('return_not_final', $p, 'Zátah musí končit posledním bodem oběhu.');
+                        $add('return_not_final', $p, 'Zátah musí končit poslední zastávkou oběhu.');
                     }
                 }
                 foreach ($types as $type) {
