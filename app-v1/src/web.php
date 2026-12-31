@@ -179,6 +179,9 @@ $logout = '<form method="post" action="/"><input type="hidden" name="csrf" value
 $accountMenu = '<details class="site-account"><summary>'.htmlspecialchars($identity->username ?? 'Účet', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').' ▾</summary><div class="site-account-items"><a href="https://tramstats.anlex.cz/">Účet v TramStats</a>'.$logout.'</div></details>';
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $escape = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$renderDetail = static function(array $model, string $date, string $back, string $label) use ($escape): string {
+    return '<div class="viewer-detail"><div class="viewer-detail-heading"><a class="detail-back" href="'.$escape($back).'">← '.$escape($label).'</a><div class="detail-identity"><h1>'.$escape(implode('+',$model['lines'])).' / '.$escape((string)$model['order']).'</h1><time datetime="'.$escape($date).'">'.$escape(date('j. n. Y',strtotime($date))).'</time></div></div>'.(new \Vozaky\TimetableRenderer())->render($model).'</div>';
+};
 if ($path !== '/admin' || $identity->role !== Role::Admin) {
     header('Content-Type: text/html; charset=utf-8');
     $account = $identity->role === Role::Guest ? '<a class="account-link" href="/?login=1">Přihlásit se</a>' : $accountMenu;
@@ -200,7 +203,7 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
                 $model = $service->timetable($date,(int)$line,(int)$order);
                 if ($model === null) { http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><a href="/">Zpět na katalog</a></div>'; }
                 else {
-                    $body = '<h1>'.$escape(implode('+',$model['lines'])).' / '.$model['order'].' · '.$escape($date).'</h1><a href="/'.$escape($date).'">Zpět na den</a>'.(new \Vozaky\TimetableRenderer())->render($model);
+                    $body = $renderDetail($model,$date,'/'.$date,'Zpět na den');
                 }
             } elseif ($dayRoute) {
                 $date = substr($path,1);
@@ -209,7 +212,7 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
                     $entry = $entries[0];
                     $model = $service->timetable($date,$entry['line'],$entry['order']);
                     if ($model === null) { http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><a href="/">Zpět na katalog</a></div>'; }
-                    else $body = '<h1>'.$escape(implode('+',$model['lines'])).' / '.$model['order'].' · '.$escape($date).'</h1><a href="/">Zpět na katalog</a>'.(new \Vozaky\TimetableRenderer())->render($model);
+                    else $body = $renderDetail($model,$date,'/','Zpět na katalog');
                 } elseif (!$entries) { http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><a href="/">Zpět na katalog</a></div>'; }
                 else $body = (new \Vozaky\CatalogRenderer())->render($service,['date'=>$date],true);
             } else $body = (new \Vozaky\CatalogRenderer())->render($service,$_GET);
