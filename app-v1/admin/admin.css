@@ -126,3 +126,13 @@ input[type=checkbox],input[type=radio]{min-height:0}
 
 /* VZ-07F.8 */
 .graphics-loading{width:min(100%,320px);aspect-ratio:9/16;margin:12px auto;background:var(--card);border:var(--edge);animation:graphics-pulse 1.4s ease-in-out infinite alternate}.graphics-loading[hidden],#graphics-retry[hidden]{display:none}.graphics-settings[inert]{opacity:.55}@keyframes graphics-pulse{from{opacity:.5}to{opacity:1}}@media(prefers-reduced-motion:reduce){.graphics-loading{animation:none}}
+
+/* VZ-07G.2C: match TramStats ts-login/ts-form geometry, retain local back link. */
+.login-page main{box-sizing:border-box;max-width:calc(28rem + 32px);margin:8vh auto var(--space-6);padding:0 16px}
+.login-panel{padding:var(--space-4)}
+.login-panel h1{margin:var(--space-3) 0 var(--space-4)}
+.login-form{grid-template-columns:minmax(0,1fr);gap:var(--space-3)}
+.login-form label{gap:var(--space-1);min-width:0;color:var(--muted);font-size:var(--font-size-data);font-weight:600}
+.login-form input:not([type=hidden]){min-width:0;font-size:var(--font-size-body);font-weight:400}
+.login-form .control-primary{font-weight:600}
+@media(max-width:767px){.login-panel{padding:var(--space-3)}}
