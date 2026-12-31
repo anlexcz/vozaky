@@ -15,15 +15,15 @@ export function mountImport(root, request) {
   }
   editor?.addEventListener('input',()=>{generation++;reset();status.textContent='Změny nejsou ověřeny.';});
   check?.addEventListener('click',()=>validateText(editor.value));
-  fresh?.addEventListener('click',()=>{generation++;reset();file.value='';editor.value=JSON.stringify({version:'1.0',date:'',lines:[],order:1,public:false,trips:[]},null,2);status.textContent='Vyplňte údaje a ověřte JSON.';});
+  fresh?.addEventListener('click',()=>{generation++;reset();file.value='';editor.value=JSON.stringify({version:'1.0',date:'',lines:[],order:1,public:false,trips:[]},null,2);editor.dispatchEvent(new Event('json-editor-refresh'));status.textContent='Vyplňte údaje a ověřte JSON.';});
   file.addEventListener('change',async()=>{
     const g=++generation;reset();status.textContent='';
-    const f=file.files[0];if(editor)editor.value='';if(!f)return;
+    const f=file.files[0];if(editor){editor.value='';editor.dispatchEvent(new Event('json-editor-refresh'));}if(!f)return;
     if(file.files.length>1){const files=[...file.files];pending=files;confirm.disabled=false;status.textContent=files.length+' souborů připraveno. Každý bude samostatně ověřen a importován neveřejně; existující se nepřepíší.';return;}
     if(f.size>8*1024*1024){status.textContent='Soubor je příliš velký.';return;}
     status.textContent='Kontroluji JSON…';
     try{
-      const json=await f.text();if(g!==generation)return;if(editor)editor.value=json;
+      const json=await f.text();if(g!==generation)return;if(editor){editor.value=json;editor.dispatchEvent(new Event('json-editor-refresh'));}
       const r=await request('validate',{json});if(g!==generation)return;
       const v=r.body;
       for(const d of [...(v.errors??[]),...(v.warnings??[])]){const li=document.createElement('li');li.textContent=(d.path??'')+' '+d.message;diagnostics.append(li);}

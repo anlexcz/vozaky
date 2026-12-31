@@ -16,7 +16,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
     file.disabled=busy||!current;remove.disabled=busy||!current;publish.disabled=busy||!current||current.invalid;
     update.disabled=busy||!current||pending===null;
   }
-  function clear(){if(editorPanel)editorPanel.hidden=true;if(editor)editor.value='';resetGraphics();current=null;pending=null;selection++;file.value='';summary.replaceChildren();diagnostics.replaceChildren();controls();}
+  function clear(){if(editorPanel)editorPanel.hidden=true;if(editor){editor.value='';editor.dispatchEvent(new Event('json-editor-refresh'));}resetGraphics();current=null;pending=null;selection++;file.value='';summary.replaceChildren();diagnostics.replaceChildren();controls();}
   async function open(identity){
     const g=++generation;id={...identity};clear();status.textContent='Načítám…';
     try{
@@ -31,7 +31,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
     }catch{if(g===generation)status.textContent='Detail nelze načíst.';}
     finally{if(g===generation)controls();}
   }
-  edit?.addEventListener('click',()=>{editorPanel.hidden=false;editor.value=current.raw??JSON.stringify(current.data,null,2);});
+  edit?.addEventListener('click',()=>{editorPanel.hidden=false;editor.value=current.raw??JSON.stringify(current.data,null,2);editor.dispatchEvent(new Event('json-editor-refresh'));});
   download?.addEventListener('click',()=>{const blob=new Blob([current.raw??JSON.stringify(current.data,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=id.date.replaceAll('-','').slice(2)+'-'+id.line+'-'+id.order+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});
   editor?.addEventListener('input',()=>{selection++;pending=null;controls();status.textContent='Změny nejsou ověřeny.';});
   check?.addEventListener('click',async()=>{const g=generation,s=++selection;pending=null;controls();diagnostics.replaceChildren();try{const json=editor.value,r=await request('validate',{json});if(g!==generation||s!==selection)return;for(const d of [...(r.body.errors??[]),...(r.body.warnings??[])]){const li=document.createElement('li');li.textContent=(d.path??'')+' '+d.message;diagnostics.append(li);}if(!r.body.valid||!sameIdentity(id,r.body.identity)){status.textContent='Neplatný JSON nebo změněná identita.';return;}pending=json;status.textContent='Změny ověřeny. Pro uložení zvolte Aktualizovat.';}catch{if(g===generation&&s===selection)status.textContent='Kontrola selhala.';}finally{controls();}});
