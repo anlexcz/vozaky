@@ -108,7 +108,24 @@ final class TimetableRenderer
         $html.='<p class="timetable-scroll-hint">Další jízdy zobrazíš posunutím tabulky do strany.</p>';
         $html.='<div class="timetable-scroll" tabindex="0" role="region" aria-label="Vozový jízdní řád"><table class="timetable"><caption>Vozový jízdní řád</caption><thead><tr><th scope="col">Zastávka</th>';
         foreach($d['columns'] as $c){
-            $html.='<th scope="col">'.self::e(implode(' → ',$c['lines'])).'</th>';
+            $operations=[];
+            $rows=array_keys($c['cells']);
+            foreach($c['cells'] as $cell) foreach($cell['parts'] as $part){
+                foreach(['incoming_operation','outgoing_operation'] as $key){
+                    $type=$part[$key]??null;
+                    if(isset(self::OPERATIONS[$type??'']))$operations[$type]=self::OPERATIONS[$type];
+                }
+                foreach($part['events']??[] as $event){
+                    foreach(self::OPERATIONS as $type=>$label){
+                        if($event===$type.'_start'||$event===$type.'_end')$operations[$type]=$label;
+                    }
+                }
+            }
+            $direction=count($rows)>1 ? ($rows[0]<end($rows)?'Dolů':'Nahoru') : '';
+            $html.='<th scope="col"><span class="timetable-header-line">'.self::e(implode(' → ',$c['lines'])).'</span>';
+            if($direction!=='')$html.='<span class="timetable-header-direction">'.$direction.'</span>';
+            if($operations)$html.='<span class="timetable-header-operation">'.self::e(implode(' · ',$operations)).'</span>';
+            $html.='</th>';
         }
         $html.='</tr></thead><tbody>';
         foreach($d['rows'] as $i=>$row){
