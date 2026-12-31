@@ -48,7 +48,7 @@ test('admin lifecycle', async ({page}) => {
   await login(page);
   const existing = await page.request.get(base+'/?'+query);
   expect(existing.status(), 'Test identity must not already exist').toBe(404);
-  page.on('dialog', d=>d.accept());
+  const dialog=page.locator('dialog.operation-dialog');
   const row = page.locator('#catalog-rows tr').filter({has:page.getByRole('cell',{name:String(data.order),exact:true})});
   try {
     await page.getByRole('button',{name:'Import JSON',exact:true}).click();
@@ -57,7 +57,11 @@ test('admin lifecycle', async ({page}) => {
     await expect(page.getByRole('link',{name:'Specifikace JSON 1.0'}).first()).toBeVisible();
     await page.locator('#import-new').click();
     await expect(page.locator('#import-editor')).toHaveValue(/"version"/);
+    await expect(page.locator('.json-editor-paint').first()).toContainText('version');
+    await page.locator('#import-editor').fill(' '.repeat(200001));
+    await expect(page.locator('.json-editor-wrap').first()).toHaveClass(/json-editor-plain/);
     await page.locator('#import-editor').fill(JSON.stringify(data));
+    await expect(page.locator('.json-editor-wrap').first()).not.toHaveClass(/json-editor-plain/);
     await page.locator('#import-check').click();
     await expect(page.locator('#import-confirm')).toBeEnabled();
     await page.locator('#import-confirm').click();
@@ -81,7 +85,7 @@ test('admin lifecycle', async ({page}) => {
       expect(await catalogue.text()).toContain('href="/'+identity.date+'/'+identity.line+'-'+identity.order+'"');
     } finally { await guest.close(); }
 
-    await row.getByRole('button',{name:'Otevřít'}).click();
+    await row.getByRole('button',{name:/Otevřít vozák/}).click();
     await expect(page.locator('#detail-publish')).toHaveText('Zveřejnit vozák');
     // VZ-04: real browser, real fonts, canvas and PNG download.
     await page.locator('#detail-graphics').click();
@@ -109,12 +113,19 @@ test('admin lifecycle', async ({page}) => {
     await expect(page.locator('#graphics-photo-status')).toHaveText('Fotografie načtena.');
     await page.locator('#graphics-photo-clear').click();
     await expect(page.locator('#graphics-photo-status')).toHaveText('');
-    await page.getByRole('button',{name:'Zpět na katalog'}).click();
+    await page.getByRole('button',{name:/Zpět na katalog/}).click();
     await expect(page.locator('#graphics-preview canvas')).toHaveCount(0);
     await expect(page.locator('#graphics-stop-list')).toBeEmpty();
-    await row.getByRole('button',{name:'Otevřít'}).click();
+    await row.getByRole('button',{name:/Otevřít vozák/}).click();
     await expect(page.locator('#detail-publish')).toBeEnabled();
     await page.locator('#detail-publish').click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button',{name:'Zrušit'})).toBeFocused();
+    await dialog.getByRole('button',{name:'Zrušit'}).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('#detail-publish')).toHaveText('Zveřejnit vozák');
+    await page.locator('#detail-publish').click();
+    await dialog.getByRole('button',{name:'Potvrdit'}).click();
     await expect(page.locator('#graphics-panel')).toBeHidden();
     await expect(page.locator('#detail-publish')).toHaveText('Skrýt vozák');
     const publicContext = await page.context().browser().newContext();
@@ -139,6 +150,7 @@ test('admin lifecycle', async ({page}) => {
     await page.locator('#detail-check').click();
     await expect(page.locator('#detail-update')).toBeEnabled();
     await page.locator('#detail-update').click();
+    await dialog.getByRole('button',{name:'Aktualizovat'}).click();
     await expect(page.locator('#detail-status')).toHaveText('Změna uložena.');
     expect(await (await page.request.get(detailUrl)).text()).toContain('Playwright update');
     const [jsonDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#detail-export').click()]);
@@ -148,6 +160,7 @@ test('admin lifecycle', async ({page}) => {
     finally {await anonymous.close();}
     await expect(page.locator('#detail-publish')).toHaveText('Skrýt vozák');
     await page.locator('#detail-publish').click();
+    await dialog.getByRole('button',{name:'Potvrdit'}).click();
     await expect(page.locator('#detail-publish')).toHaveText('Zveřejnit vozák');
     await expect(page.locator('#detail-publish')).toBeEnabled();
     const csrf = await page.locator('meta[name=csrf]').getAttribute('content');
@@ -156,6 +169,7 @@ test('admin lifecycle', async ({page}) => {
     const stale = await page.request.post(base+'/?api=1&action=publish',{headers:{Origin:base,'X-CSRF-Token':csrf},data:{...identity,public:true,hash:'0'.repeat(64)}});
     expect(stale.status()).toBe(409);
     await page.locator('#detail-delete').click();
+    await dialog.getByRole('button',{name:'Smazat'}).click();
     await expect(page.locator('#detail-status')).toHaveText('Vozák odstraněn.');
     await page.getByRole('button',{name:'Vozáky',exact:true}).click();
     await expect(row).toHaveCount(0);
@@ -209,7 +223,7 @@ test('administration landing page and navigation', async ({page}) => {
   await page.getByRole('button',{name:"Uložené vozáky"}).click();
   await expect(page.getByRole('heading',{name:'Uložené vozáky'})).toBeVisible();
   await page.getByRole('button',{name:'Správa',exact:true}).click();
-  await page.getByRole('button',{name:"Import vozáku"}).click();
+  await page.getByRole('button',{name:"Import a vytvoření"}).click();
   await expect(page.getByRole('heading',{name:'Import a vytvoření vozáku'})).toBeVisible();
   await page.getByRole('button',{name:'Správa',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Správa vozáků'})).toBeVisible();
@@ -228,12 +242,13 @@ test('batch import preserves existing records and reports individual outcomes', 
     await page.getByRole('button',{name:'Import JSON',exact:true}).click();
     await page.locator('#import-file').setInputFiles([file('a.json',a),file('b.json',b),file('invalid.json',{})]);
     await page.locator('#import-confirm').click();
-    await expect(page.locator('#import-status')).toHaveText('Uloženo 2 z 3 souborů.');
+    await expect(page.locator('#import-status')).toContainText('Uloženo 2 z 3 souborů.');
     await expect(page.locator('#import-diagnostics')).toContainText('invalid.json: Nevalidní JSON');
+    await expect(page.locator('.admin-toast')).toHaveCount(0);
     const before=await (await page.request.get(url(ids[0]))).json();
     await page.locator('#import-file').setInputFiles([file('same.json',a),file('changed.json',{...a,note:'must not overwrite'})]);
     await page.locator('#import-confirm').click();
-    await expect(page.locator('#import-status')).toHaveText('Uloženo 0 z 2 souborů.');
+    await expect(page.locator('#import-status')).toContainText('Uloženo 0 z 2 souborů.');
     await expect(page.locator('#import-diagnostics')).toContainText('Identický vozák');
     await expect(page.locator('#import-diagnostics')).toContainText('Existuje – nepřepsáno');
     expect((await (await page.request.get(url(ids[0]))).json()).hash).toBe(before.hash);
