@@ -144,3 +144,6 @@ input[type=checkbox],input[type=radio]{min-height:0}
 .site-account-items a:focus-visible,.site-account-items button:focus-visible{background:var(--surface-hover);outline:2px solid var(--accent);outline-offset:-2px}
 @media(768px <= width < 1200px){.top{gap:var(--space-3)}.site-desktop a{padding-inline:var(--space-2)}}
 @media(width < 768px){html{scroll-padding-bottom:calc(var(--navigation-height) + var(--space-2))}body:not(.login-page)>main{padding-bottom:calc(var(--navigation-height) + var(--space-6))}.site-mobile{box-sizing:border-box;min-height:var(--navigation-height)}.site-mobile a{padding-inline:var(--space-1)}.top>.account-link{display:flex;align-items:center;min-height:var(--touch-height)}}
+
+/* VZ-07G.4D: native readable editor in forced-colors mode. */
+@media(forced-colors:active){.json-editor-wrap{grid-template-columns:minmax(0,1fr);border-color:CanvasText}.json-editor-wrap textarea{grid-column:1;color:CanvasText!important;-webkit-text-fill-color:CanvasText;caret-color:CanvasText;background:Canvas!important}.json-editor-wrap pre{display:none}.json-editor-wrap:focus-within{outline-color:Highlight}}
