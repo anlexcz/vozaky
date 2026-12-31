@@ -25,7 +25,17 @@ final class TimetableRenderer
 
     private function part(array $p,bool $showMileage):string
     {
-        $html='<div class="timetable-part"><span class="timetable-times">';
+        $classes=['timetable-part'];
+        $incoming=$p['incoming_personal']??null;
+        $outgoing=$p['outgoing_personal']??null;
+        $states=[];
+        if(isset($p['arrival']))$states[]=$incoming;
+        if(isset($p['time']))$states[]=$outgoing;
+        if(!$states)$states=[$incoming,$outgoing];
+        $unique=array_unique($states,SORT_REGULAR);
+        if(count($unique)===1 && in_array($unique[0],['personal','break'],true))$classes[]='part-state-'.$unique[0];
+        if(array_intersect($p['events']??[],['duty_start','duty_end','break_start','break_end']))$classes[]='part-duty-boundary';
+        $html='<div class="'.implode(' ',$classes).'"><span class="timetable-times">';
         if(isset($p['arrival']))$html.=$this->time($p,$p['arrival'],'Příjezd','incoming',true);
         if(isset($p['time']))$html.=$this->time($p,$p['time'],'Odjezd','outgoing',false);
         if(!isset($p['time'],$p['arrival']) && !isset($p['time']) && !isset($p['arrival']))$html.='—';
@@ -139,7 +149,7 @@ final class TimetableRenderer
             foreach($d['columns'] as $c){
                 $cell=$c['cells'][$i]??null;
                 if($cell===null){$html.='<td class="timetable-empty"></td>';continue;}
-                $html.='<td'.($cell['first']||$cell['last']?' class="timetable-terminal"':'').'>';
+                $html.='<td class="timetable-filled'.($cell['first']||$cell['last']?' timetable-terminal':'').'">';
                 foreach($cell['parts'] as $p){
                     $html.=$this->part($p,$showMileage);
                 }
