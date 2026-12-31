@@ -17,7 +17,7 @@ async function login(page) {
   await page.goto(base+'/?login=1');
   await page.getByLabel('Uživatelské jméno').fill(username);
   await page.getByLabel('Heslo',{exact:true}).fill(password);
-  await page.getByRole('button',{name:'Přihlásit se'}).click();
+  await page.getByRole('button',{name:'Přihlásit',exact:true}).click();
   await page.goto(base+'/admin');
   await expect(page.locator('#admin-root')).toBeVisible();
 }
@@ -38,7 +38,8 @@ test('authentication boundary', async ({page}) => {
   expect(cookie.httpOnly).toBe(true);
   expect(cookie.sameSite).toBe('Strict');
   expect(cookie.domain).toBe('vozaky.local');
-  await page.getByRole('button',{name:'Odhlásit se'}).click();
+  await page.locator('.top .site-account summary').click();
+  await page.locator('.top .site-account').getByRole('button',{name:'Odhlásit se',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Přehled vozáků'})).toBeVisible();
   expect((await page.request.get(base+'/?'+query)).status()).toBe(401);
   const replay = await page.request.get(base+'/?'+query,{headers:{Cookie:'vozaky_session='+cookie.value}});
@@ -270,6 +271,15 @@ test('local fonts actually load', async ({page}) => {
 
 test('administration landing page and navigation', async ({page}) => {
   await login(page);
+  await expect(page.locator('.site-desktop')).toHaveCount(1);
+  await expect(page.locator('.site-mobile')).toHaveCount(1);
+  await expect(page.locator('.site-account')).toHaveCount(1);
+  await expect(page.locator('#admin-root .site-nav, #admin-root .site-account')).toHaveCount(0);
+  for (const nav of ['.site-desktop','.site-mobile']) {
+    await expect(page.locator(nav+' a[aria-current="page"]')).toHaveCount(1);
+    await expect(page.locator(nav+' a[aria-current="page"]')).toHaveAttribute('href','/admin');
+    await expect(page.locator(nav+' a[href="https://tramstats.anlex.cz/"]')).toHaveCount(1);
+  }
   await expect(page.getByRole('heading',{name:'Správa vozáků'})).toBeVisible();
   await expect(page.locator('[data-view=catalog]')).toBeHidden();
   await page.getByRole('button',{name:"Uložené vozáky"}).click();
