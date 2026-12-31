@@ -1,2 +1,8 @@
 /* VZ-07C.1 — shared TramStats design tokens */
 :root{color-scheme:dark;--accent:#ff3636;--bg:#222428;--surface:#1a1c20;--panel:var(--surface);--card:#24262b;--line:#393c43;--text:#f4f4f6;--ink:var(--text);--muted:#a5abb5;--control-bg:#292c31;--control-border:#41454d;--surface-hover:#30333a;--link:#28c7c7;--success:#47be7e;--warning:#f2c94c;--error:#ff5c5c;--page-gutter:24px}
+
+@font-face{font-family:Barlow;src:url('/?asset=Barlow-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Barlow;src:url('/?asset=Barlow-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap}
+@font-face{font-family:Barlow;src:url('/?asset=Barlow-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:"Bebas Neue";src:url('/?asset=BebasNeue-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+:root{--font-body:Barlow,Arial,sans-serif;--font-brand:"Bebas Neue","Arial Narrow",sans-serif;--font-size-body:15px;--font-size-data:14px;--font-size-small:12px;--font-size-heading:28px;--font-size-brand:32px;--icon-size:20px;font-family:var(--font-body);font-size:16px}
