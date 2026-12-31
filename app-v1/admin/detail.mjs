@@ -34,7 +34,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
   edit?.addEventListener('click',()=>{editorPanel.hidden=false;editor.value=current.raw??JSON.stringify(current.data,null,2);editor.dispatchEvent(new Event('json-editor-refresh'));});
   download?.addEventListener('click',()=>{const blob=new Blob([current.raw??JSON.stringify(current.data,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=id.date.replaceAll('-','').slice(2)+'-'+id.line+'-'+id.order+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});
   editor?.addEventListener('input',()=>{selection++;pending=null;controls();status.textContent='Změny nejsou ověřeny.';});
-  check?.addEventListener('click',async()=>{const g=generation,s=++selection;pending=null;controls();diagnostics.replaceChildren();try{const json=editor.value,r=await request('validate',{json});if(g!==generation||s!==selection)return;for(const d of [...(r.body.errors??[]),...(r.body.warnings??[])]){const li=document.createElement('li');li.textContent=(d.path??'')+' '+d.message;diagnostics.append(li);}if(!r.body.valid||!sameIdentity(id,r.body.identity)){status.textContent='Neplatný JSON nebo změněná identita.';return;}pending=json;status.textContent='Změny ověřeny. Pro uložení zvolte Aktualizovat.';}catch{if(g===generation&&s===selection)status.textContent='Kontrola selhala.';}finally{controls();}});
+  check?.addEventListener('click',async()=>{const g=generation,s=++selection;pending=null;controls();diagnostics.replaceChildren();try{const json=editor.value,r=await request('validate',{json});if(g!==generation||s!==selection)return;renderDiagnostics(diagnostics,r.body);if(!r.body.valid||!sameIdentity(id,r.body.identity)){status.textContent='Neplatný JSON nebo změněná identita.';return;}pending=json;status.textContent='Změny ověřeny. Pro uložení zvolte Aktualizovat.';}catch{if(g===generation&&s===selection)status.textContent='Kontrola selhala.';}finally{controls();}});
   file.addEventListener('change',async()=>{
     const g=generation,s=++selection;pending=null;diagnostics.replaceChildren();controls();
     const f=file.files[0];if(!f||!current)return;
@@ -43,7 +43,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
     try{
       const json=await f.text();if(g!==generation||s!==selection)return;
       const r=await request('validate',{json});if(g!==generation||s!==selection)return;
-      for(const d of [...(r.body.errors??[]),...(r.body.warnings??[])]){const li=document.createElement('li');li.textContent=(d.path??'')+' '+d.message;diagnostics.append(li);}
+      renderDiagnostics(diagnostics,r.body);
       if(!r.body.valid||!sameIdentity(id,r.body.identity)){status.textContent='Neplatný JSON nebo jiná identita oběhu.';return;}
       pending=json;status.textContent='Náhrada připravena. Viditelnost zůstane zachována.';
     }catch{if(g===generation&&s===selection)status.textContent='Kontrola selhala.';}
@@ -144,4 +144,17 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
     }catch{if(g===graphicsGeneration)graphicsStatus.textContent='Podklady nelze načíst.';}
   });
   controls();return {open,closeGraphics:resetGraphics};
+}
+
+function renderDiagnostics(list,validation){
+  const groups=[['error','Chyby',validation.errors??[]],['warning','Upozornění',validation.warnings??[]]];
+  list.replaceChildren();
+  if(!groups.some(g=>g[2].length))return;
+  for(const [kind,label,items] of groups){
+    if(!items.length)continue;
+    const li=document.createElement('li'),heading=document.createElement('strong'),nested=document.createElement('ul');
+    li.className='diagnostic-group diagnostic-'+kind;heading.textContent=label+' ('+items.length+')';
+    for(const d of items){const row=document.createElement('li');row.textContent=(d.path??'')+' '+d.message;nested.append(row);}
+    li.append(heading,nested);list.append(li);
+  }
 }

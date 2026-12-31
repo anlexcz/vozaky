@@ -11,7 +11,7 @@ export function mountImport(root, request) {
   const item=(label,value)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=String(value);preview.append(dt,dd);};
   async function validateText(json){
     const g=++generation;reset();status.textContent='Kontroluji JSON…';
-    try{const r=await request('validate',{json});if(g!==generation)return;const v=r.body;for(const d of [...(v.errors??[]),...(v.warnings??[])]){const li=document.createElement('li');li.textContent=(d.path??'')+' '+d.message;diagnostics.append(li);}if(!v.valid||!v.preview){status.textContent='JSON není validní.';return;}const p=v.preview;for(const [k,val] of [['Datum',p.date],['Linky',p.lines.join(', ')],['Pořadí',p.order],['Jízdy',p.trips],['Zastávkové události',p.stops]])item(k,val);if(p.exists){status.textContent='Vozák již existuje. Použijte aktualizaci ve správě.';return;}pending=json;confirm.disabled=busy;status.textContent=v.warning_count?'Validní s upozorněními.':'Validní JSON.';}catch{if(g===generation)status.textContent='Kontrola selhala.';}
+    try{const r=await request('validate',{json});if(g!==generation)return;const v=r.body;renderDiagnostics(diagnostics,v);if(!v.valid||!v.preview){status.textContent='JSON není validní.';return;}const p=v.preview;for(const [k,val] of [['Datum',p.date],['Linky',p.lines.join(', ')],['Pořadí',p.order],['Jízdy',p.trips],['Zastávkové události',p.stops]])item(k,val);if(p.exists){status.textContent='Vozák již existuje. Použijte aktualizaci ve správě.';return;}pending=json;confirm.disabled=busy;status.textContent=v.warning_count?'Validní s upozorněními.':'Validní JSON.';}catch{if(g===generation)status.textContent='Kontrola selhala.';}
   }
   editor?.addEventListener('input',()=>{generation++;reset();status.textContent='Změny nejsou ověřeny.';});
   check?.addEventListener('click',()=>validateText(editor.value));
@@ -26,7 +26,7 @@ export function mountImport(root, request) {
       const json=await f.text();if(g!==generation)return;if(editor){editor.value=json;editor.dispatchEvent(new Event('json-editor-refresh'));}
       const r=await request('validate',{json});if(g!==generation)return;
       const v=r.body;
-      for(const d of [...(v.errors??[]),...(v.warnings??[])]){const li=document.createElement('li');li.textContent=(d.path??'')+' '+d.message;diagnostics.append(li);}
+      renderDiagnostics(diagnostics,v);
       if(!v.valid||!v.preview){status.textContent='Import nelze provést.';return;}
       const p=v.preview;
       for(const [k,val] of [['Datum',p.date],['Linky',p.lines.join(', ')],['Pořadí',p.order],['Jízdy',p.trips],['Zastávkové události',p.stops]])item(k,val);
@@ -39,7 +39,7 @@ export function mountImport(root, request) {
     if(busy||pending===null)return;
     const g=generation,json=pending;busy=true;confirm.disabled=true;file.disabled=true;if(editor)editor.disabled=true;if(check)check.disabled=true;if(fresh)fresh.disabled=true;
     try{
-      if(Array.isArray(json)){const files=json;reset();let saved=0;for(const f of files){const li=document.createElement('li');try{if(f.size>8*1024*1024)throw Error('Soubor je příliš velký.');const r=await request('import',{json:await f.text()});const state=r.body.status; if(state==='created')saved++;li.textContent=f.name+': '+({created:'Uloženo',duplicate:'Identický vozák',conflict:'Existuje – nepřepsáno',invalid:'Nevalidní JSON'}[state]??'Import selhal');for(const d of r.body.validation?.errors??[]){const p=document.createElement('div');p.textContent=(d.path??'')+' '+d.message;li.append(p);}}catch(e){li.textContent=f.name+': '+e.message;}diagnostics.append(li);}status.textContent='Uloženo '+saved+' z '+files.length+' souborů.';return;}
+      if(Array.isArray(json)){const files=json;reset();let saved=0;const counts={created:0,duplicate:0,conflict:0,invalid:0,failed:0};for(const f of files){const li=document.createElement('li');try{if(f.size>8*1024*1024)throw Error('Soubor je příliš velký.');const r=await request('import',{json:await f.text()});const state=r.body.status; if(state==='created')saved++;const kind=Object.hasOwn(counts,state)?state:'failed';counts[kind]++;li.className='batch-result batch-'+kind;li.textContent=f.name+': '+({created:'Uloženo',duplicate:'Identický vozák',conflict:'Existuje – nepřepsáno',invalid:'Nevalidní JSON'}[state]??'Import selhal');const nested=document.createElement('ul');renderDiagnostics(nested,r.body.validation??{});if(nested.childNodes.length)li.append(nested);}catch(e){counts.failed++;li.className='batch-result batch-failed';li.textContent=f.name+': '+e.message;}diagnostics.append(li);}status.textContent='Uloženo '+saved+' z '+files.length+' souborů. Identické: '+counts.duplicate+'; konflikty: '+counts.conflict+'; nevalidní: '+counts.invalid+'; selhání: '+counts.failed+'.';return;}
       const r=await request('import',{json});
       if(g!==generation)return;
       if(r.body.status==='created'||r.body.status==='duplicate'){reset();status.textContent=r.body.status==='created'?'Vozák uložen.':'Vozák již existuje.';}
@@ -48,4 +48,17 @@ export function mountImport(root, request) {
     }catch{status.textContent='Import selhal.';}
     finally{busy=false;file.disabled=false;if(editor)editor.disabled=false;if(check)check.disabled=false;if(fresh)fresh.disabled=false;confirm.disabled=pending===null;}
   });
+}
+
+function renderDiagnostics(list,validation){
+  const groups=[['error','Chyby',validation.errors??[]],['warning','Upozornění',validation.warnings??[]]];
+  list.replaceChildren();
+  if(!groups.some(g=>g[2].length))return;
+  for(const [kind,label,items] of groups){
+    if(!items.length)continue;
+    const li=document.createElement('li'),heading=document.createElement('strong'),nested=document.createElement('ul');
+    li.className='diagnostic-group diagnostic-'+kind;heading.textContent=label+' ('+items.length+')';
+    for(const d of items){const row=document.createElement('li');row.textContent=(d.path??'')+' '+d.message;nested.append(row);}
+    li.append(heading,nested);list.append(li);
+  }
 }
