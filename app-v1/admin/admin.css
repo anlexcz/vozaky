@@ -136,3 +136,11 @@ input[type=checkbox],input[type=radio]{min-height:0}
 .login-form input:not([type=hidden]){min-width:0;font-size:var(--font-size-body);font-weight:400}
 .login-form .control-primary{font-weight:600}
 @media(max-width:767px){.login-panel{padding:var(--space-3)}}
+
+/* VZ-07G.2D: shared navigation geometry and keyboard feedback. */
+:root{--navigation-height:calc(var(--touch-height) + 11px + env(safe-area-inset-bottom))}
+.site-nav a:focus-visible,.site-brand:focus-visible,.account-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.site-account summary{box-sizing:border-box;display:flex;align-items:center;padding:6px 10px}
+.site-account-items a:focus-visible,.site-account-items button:focus-visible{background:var(--surface-hover);outline:2px solid var(--accent);outline-offset:-2px}
+@media(768px <= width < 1200px){.top{gap:var(--space-3)}.site-desktop a{padding-inline:var(--space-2)}}
+@media(width < 768px){html{scroll-padding-bottom:calc(var(--navigation-height) + var(--space-2))}body:not(.login-page)>main{padding-bottom:calc(var(--navigation-height) + var(--space-6))}.site-mobile{box-sizing:border-box;min-height:var(--navigation-height)}.site-mobile a{padding-inline:var(--space-1)}.top>.account-link{display:flex;align-items:center;min-height:var(--touch-height)}}
