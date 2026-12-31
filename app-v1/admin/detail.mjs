@@ -1,7 +1,7 @@
 export function sameIdentity(a,b){
   return a.date===b.date&&a.line===b.line&&a.order===b.order;
 }
-export function mountDetail(root,request,onChange,ask=message=>window.confirm(message)){
+export function mountDetail(root,request,onChange,ask=message=>window.confirm(message),showGraphics=()=>{}){
   const get=id=>root.querySelector('#detail-'+id);
   const status=get('status'),summary=get('summary'),file=get('file'),diagnostics=get('diagnostics'),
     update=get('update'),publish=get('publish'),remove=get('delete');
@@ -75,7 +75,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
   remove.addEventListener('click',()=>mutate('delete',{},'Trvale odstranit vozák? Tuto akci nelze vrátit.'));
   graphics?.addEventListener('click',async()=>{
     if(!current||busy)return;
-    resetGraphics();const g=graphicsGeneration;panel.hidden=false;graphicsStatus.textContent='Načítám podklady…';
+    resetGraphics();showGraphics();const g=graphicsGeneration;panel.hidden=false;graphicsStatus.textContent='Načítám podklady…';
     try{const r=await request('graphics',{...id});if(g!==graphicsGeneration)return;
       if(r.status!==200)throw Error('graphics');
       const [{buildCirculationModel},{renderPages,prepareGraphicsFonts},{decodePreferences,encodePreferences,choose,stopCatalog,PREFS_KEY}]=await Promise.all([import('/adapter.mjs'),import('/renderer.js'),import('/preferences.js')]);

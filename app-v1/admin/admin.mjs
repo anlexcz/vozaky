@@ -10,15 +10,16 @@ export function mountAdmin(root,request){
   function show(name){
     for(const view of views)view.hidden=view.dataset.view!==name;
     for(const button of root.querySelectorAll('nav [data-panel]')){
-      if(button.dataset.panel===name||(name==='detail'&&button.dataset.panel==='catalog'))button.setAttribute('aria-current','page');
+      if(button.dataset.panel===name||(['detail','graphics'].includes(name)&&button.dataset.panel==='catalog'))button.setAttribute('aria-current','page');
       else button.removeAttribute('aria-current');
     }
   }
   let catalog;
-  const detail=mountDetail(root,request,()=>catalog.refresh(),(message,action)=>confirmOperation(root,message,action));
+  const detail=mountDetail(root,request,()=>catalog.refresh(),(message,action)=>confirmOperation(root,message,action),()=>show('graphics'));
   catalog=mountCatalog(root,request,id=>{show('detail');detail.open(id);});
   mountImport(root,request,()=>catalog.refresh());
   for(const button of root.querySelectorAll('[data-panel]'))button.addEventListener('click',()=>{detail.closeGraphics();show(button.dataset.panel);if(button.dataset.panel==='catalog')catalog.refresh();});
+  root.querySelector('#graphics-back').addEventListener('click',()=>{detail.closeGraphics();show('detail');});
   show('home');
 }
 
