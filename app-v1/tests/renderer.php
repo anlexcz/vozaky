@@ -16,6 +16,7 @@ foreach(glob(__DIR__.'/fixtures/*.json') as $f){
     check(substr_count($html,'class="timetable-km"')===$count,'all distances');
     check(substr_count($html,'class="timetable-trip-km"')===count($d['trips']),'all trip totals');
     check(str_contains($html,'tabindex="0"'),'keyboard scroll');
+    check(str_contains($html,'class="timetable-mileage-toggle"')&&str_contains($html,'class="timetable-mileage-footer"'),'admin mileage controls');
     check(str_contains($html,'Příjezd šedě nad odjezdem'),'stacked time legend');
     if(str_contains($html,'class="timetable-dwell"'))check(str_contains($html,'<details class="timetable-extra"><summary aria-label="Zobrazit délku pobytu"'),'collapsed dwell');
     // The builder expects already projected data; strip personal events for this public test.
@@ -25,6 +26,7 @@ foreach(glob(__DIR__.'/fixtures/*.json') as $f){
     }
     unset($trip,$stop);
     $publicHtml=(new TimetableRenderer())->render((new TimetableBuilder())->build($publicData,false));
+    check(!str_contains($publicHtml,'timetable-mileage-toggle')&&!str_contains($publicHtml,'timetable-mileage-footer')&&!str_contains($publicHtml,'class="timetable-km"'),'public mileage controls absent');
     check(!str_contains($publicHtml,'part-state-personal')&&!str_contains($publicHtml,'part-state-break')&&!str_contains($publicHtml,'part-duty-boundary'),'public duty marks absent');
     if(str_contains($f,'04-')){check(str_contains($html,'5 → 6'),'chain');check(str_contains($html,'00:05')&&!str_contains($html,'24:05'),'midnight');}
     if(str_contains($f,'06-'))check(str_contains($html,'? km')&&str_contains($html,'neznámé úseky: 1'),'unknown');

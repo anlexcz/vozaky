@@ -115,6 +115,7 @@ final class TimetableRenderer
         $d=$model['display'];
         $showMileage=isset($model['mileage']);
         $html='';
+        if($showMileage)$html.='<div class="timetable-options"><label><input type="checkbox" class="timetable-mileage-toggle"> Zobrazit kilometry v tabulce</label></div>';
         $html.='<p class="timetable-scroll-hint">Další jízdy zobrazíš posunutím tabulky do strany.</p>';
         $html.='<div class="timetable-scroll" tabindex="0" role="region" aria-label="Vozový jízdní řád"><table class="timetable"><caption>Vozový jízdní řád</caption><thead><tr><th scope="col">Zastávka</th>';
         foreach($d['columns'] as $c){
@@ -159,7 +160,7 @@ final class TimetableRenderer
         }
         $html.='</tbody>';
         if($showMileage){
-            $html.='<tfoot><tr><th scope="row">Kilometry jízd</th>';
+            $html.='<tfoot class="timetable-mileage-footer"><tr><th scope="row">Kilometry jízd</th>';
             foreach($d['columns'] as $c){
                 $html.='<td>';
                 foreach($c['trip_ids'] as $i=>$id){

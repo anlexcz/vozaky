@@ -13,6 +13,13 @@
   const save = () => {
     try { sessionStorage.setItem(key, String(scroll.scrollLeft)); } catch {}
   };
+  const mileage = detail.querySelector('.timetable-mileage-toggle');
+  if (mileage) {
+    const syncMileage = () => scroll.classList.toggle('show-mileage', mileage.checked);
+    mileage.checked = false;
+    syncMileage();
+    mileage.addEventListener('change', syncMileage);
+  }
   restore();
   scroll.addEventListener('scroll', save, {passive:true});
   window.addEventListener('pagehide', save);
