@@ -15,8 +15,8 @@ final class CatalogRenderer
             $filters[$key] = $v;
         }
         $r = $service->catalog($filters['date'] ?: null,$filters['line'] === '' ? null : (int)$filters['line'],$filters['order'] === '' ? null : (int)$filters['order']);
-        $html = '<h1>Přehled vozáků</h1><form class="viewer-filters" method="get" action="/"><label>Datum <input type="date" name="date" value="'.$e($filters['date']).'"></label><label>Linka <input type="number" min="1" max="2147483647" name="line" value="'.$e($filters['line']).'"></label><label>Pořadí <input type="number" min="1" max="2147483647" name="order" value="'.$e($filters['order']).'"></label><button>Filtrovat</button><a href="/">Zrušit filtry</a></form>';
-        if (!$r['entries']) return $html.'<p>Žádné dostupné vozáky.</p>';
+        $html = '<div class="viewer-catalog layout-list"><h1>Přehled vozáků</h1><form class="viewer-filters" method="get" action="/"><label>Datum <input type="date" name="date" value="'.$e($filters['date']).'"></label><label>Linka <input type="number" min="1" max="2147483647" name="line" value="'.$e($filters['line']).'"></label><label>Pořadí <input type="number" min="1" max="2147483647" name="order" value="'.$e($filters['order']).'"></label><button>Filtrovat</button><a href="/">Zrušit filtry</a></form>';
+        if (!$r['entries']) return $html.'<p class="catalog-empty">Žádné dostupné vozáky.</p></div>';
         $day = null;
         foreach ($r['entries'] as $entry) {
             if ($day !== $entry['date']) {
@@ -26,6 +26,6 @@ final class CatalogRenderer
             }
             $html .= '<li><a href="/'.$e($entry['date']).'/'.$e((string)$entry['line']).'-'.$e((string)$entry['order']).'"><strong>'.$e(implode('+',$entry['lines'])).' / '.$e((string)$entry['order']).'</strong></a></li>';
         }
-        return $html.'</ul></section>';
+        return $html.'</ul></section></div>';
     }
 }
