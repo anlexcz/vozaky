@@ -117,3 +117,6 @@ input[type=checkbox],input[type=radio]{min-height:0}
 
 /* VZ-07F.5 */
 .graphics-photo-options,#graphics-stops{border-top:var(--edge);padding:12px 0;min-width:0}.graphics-photo-options[hidden]{display:none}.graphics-photo-options h3{margin:0 0 8px;font-size:16px}.graphics-photo-options label{display:grid;gap:6px;margin:12px 0}.graphics-photo-options input{width:100%;box-sizing:border-box}.graphics-photo-options button{margin:0}#graphics-stops summary{cursor:pointer;font-weight:600;min-height:44px;align-content:center}#graphics-stops .graphics-help{margin:8px 0 12px}#graphics-stop-list h3{margin:12px 0 4px;font-size:16px}#graphics-stop-list label{margin:0;padding:4px 0;border-bottom:var(--edge);overflow-wrap:anywhere}#graphics-stop-list select{flex-shrink:0;min-height:44px}
+
+/* VZ-07F.6 */
+.graphics-pagination{display:flex;align-items:center;justify-content:center;gap:16px;margin:12px 0}.graphics-pagination[hidden],.admin-graphics #graphics-preview section[hidden]{display:none}.graphics-pagination button{min-width:44px;min-height:44px;margin:0}.graphics-pagination span{font-variant-numeric:tabular-nums;min-width:64px;text-align:center}

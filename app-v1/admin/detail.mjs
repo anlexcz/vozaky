@@ -8,7 +8,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
   const graphics=get('graphics'),panel=root.querySelector('#graphics-panel'),graphicsStatus=root.querySelector('#graphics-status');
   const edit=get('edit'),download=get('export'),editor=get('editor'),editorPanel=get('editor-panel'),check=get('check');
   let graphicsGeneration=0,releasePhoto=()=>{};
-  function resetGraphics(){graphicsGeneration++;releasePhoto();releasePhoto=()=>{};if(panel)panel.hidden=true;if(graphicsStatus)graphicsStatus.textContent='';root.querySelector('#graphics-preview')?.replaceChildren();root.querySelector('#graphics-stop-list')?.replaceChildren();for(const key of ['scope','format','mode','photo']){const el=root.querySelector('#graphics-'+key);if(el)el.onchange=null;}const clear=root.querySelector('#graphics-photo-clear');if(clear)clear.onclick=null;}
+  function resetGraphics(){graphicsGeneration++;releasePhoto();releasePhoto=()=>{};if(panel)panel.hidden=true;const pagination=root.querySelector('#graphics-pagination');if(pagination)pagination.hidden=true;for(const id of ['graphics-prev','graphics-next']){const button=root.querySelector('#'+id);if(button)button.onclick=null;}if(graphicsStatus)graphicsStatus.textContent='';root.querySelector('#graphics-preview')?.replaceChildren();root.querySelector('#graphics-stop-list')?.replaceChildren();for(const key of ['scope','format','mode','photo']){const el=root.querySelector('#graphics-'+key);if(el)el.onchange=null;}const clear=root.querySelector('#graphics-photo-clear');if(clear)clear.onclick=null;}
   let id=null,current=null,pending=null,generation=0,selection=0,busy=false;
   function controls(){
     if(graphics)graphics.disabled=busy||!current||current.invalid;
@@ -83,6 +83,10 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
       const stopList=root.querySelector('#graphics-stop-list');
       await prepareGraphicsFonts();if(g!==graphicsGeneration)return;
       const preview=root.querySelector('#graphics-preview');
+      const pagination=root.querySelector('#graphics-pagination'),prev=root.querySelector('#graphics-prev'),next=root.querySelector('#graphics-next'),pageNumber=root.querySelector('#graphics-page-number');
+      let pageIndex=0;
+      const showPage=()=>{if(g!==graphicsGeneration)return;const sections=[...preview.children];pageIndex=Math.max(0,Math.min(pageIndex,sections.length-1));sections.forEach((section,i)=>section.hidden=i!==pageIndex);pagination.hidden=sections.length<2;pageNumber.textContent=sections.length?`${pageIndex+1} / ${sections.length}`:'';prev.disabled=pageIndex===0;next.disabled=pageIndex>=sections.length-1;};
+      prev.onclick=()=>{pageIndex--;showPage();};next.onclick=()=>{pageIndex++;showPage();};
       const photoInput=root.querySelector('#graphics-photo'),photoPanel=root.querySelector('#graphics-photo-panel'),photoStatus=root.querySelector('#graphics-photo-status');
       let photo=null,photoVersion=0;
       const photoClear=root.querySelector('#graphics-photo-clear');photoClear.disabled=true;
@@ -90,7 +94,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
       releasePhoto=()=>{photoVersion++;photo?.close();photo=null;photoInput.value='';photoStatus.textContent='';photoClear.disabled=true;};
       const refresh=()=>{
         if(g!==graphicsGeneration)return;
-        preview.replaceChildren();
+        preview.replaceChildren();pagination.hidden=true;
         photoPanel.hidden=root.querySelector('#graphics-format').value!=='story';
         try{
           const model=buildCirculationModel(r.body.data,{own:root.querySelector('#graphics-scope').value==='own',stopPreferences:prefs});
@@ -132,7 +136,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
               }
             },'image/png');
           });
-          graphicsStatus.textContent=pages.length+' obrázků';
+          showPage();graphicsStatus.textContent=pages.length+' obrázků';
         }catch(e){graphicsStatus.textContent=e.message||'Náhled nelze vytvořit.';}
       };
       photoInput.onchange=async()=>{
