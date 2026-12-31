@@ -21,9 +21,9 @@ export function mountCatalog(root, request, openDetail) {
       const td=document.createElement('td'), button=document.createElement('button');
       button.type='button';button.textContent='Otevřít';button.setAttribute('aria-label','Otevřít vozák '+e.date+' '+e.lines.join(' + ')+' / '+e.order);
       button.addEventListener('click',()=>openDetail({date:e.date,line:e.line,order:e.order}));
-      td.append(button);tr.append(td);rows.append(tr);
+      td.setAttribute('data-label','Detail');td.append(button);tr.append(td);rows.append(tr);
     }
-    status.textContent=visible.length?('Vozáky: '+visible.length+' / '+entries.length):'Žádné odpovídající vozáky.';
+    status.textContent=visible.length?('Vozáky: '+visible.length+' / '+entries.length):(entries.length?'Žádné odpovídající vozáky.':'Žádné uložené vozáky.');
   }
   async function refresh(){
     const g=++generation;loading=true;failed=false;entries=[];rows.replaceChildren();issues.replaceChildren();status.textContent='Načítám…';
@@ -34,7 +34,7 @@ export function mountCatalog(root, request, openDetail) {
       entries=r.body.entries;
       for(const issue of r.body.issues??[]){const li=document.createElement('li');li.textContent=issue.file+': '+issue.message;const m=issue.file.match(/^\d{4}\/\d{2}\/(\d{4}-\d{2}-\d{2})\/(\d+)-(\d+)\.json$/);if(m){const b=document.createElement('button');b.type='button';b.textContent='Spravovat nevalidní vozák';b.onclick=()=>openDetail({date:m[1],line:Number(m[2]),order:Number(m[3])});li.append(' ',b);}issues.append(li);}
       loading=false;render();
-    }catch{if(g===generation){loading=false;failed=true;rows.replaceChildren();status.textContent='Katalog nelze načíst.';}}finally{clearTimeout(timer);}
+    }catch{if(g===generation){loading=false;failed=true;rows.replaceChildren();issues.replaceChildren();status.textContent='Katalog nelze načíst.';}}finally{clearTimeout(timer);}
   }
   form.addEventListener('submit',e=>{e.preventDefault();render();});
   form.addEventListener('reset',()=>queueMicrotask(render));
