@@ -47,3 +47,15 @@ Baseline: 186ab7bd1fafb88982f864332941ed668a9dbfb6; Vozaky tests #253, Vozaky 1.
 | G.3E km | d5f9395 | #263 / #256 | PASS |
 
 CI potvrzuje automatizované kontroly, nikoli vizuální akceptaci. Živé scénáře 0/1/více vozáků podle role, dlouhé názvy na dotyku, sticky sloupec, hranice BP, neúplné km a přepínač ověřit v H. Datový kontrakt a výpočty beze změny.
+
+## G.4 – Technická evidence administrace
+| Část | Commit | Vozaky tests / Vozaky 1.0 | Stav |
+|---|---|---|---|
+| G.4A navigace | 64075cf | #265 / #258 | PASS |
+| G.4B katalog | be2aaa6 | #266 / #259 | PASS |
+| G.4C import | 2d10ad2 | #267 / #260 | PASS |
+| G.4D editor | 96b20e9 | #268 / #261 | PASS |
+| G.4E detail | f9d62b1 | #269 / #262 | PASS |
+| G.4F dialogy | 5023a23 | #270 / #263 | PASS |
+
+H: ověřit fokus při navigaci, prázdný a filtrovaný katalog, průběh dávky, editor ve vysokém kontrastu, přepínání souboru a editoru, zrušení dialogu a potvrzení operací na testovacích datech. CI nenahrazuje praktickou akceptaci. API, autentizace a kontrakt beze změny.
