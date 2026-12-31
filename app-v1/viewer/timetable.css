@@ -66,3 +66,12 @@
 /* VZ-07D.5: compact timetable, horizontal stop-column anchoring only. */
 .viewer-detail .timetable{min-width:0}.timetable th,.timetable td{padding:4px 6px;line-height:1.25}.timetable thead th{top:auto;font-weight:600;white-space:nowrap}.timetable th[scope=row]{font-weight:500}.timetable td{min-width:76px}.timetable-terminal .timetable-clock{font-weight:700}.timetable tbody tr:last-child>*{border-bottom:0}.timetable caption{padding:6px 8px;font-size:var(--font-size-small)}.timetable-times{align-items:center;gap:4px}.timetable-scroll{scrollbar-width:auto}.timetable th[scope=row],.timetable thead th:first-child{top:auto;left:0}.timetable tfoot th,.timetable tfoot td{border-top:1px solid var(--line)}
 @media(max-width:767px){.timetable th,.timetable td{padding:4px}.timetable td{min-width:64px}.timetable-times{gap:3px}}
+
+/* VZ-07D.6: distinguish duty state independently of technical operation. */
+.timetable-clock.state-personal{border-inline-start-color:var(--accent)}
+.timetable-clock.state-break{border-inline-start-color:var(--warning);background:#f2c94c18}
+.timetable-clock.operation-departure,.timetable-clock.operation-return,.timetable-clock.operation-transfer{color:var(--muted)}
+.timetable-clock.state-outside{border-inline-start-color:transparent}
+.timetable-clock{font-variant-numeric:tabular-nums;box-sizing:border-box}
+.timetable-events,.timetable-dwell{line-height:1.3;margin-top:2px}
+.legend-personal,.legend-break{display:inline-block;padding:2px 6px}.legend-break{background:#f2c94c18}
