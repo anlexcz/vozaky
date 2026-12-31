@@ -93,3 +93,6 @@
 /* VZ-07D.7B.4: stacked clocks and native disclosure controls. */
 .timetable-times{flex-direction:column;align-items:stretch;gap:0}.timetable-clock{display:block;text-align:center;padding-block:1px}.timetable-arrival{color:var(--muted)}.timetable-extra{display:block;font-size:var(--font-size-small);max-width:180px;margin-inline:auto}.timetable-extra summary{display:flex;align-items:center;justify-content:center;cursor:pointer;list-style:none;color:var(--muted);min-height:24px;padding:0;line-height:1}.timetable-extra summary::-webkit-details-marker{display:none}.timetable-extra summary:focus-visible{outline:2px solid var(--link);outline-offset:-2px}.timetable-extra[open] summary{color:var(--link)}.timetable-extra .timetable-note,.timetable-extra .timetable-dwell{white-space:normal;overflow-wrap:anywhere;margin:2px 0}.timetable-filled{vertical-align:top}
 @media(pointer:coarse){.timetable-extra summary{min-height:44px}}
+
+/* VZ-07D.7B.5: native horizontal scrolling; vertical scrolling belongs to page. */
+.timetable-scroll{overflow-x:auto;max-height:none;scroll-behavior:auto;touch-action:auto}.timetable thead th{top:auto}.timetable-scroll-hint{display:none}

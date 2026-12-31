@@ -22,7 +22,7 @@ if ($asset !== null) {
         header('Content-Type: font/ttf');
         readfile($file); exit;
     }
-    if (!is_string($asset) || !in_array($asset,['design.css','admin.css','timetable.css','admin.mjs','http.mjs','import.mjs','catalog.mjs','detail.mjs','local-bootstrap.mjs'],true)) {
+    if (!is_string($asset) || !in_array($asset,['design.css','admin.css','timetable.css','timetable-scroll.js','admin.mjs','http.mjs','import.mjs','catalog.mjs','detail.mjs','local-bootstrap.mjs'],true)) {
         http_response_code(404); exit;
     }
     header('Content-Type: '.(in_array($asset,['design.css','admin.css','timetable.css'],true) ? 'text/css' : 'text/javascript').'; charset=utf-8');
@@ -30,6 +30,7 @@ if ($asset !== null) {
         echo "import {startAdmin} from './http.mjs'; startAdmin(document.querySelector('#admin-root'), '/?api=1', document.querySelector('meta[name=csrf]').content);";
     } elseif ($asset === 'design.css') readfile(dirname(__DIR__).'/viewer/design.css');
     elseif ($asset === 'timetable.css') readfile(dirname(__DIR__).'/viewer/timetable.css');
+    elseif ($asset === 'timetable-scroll.js') readfile(dirname(__DIR__).'/viewer/timetable-scroll.js');
     else readfile($admin.'/'.$asset);
     exit;
 }
@@ -180,7 +181,7 @@ $accountMenu = '<details class="site-account"><summary>'.htmlspecialchars($ident
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $escape = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $renderDetail = static function(array $model, string $date, string $back, string $label) use ($escape): string {
-    return '<div class="viewer-detail"><div class="viewer-detail-heading"><a class="detail-back" href="'.$escape($back).'">← '.$escape($label).'</a><div class="detail-identity"><h1>'.$escape(implode('+',$model['lines'])).' / '.$escape((string)$model['order']).'</h1><time datetime="'.$escape($date).'">'.$escape(date('j. n. Y',strtotime($date))).'</time></div></div>'.(new \Vozaky\TimetableRenderer())->render($model).'</div>';
+    return '<div class="viewer-detail" data-scroll-key="'.$escape($date.'/'.implode('+',$model['lines']).'/'.$model['order']).'"><div class="viewer-detail-heading"><a class="detail-back" href="'.$escape($back).'">← '.$escape($label).'</a><div class="detail-identity"><h1>'.$escape(implode('+',$model['lines'])).' / '.$escape((string)$model['order']).'</h1><time datetime="'.$escape($date).'">'.$escape(date('j. n. Y',strtotime($date))).'</time></div></div>'.(new \Vozaky\TimetableRenderer())->render($model).'</div>';
 };
 if ($path !== '/admin' || $identity->role !== Role::Admin) {
     header('Content-Type: text/html; charset=utf-8');
@@ -229,7 +230,7 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
             http_response_code(503); $body = '<div class="system-state"><h1>Katalog je nedostupný</h1><a href="/">Zkusit znovu</a></div>';
         }
     }
-    echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky</title><link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/?asset=timetable.css"></head><body><header class="top"><a class="site-brand" href="/" aria-label="Vozáky – katalog"><strong>VOZÁKY</strong></a>'.$navigation(false).$account.'</header><main>'.$body.'</main>'.$navigation(true).'</body></html>'; exit;
+    echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky</title><link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/?asset=timetable.css"></head><body><header class="top"><a class="site-brand" href="/" aria-label="Vozáky – katalog"><strong>VOZÁKY</strong></a>'.$navigation(false).$account.'</header><main>'.$body.'</main>'.$navigation(true).'<script defer src="/?asset=timetable-scroll.js"></script></body></html>'; exit;
 }
 $html = file_get_contents($admin.'/index.html');
 $html = str_replace('</header>',$navigation(false).$accountMenu.'</header>',$html);
