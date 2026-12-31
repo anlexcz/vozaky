@@ -36,3 +36,14 @@ Baseline: 186ab7bd1fafb88982f864332941ed668a9dbfb6; Vozaky tests #253, Vozaky 1.
 - Aktivní administrační pohledy jsou v admin/index.html (home, catalog, import, detail, graphics); samostatné detail.html/import.html nepovažovat automaticky za živé routy, ověřit jejich použití.
 - CI není vizuální akceptace. Lokální Playwright, skutečný vícestránkový export a vizuální porovnání jsou otevřené. Záznam výsledků: commit, role, viewport, scénář, PASS/FAIL, důkaz.
 - Bez změn kontraktu, autentizace, TramStats a produkčního nasazení.
+
+## G.3 – Technická evidence
+| Část | Commit | Vozaky tests / Vozaky 1.0 | Stav |
+|---|---|---|---|
+| G.3A katalog | 6b98ea0 | #259 / #252 | PASS |
+| G.3B den | 713206e | #260 / #253 | PASS |
+| G.3C detail | 6e74de7 | #261 / #254 | PASS |
+| G.3D události | 72057ad | #262 / #255 | PASS |
+| G.3E km | d5f9395 | #263 / #256 | PASS |
+
+CI potvrzuje automatizované kontroly, nikoli vizuální akceptaci. Živé scénáře 0/1/více vozáků podle role, dlouhé názvy na dotyku, sticky sloupec, hranice BP, neúplné km a přepínač ověřit v H. Datový kontrakt a výpočty beze změny.
