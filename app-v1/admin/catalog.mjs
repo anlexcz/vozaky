@@ -14,11 +14,11 @@ export function mountCatalog(root, request, openDetail) {
     rows.replaceChildren();
     for(const e of visible){
       const tr=document.createElement('tr');
-      for(const value of [e.date,e.lines.join(' + '),e.order,e.public?'Veřejný':'Neveřejný',e.status==='warning'?'Upozornění':'Validní']){
-        const td=document.createElement('td');td.textContent=String(value);tr.append(td);
+      for(const [index,value] of [e.date,e.lines.join(' + '),e.order,e.public?'Veřejný':'Neveřejný',e.status==='warning'?'Upozornění':'Validní'].entries()){
+        const td=document.createElement('td');td.textContent=String(value);td.setAttribute('data-label',['Datum','Linky','Pořadí','Viditelnost','Stav'][index]);tr.append(td);
       }
       const td=document.createElement('td'), button=document.createElement('button');
-      button.type='button';button.textContent='Otevřít';
+      button.type='button';button.textContent='Otevřít';button.setAttribute('aria-label','Otevřít vozák '+e.date+' '+e.lines.join(' + ')+' / '+e.order);
       button.addEventListener('click',()=>openDetail({date:e.date,line:e.line,order:e.order}));
       td.append(button);tr.append(td);rows.append(tr);
     }
