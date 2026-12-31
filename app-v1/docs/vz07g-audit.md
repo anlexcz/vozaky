@@ -1,0 +1,38 @@
+# VZ-07G.1 – Integrační kontrolní matice
+Baseline: 186ab7bd1fafb88982f864332941ed668a9dbfb6; Vozaky tests #253, Vozaky 1.0 #246 PASS. Inventura není vizuální akceptace. Všechny níže uvedené kontroly jsou otevřené, dokud není doložen výsledek na konkrétním commitu.
+
+| ID | Pohled / komponenta | Zdroj / selektor | Kontrola |
+|---|---|---|---|
+| G2-01 | Login | src/web.php, .login-panel | vzhled TramStats, chybný vstup, klávesnice |
+| G2-02 | Navigace a účet | src/web.php, .top | desktop, mobil, aktivní položka, TramStats, logout |
+| G3-01 | Katalog | /, /index.php, CatalogRenderer.php | role, prázdný stav, filtry datum/linka/pořadí |
+| G3-02 | Den | /YYYY-MM-DD | 0/1/více dostupných oběhů |
+| G3-03 | Detail | /YYYY-MM-DD/linka-poradi, TimetableRenderer.php | směry, řetězení, dlouhé názvy, sticky sloupec, posun |
+| G3-04 | Události | TimetableRenderer.php | výkon, BP, technické jízdy, příjezd/odjezd, půlnoc, pobyty, poznámky, legenda |
+| G3-05 | Km | TimetableRenderer.php | přepínač, souhrny, neznámé km, loop/depot, pouze admin |
+| G4-01 | Dashboard | /admin, [data-view="home"] | navigace a dlaždice |
+| G4-02 | Katalog | [data-view="catalog"], #catalog-filters, #catalog-status | načítání, filtry, reset, refresh, chyby, prázdný stav |
+| G4-03 | Import a vytvoření | [data-view="import"], #import-file, #import-new | jeden/více souborů, šablona, duplicity, smíšený výsledek |
+| G4-04 | Editor a validace | #import-editor, #import-check, #import-preview, #import-diagnostics | syntaxe, řádky, nevalidní vstup, změna po validaci |
+| G4-05 | Detail | [data-view="detail"], #detail-summary | platný/neplatný vozák, načítání, návrat |
+| G4-06 | Správa JSON | #detail-file, #detail-edit, #detail-update | náhrada, editace, validace, export, konflikt hashe |
+| G4-07 | Viditelnost a mazání | #detail-publish, #detail-delete, #operation-dialog-title | potvrzení/zrušení, konflikt, zpětná vazba, focus |
+| G5-01 | Generátor | [data-view="graphics"], #graphics-back | samostatný interní pohled, návrat, opuštění při načítání |
+| G5-02 | Nastavení | #graphics-format, #graphics-scope, #graphics-mode | story/post, vlastní/celý, šipky/osa, výchozí hodnoty |
+| G5-03 | Fotografie | #graphics-photo, #graphics-photo-clear | story pouze, typ/velikost, odstranění, změna formátu |
+| G5-04 | Zastávky | #graphics-stops, #graphics-stop-list | automatický výběr, ruční změny, preference linek |
+| G5-05 | Náhled | #graphics-preview, #graphics-pagination, #graphics-prev, #graphics-next | prokazatelně více stran, rozměry, bez km |
+| G5-06 | Export | #graphics-download-all, dynamické ovládání jednotlivých PNG | počet souborů, rozměry, sdílení/fallback, blokace více stažení |
+| G5-07 | Chyby | #graphics-loading, #graphics-retry, #graphics-status | chyba API, retry, zastaralé operace |
+| G7-01 | HTTP stavy | src/web.php | 400 filtr, 404 stránka/den/detail, 503 katalog; ověřit další chyby |
+| G7-02 | Oprávnění | AccessPolicy.php, AdminHttp.php, AccountSession.php | guest/viewer/admin, přímé URL/API, ztráta relace |
+| G7-03 | Souběh | admin.mjs, detail.mjs, import.mjs, catalog.mjs | dvojklik, změna pohledu, stale odpovědi, konflikt |
+| G8-01 | Sdílený design | viewer/design.css, viewer/timetable.css, admin/admin.css | skutečný TramStats zdroj a vzhled, fonty, mezery, ovládání |
+| G9-01 | Testy | tests/browser/vozaky-admin.spec.cjs, vozaky-viewer.spec.cjs | živé vs izolované HTML, selektory, role, vícestránkový export |
+
+## Průřezová akceptace
+- Každý relevantní pohled: 360, 412, 768, 1024, 1280, 1920 CSS px; overflow pouze uvnitř určených tabulek, dotyk, focus, dlouhé texty, dialogy.
+- Guest: pouze veřejné oběhy, bez výkonu/BP/km. Viewer: i neveřejné, výkon/BP, bez km. Admin: vše. Ověřit HTML i API, nikoli pouze skryté prvky.
+- Aktivní administrační pohledy jsou v admin/index.html (home, catalog, import, detail, graphics); samostatné detail.html/import.html nepovažovat automaticky za živé routy, ověřit jejich použití.
+- CI není vizuální akceptace. Lokální Playwright, skutečný vícestránkový export a vizuální porovnání jsou otevřené. Záznam výsledků: commit, role, viewport, scénář, PASS/FAIL, důkaz.
+- Bez změn kontraktu, autentizace, TramStats a produkčního nasazení.
