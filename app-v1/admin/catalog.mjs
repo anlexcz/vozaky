@@ -7,8 +7,9 @@ export function filterEntries(entries, filters={}) {
 export function mountCatalog(root, request, openDetail) {
   const form=root.querySelector('#catalog-filters'), rows=root.querySelector('#catalog-rows'),
     status=root.querySelector('#catalog-status'), issues=root.querySelector('#catalog-issues');
-  let entries=[], generation=0;
+  let entries=[], generation=0, loading=false, failed=false;
   function render(){
+    if(loading||failed)return;
     const filters=Object.fromEntries(new FormData(form));
     const visible=filterEntries(entries,filters);
     rows.replaceChildren();
@@ -25,14 +26,14 @@ export function mountCatalog(root, request, openDetail) {
     status.textContent=visible.length?('Vozáky: '+visible.length+' / '+entries.length):'Žádné odpovídající vozáky.';
   }
   async function refresh(){
-    const g=++generation;entries=[];rows.replaceChildren();issues.replaceChildren();status.textContent='Načítám…';
+    const g=++generation;loading=true;failed=false;entries=[];rows.replaceChildren();issues.replaceChildren();status.textContent='Načítám…';
     try{
       const r=await request('catalog',{});if(g!==generation)return;
       if(r.status!==200||!Array.isArray(r.body.entries))throw new Error('catalog');
       entries=r.body.entries;
       for(const issue of r.body.issues??[]){const li=document.createElement('li');li.textContent=issue.file+': '+issue.message;const m=issue.file.match(/^\d{4}\/\d{2}\/(\d{4}-\d{2}-\d{2})\/(\d+)-(\d+)\.json$/);if(m){const b=document.createElement('button');b.type='button';b.textContent='Spravovat nevalidní vozák';b.onclick=()=>openDetail({date:m[1],line:Number(m[2]),order:Number(m[3])});li.append(' ',b);}issues.append(li);}
-      render();
-    }catch{if(g===generation)status.textContent='Katalog nelze načíst.';}
+      loading=false;render();
+    }catch{if(g===generation){loading=false;failed=true;status.textContent='Katalog nelze načíst.';}}
   }
   form.addEventListener('submit',e=>{e.preventDefault();render();});
   form.addEventListener('reset',()=>queueMicrotask(render));
