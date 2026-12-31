@@ -106,6 +106,37 @@ test('admin lifecycle', async ({page}) => {
     await page.locator('#graphics-scope').selectOption('all');
     await page.locator('#graphics-mode').selectOption('timeline');
     await expect(canvas).toBeVisible();
+    const sections=page.locator('#graphics-preview > section');
+    await expect(sections.first()).toBeVisible();
+    const count=await sections.count();
+    expect(count).toBeGreaterThan(0);
+    await expect(page.locator('#graphics-preview > section:visible')).toHaveCount(1);
+    if(count>1){
+      await expect(page.locator('#graphics-pagination')).toBeVisible();
+      await expect(page.locator('#graphics-prev')).toBeDisabled();
+      await page.locator('#graphics-next').click();
+      await expect(page.locator('#graphics-page-number')).toHaveText('2 / '+count);
+      await expect(sections.nth(1)).toBeVisible();
+      await expect(sections.first()).toBeHidden();
+      await expect(page.locator('#graphics-download-all')).toBeEnabled();
+      const downloads=[];
+      const collect=download=>downloads.push(download);
+      page.on('download',collect);
+      try {
+        await page.locator('#graphics-download-all').click();
+        await expect.poll(()=>downloads.length,{timeout:20000}).toBe(count);
+        expect(new Set(downloads.map(d=>d.suggestedFilename())).size).toBe(count);
+        for(const d of downloads){
+          const bytes=fs.readFileSync(await d.path());
+          expect(bytes.subarray(0,8).toString('hex')).toBe('89504e470d0a1a0a');
+        }
+      } finally {page.off('download',collect);}
+      await page.locator('#graphics-prev').click();
+      await expect(sections.first()).toBeVisible();
+    }else{
+      await expect(page.locator('#graphics-pagination')).toBeHidden();
+      await expect(page.locator('#graphics-download-all')).toBeHidden();
+    }
     const downloadButton=page.locator('#graphics-preview').getByRole('button',{name:/Stáhnout PNG/}).first();
     await expect(downloadButton).toBeEnabled();
     const [download]=await Promise.all([page.waitForEvent('download'),downloadButton.click()]);
