@@ -19,3 +19,12 @@
 .dialog-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:16px}
 .control-primary{background:var(--accent);border-color:var(--accent);color:#141414;font-weight:700}.control-danger{border-color:var(--error);color:var(--error)}
 @media(max-width:767px){:where(button,input,select,textarea){min-height:var(--touch-height)}:where(input[type=checkbox],input[type=radio]){min-height:0}:where(dialog){padding:16px}}
+
+/* VZ-07C.6: feedback and contextual error primitives. */
+.feedback{padding:10px 12px;border:1px solid var(--line);border-inline-start:3px solid var(--muted);background:var(--surface);overflow-wrap:anywhere}.feedback:empty{display:none}.feedback-error{border-inline-start-color:var(--error)}.feedback-success{border-inline-start-color:var(--success)}.feedback-warning{border-inline-start-color:var(--warning)}
+.system-state{max-width:640px;margin:32px auto;padding:16px 0}.system-state h1{margin-bottom:12px}.system-state a{display:inline-block;padding-block:10px;color:var(--link)}
+.toast-region{position:fixed;right:var(--page-gutter);bottom:24px;z-index:1001;width:min(360px,calc(100% - 24px));pointer-events:none}.toast-region .feedback{pointer-events:auto}
+.loading-indicator{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:vozaky-spin .8s linear infinite;vertical-align:middle}.skeleton{min-height:1em;background:var(--control-bg);animation:vozaky-pulse 1.5s ease-in-out infinite}
+@keyframes vozaky-spin{to{transform:rotate(360deg)}}@keyframes vozaky-pulse{50%{opacity:.55}}
+@media(max-width:767px){.toast-region{bottom:calc(76px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.loading-indicator,.skeleton{animation:none}}
