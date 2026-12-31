@@ -114,7 +114,8 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
               select.value=prefs.get(group.line)?.get(stop.key)??'auto';
               select.disabled=stop.optional===0;
               if(select.disabled)label.append(' (povinná) ');
-              select.addEventListener('change',()=>{if(g!==graphicsGeneration)return;choose(prefs,group.line,stop.name,select.value);try{localStorage.setItem(PREFS_KEY,JSON.stringify(encodePreferences(prefs)));}catch{}refresh();});
+              select.dataset.line=group.line;select.dataset.stopKey=stop.key;
+              select.addEventListener('change',()=>{if(g!==graphicsGeneration)return;const focused=document.activeElement===select;choose(prefs,group.line,stop.name,select.value);try{localStorage.setItem(PREFS_KEY,JSON.stringify(encodePreferences(prefs)));}catch{}refresh();if(focused){const replacement=[...stopList.querySelectorAll('select')].find(item=>item.dataset.line===String(group.line)&&item.dataset.stopKey===String(stop.key));if(replacement&&!replacement.disabled)replacement.focus({preventScroll:true});else root.querySelector('#graphics-stops summary')?.focus();}});
               label.append(select);stopList.append(label);
             }
           }
