@@ -38,7 +38,7 @@ final class TimetableRenderer
         $html='<div class="'.implode(' ',$classes).'"><span class="timetable-times">';
         if(isset($p['arrival']))$html.=$this->time($p,$p['arrival'],'Příjezd','incoming',true);
         if(isset($p['time']))$html.=$this->time($p,$p['time'],'Odjezd','outgoing',false);
-        if(!isset($p['time'],$p['arrival']) && !isset($p['time']) && !isset($p['arrival']))$html.='—';
+        if(!isset($p['time']) && !isset($p['arrival']))$html.='<span class="timetable-clock" aria-label="Čas není znám">—</span>';
         $html.='</span>';
         $events=[];
         foreach($p['events']??[] as $event){

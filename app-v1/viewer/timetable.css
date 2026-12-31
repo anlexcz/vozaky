@@ -104,3 +104,8 @@
 .timetable-header-line{white-space:normal;overflow-wrap:anywhere;max-width:180px;margin-inline:auto}
 .detail-identity h1{min-width:0;overflow-wrap:anywhere}
 @media(pointer:coarse){.timetable-stop-name{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}}
+
+/* VZ-07G.3D: preserve compact cells when several events share a stop. */
+.timetable-events{max-width:180px;margin-inline:auto;overflow-wrap:anywhere}
+.timetable-part.part-duty-boundary .timetable-events{font-weight:600}
+.timetable-legend summary:focus-visible,.timetable-boundaries summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
