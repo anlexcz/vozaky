@@ -176,11 +176,12 @@ $navigation = static function (bool $mobile) use ($identity): string {
     return $html.'</nav>';
 };
 $logout = '<form method="post" action="/"><input type="hidden" name="csrf" value="'.$csrf.'"><button name="action" value="logout">Odhlásit se</button></form>';
+$accountMenu = '<details class="site-account"><summary>'.htmlspecialchars($identity->username ?? 'Účet', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').' ▾</summary><div class="site-account-items"><a href="https://tramstats.anlex.cz/">Účet v TramStats</a>'.$logout.'</div></details>';
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $escape = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 if ($path !== '/admin' || $identity->role !== Role::Admin) {
     header('Content-Type: text/html; charset=utf-8');
-    $account = $identity->role === Role::Guest ? '<a class="account-link" href="/?login=1">Přihlásit se</a>' : $logout;
+    $account = $identity->role === Role::Guest ? '<a class="account-link" href="/?login=1">Přihlásit se</a>' : $accountMenu;
     $body = '';
     $dayRoute = is_string($path) && preg_match('/^\/[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$path) === 1;
     $detailRoute = is_string($path) && preg_match('~^/([0-9]{4}-[0-9]{2}-[0-9]{2})/([1-9][0-9]{0,9})-([1-9][0-9]{0,9})$~D',$path,$route) === 1;
@@ -227,7 +228,7 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
     echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky</title><link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/?asset=timetable.css"></head><body><header class="top"><a class="site-brand" href="/" aria-label="Vozáky – katalog"><strong>VOZÁKY</strong></a>'.$navigation(false).$account.'</header><main>'.$body.'</main>'.$navigation(true).'</body></html>'; exit;
 }
 $html = file_get_contents($admin.'/index.html');
-$html = str_replace('</header>',$navigation(false).$logout.'</header>',$html);
+$html = str_replace('</header>',$navigation(false).$accountMenu.'</header>',$html);
 $html = str_replace('</head>','<meta name="csrf" content="'.htmlspecialchars($_SESSION['csrf'],ENT_QUOTES).'"></head>',$html);
 $html = str_replace('</body>',$navigation(true).'<script type="module" src="/local-bootstrap.mjs"></script></body>',$html);
 header('Content-Type: text/html; charset=utf-8');
