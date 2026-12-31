@@ -5,6 +5,7 @@ import {mountDetail} from './detail.mjs';
 export function mountAdmin(root,request){
   if(typeof request!=='function')throw new TypeError('Authenticated request adapter required');
   for(const editor of root.querySelectorAll('#import-editor,#detail-editor')) enhanceJsonEditor(editor);
+  request=withOperationFeedback(root,request);
   const views=[...root.querySelectorAll('[data-view]')];
   function show(name){
     for(const view of views)view.hidden=view.dataset.view!==name;
@@ -67,4 +68,28 @@ function confirmOperation(root,message,action){
     dialog.addEventListener('close',()=>{const accepted=dialog.returnValue==='confirm';dialog.remove();resolve(accepted);},{once:true});
     try{dialog.showModal();cancel.focus();}catch{dialog.remove();resolve(false);}
   });
+}
+
+function withOperationFeedback(root,request){
+  const region=document.createElement('div'),loading=document.createElement('div');
+  region.className='toast-region admin-toasts';region.setAttribute('role','status');region.setAttribute('aria-live','polite');
+  loading.className='admin-operation-loading';loading.hidden=true;loading.textContent='Probíhá operace…';loading.setAttribute('role','status');
+  root.append(loading,region);
+  let active=0,timer;
+  const toast=message=>{
+    const item=document.createElement('div');item.className='admin-toast';item.textContent=message;
+    region.append(item);setTimeout(()=>item.remove(),4000);
+  };
+  return async(action,body)=>{
+    active++;
+    if(active===1)timer=setTimeout(()=>{if(active)loading.hidden=false;},250);
+    try{
+      const result=await request(action,body);
+      if(action==='import'&&result.status===201&&result.body?.status==='created')toast('Vozák uložen.');
+      else if(result.status===200&&['update','publish','delete'].includes(action))toast(action==='delete'?'Vozák odstraněn.':'Změna uložena.');
+      return result;
+    }finally{
+      if(--active===0){clearTimeout(timer);loading.hidden=true;}
+    }
+  };
 }
