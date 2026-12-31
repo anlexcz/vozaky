@@ -14,7 +14,7 @@ export function mountAdmin(root,request){
     }
   }
   let catalog;
-  const detail=mountDetail(root,request,()=>catalog.refresh());
+  const detail=mountDetail(root,request,()=>catalog.refresh(),(message,action)=>confirmOperation(root,message,action));
   catalog=mountCatalog(root,request,id=>{show('detail');detail.open(id);});
   mountImport(root,async(action,body)=>{
     const result=await request(action,body);
@@ -50,4 +50,21 @@ function enhanceJsonEditor(editor){
     scroll();
   }
   editor.addEventListener('input',render);editor.addEventListener('json-editor-refresh',render);editor.addEventListener('scroll',scroll);render();
+}
+
+function confirmOperation(root,message,action){
+  const dialog=document.createElement('dialog');
+  if(typeof dialog.showModal!=='function')return window.confirm(message);
+  dialog.className='operation-dialog';
+  const heading=document.createElement('h2'),description=document.createElement('p'),form=document.createElement('form'),cancel=document.createElement('button'),confirm=document.createElement('button');
+  heading.id='operation-dialog-title';heading.textContent=({delete:'Smazání vozáku',update:'Aktualizace vozáku',publish:'Změna viditelnosti'})[action]??'Potvrzení operace';
+  dialog.setAttribute('aria-labelledby',heading.id);description.textContent=message;
+  form.method='dialog';form.className='dialog-actions';
+  cancel.type='submit';cancel.value='cancel';cancel.textContent='Zrušit';cancel.autofocus=true;
+  confirm.type='submit';confirm.value='confirm';confirm.textContent=action==='delete'?'Smazat':action==='update'?'Aktualizovat':'Potvrdit';confirm.className=action==='delete'?'control-danger':'control-primary';
+  form.append(cancel,confirm);dialog.append(heading,description,form);root.append(dialog);
+  return new Promise(resolve=>{
+    dialog.addEventListener('close',()=>{const accepted=dialog.returnValue==='confirm';dialog.remove();resolve(accepted);},{once:true});
+    try{dialog.showModal();cancel.focus();}catch{dialog.remove();resolve(false);}
+  });
 }

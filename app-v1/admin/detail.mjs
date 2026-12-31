@@ -50,8 +50,13 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
     finally{if(g===generation&&s===selection)controls();}
   });
   async function mutate(action,extra,message){
-    if(busy||!current||!ask(message))return;
-    const g=generation,target={...id};busy=true;resetGraphics();controls();
+    if(busy||!current)return;
+    const g=generation,target={...id},original=current,selected=selection;
+    busy=true;controls();
+    let accepted=false;
+    try{const answer=ask(message,action);accepted=typeof answer==='boolean'?answer:await answer;}catch{}
+    if(!accepted||g!==generation||current!==original||selection!==selected){busy=false;controls();return;}
+    resetGraphics();
     try{
       const r=await request(action,{...target,...extra,hash:current.hash});
       if(g!==generation)return;
