@@ -99,3 +99,8 @@
 
 /* VZ-07D.7B.6: authorized mileage details are opt-in. */
 .timetable-options{margin:0 0 8px;font-size:var(--font-size-data)}.timetable-options label{display:inline-flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}.timetable-options input{accent-color:var(--accent)}.timetable-scroll:not(.show-mileage) .timetable-km,.timetable-scroll:not(.show-mileage) .timetable-mileage-footer{display:none}.timetable-km{font-size:11px;color:var(--muted)}.viewer-detail .mileage-totals{display:block;margin:0 0 8px}.viewer-detail .mileage-totals>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0;border-bottom:1px solid var(--line)}.viewer-detail .mileage-totals dd{font-size:var(--font-size-data);margin:0;text-align:right}.viewer-detail .mileage-summary{max-width:560px}.viewer-detail .mileage-summary h2{margin-bottom:6px}
+
+/* VZ-07G.3C: bound long chained-line headers; touch users can read full stop names. */
+.timetable-header-line{white-space:normal;overflow-wrap:anywhere;max-width:180px;margin-inline:auto}
+.detail-identity h1{min-width:0;overflow-wrap:anywhere}
+@media(pointer:coarse){.timetable-stop-name{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}}
