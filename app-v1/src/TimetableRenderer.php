@@ -112,7 +112,13 @@ final class TimetableRenderer
         }
         $html.='</tr></thead><tbody>';
         foreach($d['rows'] as $i=>$row){
-            $html.='<tr><th scope="row">'.self::e($row['name']).'</th>';
+            $terminal=false;
+            foreach($d['columns'] as $column){
+                $candidate=$column['cells'][$i]??null;
+                if($candidate!==null && ($candidate['first']||$candidate['last'])){$terminal=true;break;}
+            }
+            $name=self::e($row['name']);
+            $html.='<tr><th scope="row"'.($terminal?' class="timetable-stop-terminal"':'').'><span class="timetable-stop-name" tabindex="0" title="'.$name.'">'.$name.'</span></th>';
             foreach($d['columns'] as $c){
                 $cell=$c['cells'][$i]??null;
                 if($cell===null){$html.='<td class="timetable-empty"></td>';continue;}
