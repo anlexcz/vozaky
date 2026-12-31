@@ -8,7 +8,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
   const graphics=get('graphics'),panel=root.querySelector('#graphics-panel'),graphicsStatus=root.querySelector('#graphics-status');
   const edit=get('edit'),download=get('export'),editor=get('editor'),editorPanel=get('editor-panel'),check=get('check');
   let graphicsGeneration=0,releasePhoto=()=>{};
-  function resetGraphics(){graphicsGeneration++;releasePhoto();releasePhoto=()=>{};if(panel)panel.hidden=true;const pagination=root.querySelector('#graphics-pagination');if(pagination)pagination.hidden=true;for(const id of ['graphics-prev','graphics-next']){const button=root.querySelector('#'+id);if(button)button.onclick=null;}if(graphicsStatus)graphicsStatus.textContent='';root.querySelector('#graphics-preview')?.replaceChildren();root.querySelector('#graphics-stop-list')?.replaceChildren();for(const key of ['scope','format','mode','photo']){const el=root.querySelector('#graphics-'+key);if(el)el.onchange=null;}const clear=root.querySelector('#graphics-photo-clear');if(clear)clear.onclick=null;}
+  function resetGraphics(){graphicsGeneration++;releasePhoto();releasePhoto=()=>{};if(panel)panel.hidden=true;const all=root.querySelector('#graphics-download-all');if(all){all.hidden=true;all.disabled=true;all.onclick=null;}const pagination=root.querySelector('#graphics-pagination');if(pagination)pagination.hidden=true;for(const id of ['graphics-prev','graphics-next']){const button=root.querySelector('#'+id);if(button)button.onclick=null;}if(graphicsStatus)graphicsStatus.textContent='';root.querySelector('#graphics-preview')?.replaceChildren();root.querySelector('#graphics-stop-list')?.replaceChildren();for(const key of ['scope','format','mode','photo']){const el=root.querySelector('#graphics-'+key);if(el)el.onchange=null;}const clear=root.querySelector('#graphics-photo-clear');if(clear)clear.onclick=null;}
   let id=null,current=null,pending=null,generation=0,selection=0,busy=false;
   function controls(){
     if(graphics)graphics.disabled=busy||!current||current.invalid;
@@ -84,6 +84,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
       await prepareGraphicsFonts();if(g!==graphicsGeneration)return;
       const preview=root.querySelector('#graphics-preview');
       const pagination=root.querySelector('#graphics-pagination'),prev=root.querySelector('#graphics-prev'),next=root.querySelector('#graphics-next'),pageNumber=root.querySelector('#graphics-page-number');
+      const downloadAll=root.querySelector('#graphics-download-all');
       let pageIndex=0;
       const showPage=()=>{if(g!==graphicsGeneration)return;const sections=[...preview.children];pageIndex=Math.max(0,Math.min(pageIndex,sections.length-1));sections.forEach((section,i)=>section.hidden=i!==pageIndex);pagination.hidden=sections.length<2;pageNumber.textContent=sections.length?`${pageIndex+1} / ${sections.length}`:'';prev.disabled=pageIndex===0;next.disabled=pageIndex>=sections.length-1;};
       prev.onclick=()=>{pageIndex--;showPage();};next.onclick=()=>{pageIndex++;showPage();};
@@ -94,7 +95,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
       releasePhoto=()=>{photoVersion++;photo?.close();photo=null;photoInput.value='';photoStatus.textContent='';photoClear.disabled=true;};
       const refresh=()=>{
         if(g!==graphicsGeneration)return;
-        preview.replaceChildren();pagination.hidden=true;
+        preview.replaceChildren();pagination.hidden=true;downloadAll.hidden=true;downloadAll.disabled=true;downloadAll.onclick=null;
         photoPanel.hidden=root.querySelector('#graphics-format').value!=='story';
         try{
           const model=buildCirculationModel(r.body.data,{own:root.querySelector('#graphics-scope').value==='own',stopPreferences:prefs});
@@ -117,6 +118,9 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
           const pages=renderPages(()=>document.createElement('canvas'),model,{format:root.querySelector('#graphics-format').value,mode:root.querySelector('#graphics-mode').value,photo:photoPanel.hidden?null:photo});
           const format=root.querySelector('#graphics-format').value;
           const base=r.body.data.date+'-'+r.body.data.lines.join('+')+'-'+r.body.data.order+'-'+format;
+          const files=new Array(pages.length).fill(null);
+          downloadAll.hidden=pages.length<2;
+          downloadAll.onclick=()=>{if(g!==graphicsGeneration||files.some(file=>!file))return;for(const file of files){const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}};
           pages.forEach((canvas,i)=>{
             const section=document.createElement('section'),download=document.createElement('button'),share=document.createElement('button');
             const filename=base+(pages.length>1?'-'+(i+1):'')+'.png';
@@ -126,6 +130,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
               if(g!==graphicsGeneration||!preview.contains(section))return;
               if(!blob){graphicsStatus.textContent='PNG nelze vytvořit.';return;}
               const file=new File([blob],filename,{type:'image/png'});
+              files[i]=file;downloadAll.disabled=files.some(item=>!item);
               download.disabled=false;
               download.onclick=()=>{
                 if(g!==graphicsGeneration||!preview.contains(section))return;
