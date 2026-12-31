@@ -224,7 +224,7 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
             http_response_code(503); $body = '<h1>Katalog je nedostupný</h1>';
         }
     }
-    echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky</title><link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/?asset=timetable.css"></head><body><header class="top"><strong>VOZÁKY</strong>'.$navigation(false).$account.'</header><main>'.$body.'</main>'.$navigation(true).'</body></html>'; exit;
+    echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky</title><link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/?asset=timetable.css"></head><body><header class="top"><a class="site-brand" href="/" aria-label="Vozáky – katalog"><strong>VOZÁKY</strong></a>'.$navigation(false).$account.'</header><main>'.$body.'</main>'.$navigation(true).'</body></html>'; exit;
 }
 $html = file_get_contents($admin.'/index.html');
 $html = str_replace('</header>',$navigation(false).$logout.'</header>',$html);

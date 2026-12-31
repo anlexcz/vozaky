@@ -58,3 +58,7 @@ button[aria-current=page]{background:#4b3034;color:var(--text);border-color:var(
 #graphics-stop-list{display:grid;gap:6px;max-height:360px;overflow:auto}#graphics-stop-list label{display:flex;align-items:center;justify-content:space-between;gap:8px}#graphics-stop-list select{max-width:45%}
 
 #graphics-preview section{display:grid;gap:8px;width:100%;max-width:420px}#graphics-preview section button{justify-self:start}
+
+/* VZ-07C.3: common desktop header and linked brand. */
+.site-brand{display:flex;align-items:center;flex:none;color:var(--text);text-decoration:none;min-height:44px}.site-brand:hover{text-decoration:none}.site-brand strong{color:inherit}.site-brand:focus-visible{outline-offset:4px}
+@media(min-width:768px){.top{height:64px;min-height:64px;gap:32px;padding-block:0}.site-desktop{align-items:stretch;min-width:0}.site-desktop a{white-space:nowrap;min-height:44px;font-weight:600}.site-desktop a[aria-current=page]{background:var(--card)}.top>.account-link,.top>form{margin-left:auto;flex:none}.top>.account-link{display:flex;align-items:center;min-height:44px}}
