@@ -60,7 +60,7 @@ function confirmOperation(root,message,action){
   dialog.className='operation-dialog';
   const heading=document.createElement('h2'),description=document.createElement('p'),form=document.createElement('form'),cancel=document.createElement('button'),confirm=document.createElement('button');
   heading.id='operation-dialog-title';heading.textContent=({delete:'Smazání vozáku',update:'Aktualizace vozáku',publish:'Změna viditelnosti'})[action]??'Potvrzení operace';
-  dialog.setAttribute('aria-labelledby',heading.id);description.textContent=message;
+  dialog.setAttribute('aria-labelledby',heading.id);description.id='operation-dialog-description';dialog.setAttribute('aria-describedby',description.id);description.textContent=message;
   form.method='dialog';form.className='dialog-actions';
   cancel.type='submit';cancel.value='cancel';cancel.textContent='Zrušit';cancel.autofocus=true;
   confirm.type='submit';confirm.value='confirm';confirm.textContent=action==='delete'?'Smazat':action==='update'?'Aktualizovat':'Potvrdit';confirm.className=action==='delete'?'control-danger':'control-primary';
