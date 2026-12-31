@@ -19,16 +19,22 @@
 <ul id="catalog-issues"></ul>
 </section>
 </div>
-<div data-view="import" hidden><section class="import-panel" aria-labelledby="import-title">
-<h1 id="import-title">Import a vytvoření vozáku</h1><p><a href="https://docs.google.com/document/d/1DYDJUgbj9dPnfXNfKjfH_BHZD_fmp2vy7Fos2l8kJhs/edit" target="_blank" rel="noopener noreferrer">Specifikace JSON 1.0</a></p><button id="import-new" type="button">Vytvořit nový JSON</button><label for="import-editor">JSON editor</label><textarea id="import-editor" rows="12" spellcheck="false" style="width:100%"></textarea><button id="import-check" type="button">Ověřit JSON</button>
-<label for="import-file">JSON soubor</label>
-<input id="import-file" multiple type="file" accept=".json,application/json">
-<p id="import-status" role="status" aria-live="polite"></p>
-<dl id="import-preview"></dl>
-<ul id="import-diagnostics"></ul>
-<button id="import-confirm" type="button" disabled>Importovat neveřejně</button>
+<div data-view="import" class="admin-import layout-detail" hidden>
+<h1 id="import-title">Import a vytvoření vozáku</h1>
+<section class="import-step" aria-labelledby="import-source-title"><h2 id="import-source-title">1. Výběr podkladů</h2>
+<label for="import-file">JSON soubory</label><input id="import-file" multiple type="file" accept=".json,application/json">
+<p class="import-help">Vyberte jeden nebo více souborů, případně vytvořte či vložte JSON ručně.</p>
+<button id="import-new" type="button">Vytvořit nový JSON</button>
+<p><a href="https://docs.google.com/document/d/1DYDJUgbj9dPnfXNfKjfH_BHZD_fmp2vy7Fos2l8kJhs/edit" target="_blank" rel="noopener noreferrer">Specifikace JSON 1.0</a></p>
+<label for="import-editor">JSON editor</label><textarea id="import-editor" rows="12" spellcheck="false"></textarea>
 </section>
-</div>
+<section class="import-step" aria-labelledby="import-validation-title"><h2 id="import-validation-title">2. Validace</h2>
+<button id="import-check" type="button">Ověřit JSON</button><dl id="import-preview"></dl>
+<button id="import-confirm" class="control-primary" type="button" disabled>Importovat neveřejně</button>
+</section>
+<section class="import-step" aria-labelledby="import-result-title"><h2 id="import-result-title">3. Výsledek a diagnostika</h2>
+<p id="import-status" role="status" aria-live="polite"></p><ul id="import-diagnostics"></ul>
+</section></div>
 <div data-view="detail" class="admin-detail layout-detail" hidden><button class="admin-detail-back" type="button" data-panel="catalog">← Zpět na katalog</button><header class="admin-detail-heading">
 <h1 id="detail-title">Detail vozáku</h1>
 <p id="detail-status" role="status" aria-live="polite"></p>
