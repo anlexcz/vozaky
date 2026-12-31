@@ -35,11 +35,12 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
   }
   edit?.addEventListener('click',()=>{if(!editorPanel.hidden)return;selection++;pending=null;diagnostics.replaceChildren();file.value='';controls();editorPanel.hidden=false;editor.value=current.raw??JSON.stringify(current.data,null,2);editor.dispatchEvent(new Event('json-editor-refresh'));});
   download?.addEventListener('click',()=>{const blob=new Blob([current.raw??JSON.stringify(current.data,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=id.date.replaceAll('-','').slice(2)+'-'+id.line+'-'+id.order+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});
-  editor?.addEventListener('input',()=>{selection++;pending=null;controls();status.textContent='Změny nejsou ověřeny.';});
-  check?.addEventListener('click',async()=>{const g=generation,s=++selection;pending=null;controls();diagnostics.replaceChildren();try{const json=editor.value,r=await request('validate',{json});if(g!==generation||s!==selection)return;renderDiagnostics(diagnostics,r.body);if(!r.body.valid||!sameIdentity(id,r.body.identity)){status.textContent='Neplatný JSON nebo změněná identita.';return;}pending=json;status.textContent='Změny ověřeny. Pro uložení zvolte Aktualizovat.';}catch{if(g===generation&&s===selection)status.textContent='Kontrola selhala.';}finally{controls();}});
+  editor?.addEventListener('input',()=>{selection++;pending=null;diagnostics.replaceChildren();controls();status.textContent='Změny nejsou ověřeny.';});
+  check?.addEventListener('click',async()=>{const g=generation,s=++selection;pending=null;controls();diagnostics.replaceChildren();status.textContent='Kontroluji změny…';try{const json=editor.value,r=await request('validate',{json});if(g!==generation||s!==selection)return;renderDiagnostics(diagnostics,r.body);if(!r.body.valid||!sameIdentity(id,r.body.identity)){status.textContent='Neplatný JSON nebo změněná identita.';return;}pending=json;status.textContent='Změny ověřeny. Pro uložení zvolte Aktualizovat.';}catch{if(g===generation&&s===selection)status.textContent='Kontrola selhala.';}finally{controls();}});
   file.addEventListener('change',async()=>{
     const g=generation,s=++selection;pending=null;diagnostics.replaceChildren();controls();
     const f=file.files[0];if(!f||!current)return;
+    if(editorPanel)editorPanel.hidden=true;
     if(f.size>8*1024*1024){status.textContent='Soubor je příliš velký.';return;}
     status.textContent='Kontroluji náhradu…';
     try{
