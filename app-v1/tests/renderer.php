@@ -12,10 +12,18 @@ foreach(glob(__DIR__.'/fixtures/*.json') as $f){
     $html=(new TimetableRenderer())->render($m);
     $count=0;
     foreach($d['trips'] as $t)$count+=count($t['stops']);
-    check(substr_count($html,'class="timetable-part"')===$count,'all occurrences');
+    check(preg_match_all('/class="timetable-part(?: [^"]*)?"/',$html)===$count,'all occurrences');
     check(substr_count($html,'class="timetable-km"')===$count,'all distances');
     check(substr_count($html,'class="timetable-trip-km"')===count($d['trips']),'all trip totals');
     check(str_contains($html,'tabindex="0"'),'keyboard scroll');
+    // The builder expects already projected data; strip personal events for this public test.
+    $publicData=$d;
+    foreach($publicData['trips'] as &$trip)foreach($trip['stops'] as &$stop){
+        if(isset($stop['events']))$stop['events']=array_values(array_diff($stop['events'],['duty_start','duty_end','break_start','break_end']));
+    }
+    unset($trip,$stop);
+    $publicHtml=(new TimetableRenderer())->render((new TimetableBuilder())->build($publicData,false));
+    check(!str_contains($publicHtml,'part-state-personal')&&!str_contains($publicHtml,'part-state-break')&&!str_contains($publicHtml,'part-duty-boundary'),'public duty marks absent');
     if(str_contains($f,'04-')){check(str_contains($html,'5 → 6'),'chain');check(str_contains($html,'00:05')&&!str_contains($html,'24:05'),'midnight');}
     if(str_contains($f,'06-'))check(str_contains($html,'? km')&&str_contains($html,'neznámé úseky: 1'),'unknown');
     if(str_contains($f,'05-'))check(str_contains($html,'state-break')&&str_contains($html,'Pobyt 1 min'),'break dwell');
@@ -49,6 +57,6 @@ for($i=0;$i<80;$i++){
     $large['trips'][]=['id'=>$i+1,'line'=>1,'stops'=>$stops];
 }
 $largeHtml=$renderer->render((new TimetableBuilder())->build($large,false));
-check(substr_count($largeHtml,'class="timetable-part"')===3200,'dense repeated occurrences');
+check(preg_match_all('/class="timetable-part(?: [^"]*)?"/',$largeHtml)===3200,'dense repeated occurrences');
 check(strlen($largeHtml)<8*1024*1024,'dense HTML size budget');
 echo "$n renderer checks passed\n";
