@@ -165,7 +165,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
         }catch{if(g===graphicsGeneration&&v===photoVersion)photoStatus.textContent='Fotografii nelze načíst nebo je příliš velká.';}
       };
       root.querySelector('#graphics-photo-clear').onclick=()=>{releasePhoto();refresh();};
-      for(const key of ['scope','format','mode'])root.querySelector('#graphics-'+key).onchange=refresh;
+      for(const key of ['scope','format','mode'])root.querySelector('#graphics-'+key).onchange=()=>{pageIndex=0;refresh();};
       refresh();
     }catch{if(g===graphicsGeneration){loading.hidden=true;settings.inert=true;retry.hidden=false;graphicsStatus.textContent='Podklady nelze načíst. Zkus načtení zopakovat.';}}
   });
