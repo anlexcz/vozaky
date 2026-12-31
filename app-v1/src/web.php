@@ -211,7 +211,7 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
                     if ($model === null) { http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><a href="/">Zpět na katalog</a></div>'; }
                     else $body = '<h1>'.$escape(implode('+',$model['lines'])).' / '.$model['order'].' · '.$escape($date).'</h1><a href="/">Zpět na katalog</a>'.(new \Vozaky\TimetableRenderer())->render($model);
                 } elseif (!$entries) { http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><a href="/">Zpět na katalog</a></div>'; }
-                else $body = (new \Vozaky\CatalogRenderer())->render($service,['date'=>$date]);
+                else $body = (new \Vozaky\CatalogRenderer())->render($service,['date'=>$date],true);
             } else $body = (new \Vozaky\CatalogRenderer())->render($service,$_GET);
             if ($dayRoute && $entries && $identity->role===Role::Admin) {
                 try {

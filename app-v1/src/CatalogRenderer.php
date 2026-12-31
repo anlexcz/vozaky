@@ -4,7 +4,7 @@ namespace Vozaky;
 
 final class CatalogRenderer
 {
-    public function render(AuthorizedCirculations $service, array $query): string
+    public function render(AuthorizedCirculations $service, array $query, bool $dayView = false): string
     {
         $e = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $filters = [];
@@ -15,7 +15,7 @@ final class CatalogRenderer
             $filters[$key] = $v;
         }
         $r = $service->catalog($filters['date'] ?: null,$filters['line'] === '' ? null : (int)$filters['line'],$filters['order'] === '' ? null : (int)$filters['order']);
-        $html = '<div class="viewer-catalog layout-list"><h1>Přehled vozáků</h1><form class="viewer-filters" method="get" action="/"><label>Datum <input type="date" name="date" value="'.$e($filters['date']).'"></label><label>Linka <input type="number" min="1" max="2147483647" name="line" value="'.$e($filters['line']).'"></label><label>Pořadí <input type="number" min="1" max="2147483647" name="order" value="'.$e($filters['order']).'"></label><button>Filtrovat</button><a href="/">Zrušit filtry</a></form>';
+        $html = '<div class="viewer-catalog layout-list">'.($dayView ? '<a class="catalog-back" href="/">← Zpět na katalog</a><h1>'.$e(date('j. n. Y',strtotime($filters['date']))).'</h1>' : '<h1>Přehled vozáků</h1>').'<form class="viewer-filters" method="get" action="/"><label>Datum <input type="date" name="date" value="'.$e($filters['date']).'"></label><label>Linka <input type="number" min="1" max="2147483647" name="line" value="'.$e($filters['line']).'"></label><label>Pořadí <input type="number" min="1" max="2147483647" name="order" value="'.$e($filters['order']).'"></label><div class="viewer-filter-actions"><button class="control-primary">Filtrovat</button><a href="/">Zrušit filtry</a></div></form>';
         if (!$r['entries']) return $html.'<p class="catalog-empty">Žádné dostupné vozáky.</p></div>';
         $day = null;
         foreach ($r['entries'] as $entry) {
