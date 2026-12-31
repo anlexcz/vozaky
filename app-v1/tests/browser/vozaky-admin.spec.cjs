@@ -262,3 +262,34 @@ test('batch import preserves existing records and reports individual outcomes', 
     }
   }
 });
+
+
+test('catalogue delayed loading and failure survive filtering', async ({page}) => {
+  await login(page);
+  await page.getByRole('button',{name:'Vozáky',exact:true}).click();
+  await expect(page.locator('#catalog-status')).not.toHaveText('Načítám…');
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  const match=url=>url.searchParams.get('api')==='1'&&url.searchParams.get('action')==='catalog';
+  await page.route(match,async route=>{
+    await gate;
+    await route.fulfill({status:500,contentType:'application/json',body:'{}'});
+  });
+  try {
+    await page.locator('#catalog-refresh').click();
+    await expect(page.locator('.admin-skeleton-row')).toHaveCount(3);
+    await page.getByRole('button',{name:'Filtrovat',exact:true}).click();
+    await expect(page.locator('#catalog-status')).toHaveText('Načítám…');
+    await expect(page.locator('.admin-skeleton-row')).toHaveCount(3);
+    release();
+    await expect(page.locator('#catalog-status')).toHaveText('Katalog nelze načíst.');
+    await expect(page.locator('.admin-skeleton-row')).toHaveCount(0);
+    await page.getByRole('button',{name:'Zrušit filtry'}).click();
+    await expect(page.locator('#catalog-status')).toHaveText('Katalog nelze načíst.');
+  } finally {
+    release();
+    await page.unroute(match);
+  }
+  await page.locator('#catalog-refresh').click();
+  await expect(page.locator('#catalog-status')).toHaveText(/Vozáky:|Žádné odpovídající vozáky/);
+});
