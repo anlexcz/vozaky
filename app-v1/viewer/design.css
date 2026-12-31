@@ -1,0 +1,2 @@
+/* VZ-07C.1 — shared TramStats design tokens */
+:root{color-scheme:dark;--accent:#ff3636;--bg:#222428;--surface:#1a1c20;--panel:var(--surface);--card:#24262b;--line:#393c43;--text:#f4f4f6;--ink:var(--text);--muted:#a5abb5;--control-bg:#292c31;--control-border:#41454d;--surface-hover:#30333a;--link:#28c7c7;--success:#47be7e;--warning:#f2c94c;--error:#ff5c5c;--page-gutter:24px}

@@ -1,10 +1,11 @@
+@import url('/?asset=design.css');
 @font-face{font-family:Barlow;src:url('/?asset=Barlow-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
 @font-face{font-family:Barlow;src:url('/?asset=Barlow-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap}
 @font-face{font-family:Barlow;src:url('/?asset=Barlow-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
 @font-face{font-family:"Bebas Neue";src:url('/?asset=BebasNeue-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
 .top strong{font-weight:400}
 *{box-sizing:border-box}
-:root{color-scheme:dark;--accent:#ff3636;--bg:#141414;--panel:#202020;--line:#393939;--text:#f4f4f4;--muted:#bcbcbc;font:15px/1.45 system-ui,sans-serif}
+:root{font:15px/1.45 system-ui,sans-serif}
 body{margin:0;background:var(--bg);color:var(--text)}
 .top{display:flex;align-items:center;gap:1rem;padding:1rem max(1rem,calc((100% - 1100px)/2));border-bottom:3px solid var(--accent);background:#191919}
 .top strong{font-size:1.35rem;letter-spacing:.08em}.top span{color:var(--muted)}
@@ -32,7 +33,7 @@ ul{overflow-wrap:anywhere} [role=status]{color:var(--muted);min-height:1.5em}
 @media(max-width:600px){main{padding:.5rem}section{padding:.75rem}.top{padding:.75rem}form label{flex:1 1 40%}form input{width:100%!important}nav button{flex:1}#detail-update,#detail-publish,#detail-delete,#import-confirm{width:100%;margin-top:.5rem}th,td{padding:.4rem}dl{gap:.35rem .5rem}}
 
 /* VZ-03E.2 shared navigation; catalogue routing follows in E.3. */
-:root{--bg:#222428;--panel:#1a1c20;--line:#393c43;--muted:#a5abb5;font-family:Barlow,Arial,sans-serif}
+:root{font-family:Barlow,Arial,sans-serif}
 .top{min-height:64px;background:var(--panel);border-bottom:1px solid var(--line);padding:0 24px;gap:24px}.top strong{font-family:"Bebas Neue","Arial Narrow",sans-serif;font-size:2rem;color:white}.top>form{margin:0 0 0 auto}.site-nav{display:flex;margin:0;gap:0;align-self:stretch}.site-nav a{display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent}.site-nav a[aria-current=page]{color:var(--accent);border-color:var(--accent)}.site-nav a span{color:inherit}.site-nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.site-mobile{display:none}
 @media(width < 768px){.top{min-height:57px;padding:8px 12px;gap:8px}.top>span{display:none}.site-desktop{display:none}.site-mobile{display:flex;position:fixed;bottom:0;left:0;right:0;background:#181a1e;border-top:1px solid var(--line);z-index:10;padding:5px 8px calc(5px + env(safe-area-inset-bottom))}.site-mobile a{flex:1;min-width:0;min-height:44px;flex-direction:column;justify-content:center;gap:3px;font-size:12px;padding:0 4px;border:0}.site-mobile a[aria-current=page]{border:0}.site-mobile a[aria-current=page] span{border-bottom:2px solid var(--accent)}main{padding-bottom:calc(76px + env(safe-area-inset-bottom))}}
 
@@ -44,7 +45,7 @@ ul{overflow-wrap:anywhere} [role=status]{color:var(--muted);min-height:1.5em}
 .admin-hub{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}.admin-hub button{display:grid;grid-template-columns:32px minmax(0,1fr);gap:6px 12px;text-align:left;background:var(--panel);padding:20px;border-left:3px solid var(--accent)}.admin-hub button:hover{border-color:var(--accent)}.admin-hub svg{grid-row:span 2;width:28px;height:28px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.admin-hub strong{font-size:1.2rem}.admin-hub span{color:var(--muted);font-size:.9rem}.admin-hub button:focus-visible{outline-color:var(--accent)}
 
 /* F.3C: align with TramStats assets/app.css and local-admin.css, tree 9b88bd6. */
-:root{--surface:#1a1c20;--card:#24262b;--control-bg:#292c31;--control-border:#41454d;--surface-hover:#30333a;--link:#28c7c7;--text:#f4f4f6;--page-gutter:24px;font-size:16px}
+:root{font-size:16px}
 body{font: .9375rem/1.5 Barlow,Arial,sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:1448px;padding:24px var(--page-gutter);min-width:0}
 h1{font-size:1.75rem;line-height:1.2;font-weight:700}h2{font-size:1.25rem;line-height:1.2;font-weight:600}

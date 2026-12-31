@@ -22,13 +22,14 @@ if ($asset !== null) {
         header('Content-Type: font/ttf');
         readfile($file); exit;
     }
-    if (!is_string($asset) || !in_array($asset,['admin.css','timetable.css','admin.mjs','http.mjs','import.mjs','catalog.mjs','detail.mjs','local-bootstrap.mjs'],true)) {
+    if (!is_string($asset) || !in_array($asset,['design.css','admin.css','timetable.css','admin.mjs','http.mjs','import.mjs','catalog.mjs','detail.mjs','local-bootstrap.mjs'],true)) {
         http_response_code(404); exit;
     }
-    header('Content-Type: '.(in_array($asset,['admin.css','timetable.css'],true) ? 'text/css' : 'text/javascript').'; charset=utf-8');
+    header('Content-Type: '.(in_array($asset,['design.css','admin.css','timetable.css'],true) ? 'text/css' : 'text/javascript').'; charset=utf-8');
     if ($asset === 'local-bootstrap.mjs') {
         echo "import {startAdmin} from './http.mjs'; startAdmin(document.querySelector('#admin-root'), '/?api=1', document.querySelector('meta[name=csrf]').content);";
-    } elseif ($asset === 'timetable.css') readfile(dirname(__DIR__).'/viewer/timetable.css');
+    } elseif ($asset === 'design.css') readfile(dirname(__DIR__).'/viewer/design.css');
+    elseif ($asset === 'timetable.css') readfile(dirname(__DIR__).'/viewer/timetable.css');
     else readfile($admin.'/'.$asset);
     exit;
 }
