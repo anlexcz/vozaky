@@ -17,11 +17,7 @@ export function mountAdmin(root,request){
   let catalog;
   const detail=mountDetail(root,request,()=>catalog.refresh(),(message,action)=>confirmOperation(root,message,action));
   catalog=mountCatalog(root,request,id=>{show('detail');detail.open(id);});
-  mountImport(root,async(action,body)=>{
-    const result=await request(action,body);
-    if(action==='import'&&result.status===201)catalog.refresh();
-    return result;
-  });
+  mountImport(root,request,()=>catalog.refresh());
   for(const button of root.querySelectorAll('[data-panel]'))button.addEventListener('click',()=>{detail.closeGraphics();show(button.dataset.panel);if(button.dataset.panel==='catalog')catalog.refresh();});
   show('home');
 }
@@ -80,12 +76,12 @@ function withOperationFeedback(root,request){
     const item=document.createElement('div');item.className='admin-toast';item.textContent=message;
     region.append(item);setTimeout(()=>item.remove(),4000);
   };
-  return async(action,body)=>{
+  return async(action,body,options={})=>{
     active++;
     if(active===1)timer=setTimeout(()=>{if(active)loading.hidden=false;},250);
     try{
       const result=await request(action,body);
-      if(action==='import'&&result.status===201&&result.body?.status==='created')toast('Vozák uložen.');
+      if(!options.silent&&action==='import'&&result.status===201&&result.body?.status==='created')toast('Vozák uložen.');
       else if(result.status===200&&['update','publish','delete'].includes(action))toast(action==='delete'?'Vozák odstraněn.':'Změna uložena.');
       return result;
     }finally{

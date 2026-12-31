@@ -19,17 +19,18 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
   function clear(){if(editorPanel)editorPanel.hidden=true;if(editor){editor.value='';editor.dispatchEvent(new Event('json-editor-refresh'));}resetGraphics();current=null;pending=null;selection++;file.value='';summary.replaceChildren();diagnostics.replaceChildren();controls();}
   async function open(identity){
     const g=++generation;id={...identity};clear();status.textContent='Načítám…';
+    const timer=setTimeout(()=>{if(g!==generation||current)return;for(let n=0;n<5;n++){for(const tag of ['dt','dd']){const el=document.createElement(tag);el.className='admin-skeleton';el.setAttribute('aria-hidden','true');summary.append(el);}}},250);
     try{
       const r=await request('detail',id);
       if(g!==generation)return;
       if(r.status!==200)throw Error('detail');
-      current=r.body;
+      summary.replaceChildren();current=r.body;
       for(const [k,v] of [['Datum',current.data.date],['Linky',current.data.lines.join(' + ')],['Pořadí',current.data.order],['Viditelnost',current.data.public?'Veřejný':'Neveřejný'],['Jízdy',current.data.trips.length]]){
         const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=String(v);summary.append(dt,dd);
       }
       publish.textContent=current.data.public?'Skrýt vozák':'Zveřejnit vozák';status.textContent=current.invalid?'Nevalidní uložený vozák. Nahrajte opravený JSON nebo jej smažte. Náhrada bude neveřejná.':'';
-    }catch{if(g===generation)status.textContent='Detail nelze načíst.';}
-    finally{if(g===generation)controls();}
+    }catch{if(g===generation){current=null;summary.replaceChildren();status.textContent='Detail nelze načíst.';}}
+    finally{clearTimeout(timer);if(g===generation)controls();}
   }
   edit?.addEventListener('click',()=>{editorPanel.hidden=false;editor.value=current.raw??JSON.stringify(current.data,null,2);editor.dispatchEvent(new Event('json-editor-refresh'));});
   download?.addEventListener('click',()=>{const blob=new Blob([current.raw??JSON.stringify(current.data,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=id.date.replaceAll('-','').slice(2)+'-'+id.line+'-'+id.order+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});
@@ -45,7 +46,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
       const r=await request('validate',{json});if(g!==generation||s!==selection)return;
       renderDiagnostics(diagnostics,r.body);
       if(!r.body.valid||!sameIdentity(id,r.body.identity)){status.textContent='Neplatný JSON nebo jiná identita oběhu.';return;}
-      pending=json;status.textContent='Náhrada připravena. Viditelnost zůstane zachována.';
+      pending=json;status.textContent=current.invalid?'Náhrada připravena. Vozák bude neveřejný.':'Náhrada připravena. Viditelnost zůstane zachována.';
     }catch{if(g===generation&&s===selection)status.textContent='Kontrola selhala.';}
     finally{if(g===generation&&s===selection)controls();}
   });
@@ -59,11 +60,11 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
     resetGraphics();
     try{
       const r=await request(action,{...target,...extra,hash:current.hash});
-      if(g!==generation)return;
+      if(g!==generation){if(r.status===200||r.status===409)onChange();return;}
       if(r.status===409){clear();status.textContent='Soubor se změnil. Otevřete detail znovu.';onChange();return;}
       if(r.status!==200)throw Error('mutation');
       if(action==='delete'){clear();status.textContent='Vozák odstraněn.';}
-      else {await open(target);status.textContent='Změna uložena.';}
+      else {await open(target);if(generation===g+1&&current&&!current.invalid)status.textContent='Změna uložena.';}
       onChange();
     }catch{if(g===generation)status.textContent='Operace selhala.';}
     finally{busy=false;controls();}

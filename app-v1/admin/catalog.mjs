@@ -27,13 +27,14 @@ export function mountCatalog(root, request, openDetail) {
   }
   async function refresh(){
     const g=++generation;loading=true;failed=false;entries=[];rows.replaceChildren();issues.replaceChildren();status.textContent='Načítám…';
+    const timer=setTimeout(()=>{if(g!==generation||!loading)return;for(let n=0;n<3;n++){const tr=document.createElement('tr');tr.className='admin-skeleton-row';tr.setAttribute('aria-hidden','true');for(let j=0;j<6;j++){const td=document.createElement('td');const bar=document.createElement('span');bar.className='admin-skeleton';td.append(bar);tr.append(td);}rows.append(tr);}},250);
     try{
       const r=await request('catalog',{});if(g!==generation)return;
       if(r.status!==200||!Array.isArray(r.body.entries))throw new Error('catalog');
       entries=r.body.entries;
       for(const issue of r.body.issues??[]){const li=document.createElement('li');li.textContent=issue.file+': '+issue.message;const m=issue.file.match(/^\d{4}\/\d{2}\/(\d{4}-\d{2}-\d{2})\/(\d+)-(\d+)\.json$/);if(m){const b=document.createElement('button');b.type='button';b.textContent='Spravovat nevalidní vozák';b.onclick=()=>openDetail({date:m[1],line:Number(m[2]),order:Number(m[3])});li.append(' ',b);}issues.append(li);}
       loading=false;render();
-    }catch{if(g===generation){loading=false;failed=true;status.textContent='Katalog nelze načíst.';}}
+    }catch{if(g===generation){loading=false;failed=true;rows.replaceChildren();status.textContent='Katalog nelze načíst.';}}finally{clearTimeout(timer);}
   }
   form.addEventListener('submit',e=>{e.preventDefault();render();});
   form.addEventListener('reset',()=>queueMicrotask(render));

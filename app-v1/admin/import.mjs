@@ -1,5 +1,5 @@
 // Mount only in an authorized admin page. request(action, body) returns API response.
-export function mountImport(root, request) {
+export function mountImport(root, request, onSaved=()=>{}) {
   const file=root.querySelector('#import-file'), status=root.querySelector('#import-status'),
     preview=root.querySelector('#import-preview'), diagnostics=root.querySelector('#import-diagnostics'),
     confirm=root.querySelector('#import-confirm');
@@ -39,8 +39,9 @@ export function mountImport(root, request) {
     if(busy||pending===null)return;
     const g=generation,json=pending;busy=true;confirm.disabled=true;file.disabled=true;if(editor)editor.disabled=true;if(check)check.disabled=true;if(fresh)fresh.disabled=true;
     try{
-      if(Array.isArray(json)){const files=json;reset();let saved=0;const counts={created:0,duplicate:0,conflict:0,invalid:0,failed:0};for(const f of files){const li=document.createElement('li');try{if(f.size>8*1024*1024)throw Error('Soubor je příliš velký.');const r=await request('import',{json:await f.text()});const state=r.body.status; if(state==='created')saved++;const kind=Object.hasOwn(counts,state)?state:'failed';counts[kind]++;li.className='batch-result batch-'+kind;li.textContent=f.name+': '+({created:'Uloženo',duplicate:'Identický vozák',conflict:'Existuje – nepřepsáno',invalid:'Nevalidní JSON'}[state]??'Import selhal');const nested=document.createElement('ul');renderDiagnostics(nested,r.body.validation??{});if(nested.childNodes.length)li.append(nested);}catch(e){counts.failed++;li.className='batch-result batch-failed';li.textContent=f.name+': '+e.message;}diagnostics.append(li);}status.textContent='Uloženo '+saved+' z '+files.length+' souborů. Identické: '+counts.duplicate+'; konflikty: '+counts.conflict+'; nevalidní: '+counts.invalid+'; selhání: '+counts.failed+'.';return;}
+      if(Array.isArray(json)){const files=json;reset();let saved=0;const counts={created:0,duplicate:0,conflict:0,invalid:0,failed:0};for(const f of files){const li=document.createElement('li');try{if(f.size>8*1024*1024)throw Error('Soubor je příliš velký.');const r=await request('import',{json:await f.text()},{silent:true});const state=r.body.status; if(state==='created')saved++;const kind=Object.hasOwn(counts,state)?state:'failed';counts[kind]++;li.className='batch-result batch-'+kind;li.textContent=f.name+': '+({created:'Uloženo',duplicate:'Identický vozák',conflict:'Existuje – nepřepsáno',invalid:'Nevalidní JSON'}[state]??'Import selhal');const nested=document.createElement('ul');renderDiagnostics(nested,r.body.validation??{});if(nested.childNodes.length)li.append(nested);}catch(e){counts.failed++;li.className='batch-result batch-failed';li.textContent=f.name+': '+e.message;}diagnostics.append(li);}if(saved)onSaved();status.textContent='Uloženo '+saved+' z '+files.length+' souborů. Identické: '+counts.duplicate+'; konflikty: '+counts.conflict+'; nevalidní: '+counts.invalid+'; selhání: '+counts.failed+'.';return;}
       const r=await request('import',{json});
+      if(r.status===201)onSaved();
       if(g!==generation)return;
       if(r.body.status==='created'||r.body.status==='duplicate'){reset();status.textContent=r.body.status==='created'?'Vozák uložen.':'Vozák již existuje.';}
       else if(r.status===409){reset();status.textContent='Vozák mezitím vznikl. Použijte správu.';}
