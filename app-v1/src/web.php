@@ -204,7 +204,9 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
                 $model = $service->timetable($date,(int)$line,(int)$order);
                 if ($model === null) { http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><a href="/">Zpět na katalog</a></div>'; }
                 else {
-                    $body = $renderDetail($model,$date,'/'.$date,'Zpět na den');
+                    $dayEntries = $service->catalog($date)['entries'];
+                    $multiple = count($dayEntries) > 1;
+                    $body = $renderDetail($model,$date,$multiple ? '/'.$date : '/',$multiple ? 'Zpět na den' : 'Zpět na katalog');
                 }
             } elseif ($dayRoute) {
                 $date = substr($path,1);
@@ -217,7 +219,7 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
                 } elseif (!$entries) { http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><a href="/">Zpět na katalog</a></div>'; }
                 else $body = (new \Vozaky\CatalogRenderer())->render($service,['date'=>$date],true);
             } else $body = (new \Vozaky\CatalogRenderer())->render($service,$_GET);
-            if ($dayRoute && $entries && $identity->role===Role::Admin) {
+            if ($dayRoute && $entries && http_response_code() < 400 && $identity->role===Role::Admin) {
                 try {
                     $body.=(new \Vozaky\TimetableRenderer())->renderDayMileage($service->dayMileage($date));
                 } catch (Throwable $e) {
