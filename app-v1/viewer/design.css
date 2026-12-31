@@ -28,3 +28,9 @@
 @keyframes vozaky-spin{to{transform:rotate(360deg)}}@keyframes vozaky-pulse{50%{opacity:.55}}
 @media(max-width:767px){.toast-region{bottom:calc(76px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.loading-indicator,.skeleton{animation:none}}
+
+/* VZ-07C.7: shared layout and surface primitives. */
+:root{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--content-wide:1448px;--content-list:1000px;--content-detail:1200px;--table-heading:#1d1f23;--edge:1px solid var(--line)}
+.layout-wide{max-width:var(--content-wide);margin-inline:auto;min-width:0}.layout-list{max-width:var(--content-list);margin-inline:auto;min-width:0}.layout-detail{max-width:var(--content-detail);margin-inline:auto;min-width:0}
+.surface-panel{background:var(--surface);border:var(--edge);padding:var(--space-4);min-width:0}.surface-card{background:var(--card);border:var(--edge);padding:var(--space-3);min-width:0}.table-overflow{max-width:100%;min-width:0;overflow-x:auto}
+@media(max-width:767px){.surface-panel{padding:var(--space-3)}}
