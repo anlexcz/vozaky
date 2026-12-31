@@ -71,3 +71,6 @@ button[aria-current=page]{background:#4b3034;color:var(--text);border-color:var(
 button,input,select,textarea{min-height:var(--control-height);font-family:var(--font-body)}
 input[type=checkbox],input[type=radio]{min-height:0}
 @media(max-width:767px){button,input,select,textarea{min-height:var(--touch-height)}input[type=checkbox],input[type=radio]{min-height:0}}
+
+/* VZ-07D.1: standalone login, matching TramStats form structure. */
+.login-page main{max-width:480px;margin:48px auto;padding:0 16px}.login-panel{background:var(--surface);border:var(--edge);padding:24px}.login-panel h1{font-family:var(--font-brand);font-weight:400;font-size:var(--font-size-heading);margin:16px 0}.login-back{color:var(--link);display:inline-block;padding:4px 0;text-decoration:none}.login-form{display:grid;gap:16px}.login-form label{display:grid;gap:6px;margin:0}.login-form input:not([type=hidden]),.login-form button{width:100%;margin:0}.login-form .control-primary{background:var(--accent);border-color:var(--accent);color:#141414;font-weight:700}.login-form .feedback{margin:0}@media(max-width:767px){.login-page main{margin:24px auto}.login-panel{padding:16px}}

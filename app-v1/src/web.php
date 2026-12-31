@@ -188,7 +188,8 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
     if ($path === '/admin' || ($path !== '/' && $path !== '/index.php' && !$dayRoute && !$detailRoute)) {
         http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><a href="/">Zpět na katalog</a></div>';
     } elseif ($identity->role === Role::Guest && !$dayRoute && !$detailRoute && (isset($_GET['login']) || $_SERVER['REQUEST_METHOD']==='POST')) {
-        $body = '<h1>Přihlášení</h1><p>Použij účet TramStats.</p><p role="alert">'.$escape($error).'</p><form method="post" action="/"><input type="hidden" name="csrf" value="'.$csrf.'"><label>Uživatelské jméno <input name="username" autocomplete="username" required maxlength="100"></label><label>Heslo <input type="password" name="password" autocomplete="current-password" required></label><button name="action" value="login">Přihlásit se</button></form>';
+        $body = '<section class="login-panel" aria-labelledby="login-title"><a class="login-back" href="/">← Zpět na Vozáky</a><h1 id="login-title">PŘIHLÁŠENÍ</h1><form class="login-form" method="post" action="/"><input type="hidden" name="csrf" value="'.$csrf.'"><label>Uživatelské jméno <input name="username" autocomplete="username" required maxlength="100"></label><label>Heslo <input type="password" name="password" autocomplete="current-password" required></label><button class="control-primary" name="action" value="login">Přihlásit</button><p class="feedback feedback-error" role="alert">'.$escape($error).'</p></form></section>';
+        echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky – Přihlášení</title><link rel="stylesheet" href="/admin.css"></head><body class="login-page"><main>'.$body.'</main></body></html>'; exit;
     } else {
         try {
             $paths = new StoragePaths($storageRoot,$publicRoot);
