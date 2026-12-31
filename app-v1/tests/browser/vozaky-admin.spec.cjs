@@ -56,7 +56,7 @@ test('admin lifecycle', async ({page}) => {
     await expect(page.locator('#import-status')).toHaveText('Import nelze provést.');
     await expect(page.getByRole('link',{name:'Specifikace JSON 1.0'}).first()).toBeVisible();
     await page.locator('#import-new').click();
-    await expect(page.locator('#import-editor')).toContainText('version');
+    await expect(page.locator('#import-editor')).toHaveValue(/"version"/);
     await page.locator('#import-editor').fill(JSON.stringify(data));
     await page.locator('#import-check').click();
     await expect(page.locator('#import-confirm')).toBeEnabled();
