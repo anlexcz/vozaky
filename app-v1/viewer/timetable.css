@@ -75,3 +75,6 @@
 .timetable-clock{font-variant-numeric:tabular-nums;box-sizing:border-box}
 .timetable-events,.timetable-dwell{line-height:1.3;margin-top:2px}
 .legend-personal,.legend-break{display:inline-block;padding:2px 6px}.legend-break{background:#f2c94c18}
+
+/* VZ-07D.7: secondary information below the timetable. */
+.viewer-detail .mileage-summary,.viewer-detail .circulation-note,main>.mileage-summary{margin-top:12px;margin-bottom:0}.circulation-note h2{font-size:var(--font-size-body);margin:0 0 6px}.circulation-note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.circulation-note{white-space:normal}.mileage-summary h2{font-family:var(--font-body);font-size:18px}.mileage-totals dd{font-variant-numeric:tabular-nums}.timetable-legend summary,.timetable-boundaries summary{font-weight:500}

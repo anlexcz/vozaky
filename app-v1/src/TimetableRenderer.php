@@ -104,8 +104,7 @@ final class TimetableRenderer
     {
         $d=$model['display'];
         $showMileage=isset($model['mileage']);
-        $html=$showMileage?$this->mileage($model['mileage']):'';
-        if(isset($model['note']) && $model['note']!=='')$html.='<p class="circulation-note">'.self::e($model['note']).'</p>';
+        $html='';
         $html.='<p class="timetable-scroll-hint">Další jízdy zobrazíš posunutím tabulky do strany.</p>';
         $html.='<div class="timetable-scroll" tabindex="0" role="region" aria-label="Vozový jízdní řád"><table class="timetable"><caption>Vozový jízdní řád</caption><thead><tr><th scope="col">Zastávka</th>';
         foreach($d['columns'] as $c){
@@ -153,6 +152,9 @@ final class TimetableRenderer
         $html.='<details class="timetable-legend"><summary>Legenda</summary><ul><li>Příjezd a odjezd: dva časy vedle sebe</li><li><span class="legend-operation">Šedá</span> – výjezd, zátah, přejezd</li>';
         if ($personal) $html.='<li><span class="legend-personal">Červený proužek</span> – osobní výkon</li><li><span class="legend-break">Jantarový proužek</span> – BP</li>';
         if ($showMileage) $html.='<li>? km – neznámá vzdálenost</li>';
-        return $html.'</ul></details>';
+        $html.='</ul></details>';
+        if(isset($model['note']) && $model['note']!=='')$html.='<section class="circulation-note"><h2>Poznámka</h2><p>'.self::e($model['note']).'</p></section>';
+        if($showMileage)$html.=$this->mileage($model['mileage']);
+        return $html;
     }
 }

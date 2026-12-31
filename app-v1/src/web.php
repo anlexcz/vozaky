@@ -218,7 +218,7 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
             } else $body = (new \Vozaky\CatalogRenderer())->render($service,$_GET);
             if ($dayRoute && $entries && $identity->role===Role::Admin) {
                 try {
-                    $body=(new \Vozaky\TimetableRenderer())->renderDayMileage($service->dayMileage($date)).$body;
+                    $body.=(new \Vozaky\TimetableRenderer())->renderDayMileage($service->dayMileage($date));
                 } catch (Throwable $e) {
                     $body='<p class="feedback feedback-error" role="alert">Denní souhrn není dostupný; katalog může být neúplný nebo se právě mění.</p>'.$body;
                 }
