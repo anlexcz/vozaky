@@ -16,6 +16,8 @@ foreach(glob(__DIR__.'/fixtures/*.json') as $f){
     check(substr_count($html,'class="timetable-km"')===$count,'all distances');
     check(substr_count($html,'class="timetable-trip-km"')===count($d['trips']),'all trip totals');
     check(str_contains($html,'tabindex="0"'),'keyboard scroll');
+    check(str_contains($html,'Příjezd šedě nad odjezdem'),'stacked time legend');
+    if(str_contains($html,'class="timetable-dwell"'))check(str_contains($html,'<details class="timetable-extra"><summary aria-label="Zobrazit délku pobytu"'),'collapsed dwell');
     // The builder expects already projected data; strip personal events for this public test.
     $publicData=$d;
     foreach($publicData['trips'] as &$trip)foreach($trip['stops'] as &$stop){
@@ -34,6 +36,7 @@ $d['trips'][0]['stops'][0]['name']='<script>alert(1)</script>';
 $d['trips'][0]['stops'][0]['note']='<img src=x onerror=alert(1)>';
 $html=(new TimetableRenderer())->render((new TimetableBuilder())->build($d,true));
 check(!str_contains($html,'<script>')&&!str_contains($html,'<img')&&str_contains($html,'&lt;script&gt;'),'escaping');
+check(str_contains($html,'<details class="timetable-extra"><summary aria-label="Zobrazit poznámku"'),'collapsed note');
 $d['note']='<script>private note</script>';
 $renderer=new TimetableRenderer();
 $html=$renderer->render((new TimetableBuilder())->build($d,true));

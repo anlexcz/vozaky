@@ -45,8 +45,8 @@ final class TimetableRenderer
             if(isset(self::EVENTS[$event]))$events[]=self::e(self::EVENTS[$event]);
         }
         if($events)$html.='<span class="timetable-events">'.implode(' · ',$events).'</span>';
-        if(isset($p['dwell_minutes'])&&$p['dwell_minutes']>0)$html.='<span class="timetable-dwell">Pobyt '.(int)$p['dwell_minutes'].' min</span>';
-        if(isset($p['note']))$html.='<span class="timetable-note">'.self::e($p['note']).'</span>';
+        if(isset($p['dwell_minutes'])&&$p['dwell_minutes']>0)$html.='<details class="timetable-extra"><summary aria-label="Zobrazit délku pobytu" title="Pobyt">◷</summary><span class="timetable-dwell">Pobyt '.(int)$p['dwell_minutes'].' min</span></details>';
+        if(isset($p['note'])&&$p['note']!=='')$html.='<details class="timetable-extra"><summary aria-label="Zobrazit poznámku" title="Poznámka">ⓘ</summary><span class="timetable-note">'.self::e($p['note']).'</span></details>';
         if($showMileage && array_key_exists('km',$p))$html.='<span class="timetable-km" title="Vzdálenost od předchozího bodu">'.($p['km']===null?'? km':self::km($p['km'])).'</span>';
         foreach(['loop'=>'Smyčka','depot'=>'Depo'] as $field=>$label)
             if($showMileage && array_key_exists($field,$p))$html.='<span class="timetable-km">'.self::e($label).': '.($p[$field]===null?'? km':self::km($p[$field])).'</span>';
@@ -182,7 +182,7 @@ final class TimetableRenderer
         foreach ($d['columns'] as $column) foreach ($column['cells'] as $cell) foreach ($cell['parts'] as $part) {
             if (array_key_exists('outgoing_personal',$part)) $personal=true;
         }
-        $html.='<details class="timetable-legend"><summary>Legenda</summary><ul><li>Příjezd a odjezd: dva časy vedle sebe</li><li><span class="legend-operation">Šedá</span> – výjezd, zátah, přejezd</li>';
+        $html.='<details class="timetable-legend"><summary>Legenda</summary><ul><li>Příjezd šedě nad odjezdem; pobyty a poznámky na vyžádání</li><li><span class="legend-operation">Šedá</span> – výjezd, zátah, přejezd</li>';
         if ($personal) $html.='<li><span class="legend-personal">Červený proužek</span> – osobní výkon</li><li><span class="legend-break">Jantarový proužek</span> – BP</li>';
         if ($showMileage) $html.='<li>? km – neznámá vzdálenost</li>';
         $html.='</ul></details>';
