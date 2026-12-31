@@ -214,3 +214,36 @@ test('administration landing page and navigation', async ({page}) => {
   await page.getByRole('button',{name:'Správa',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Správa vozáků'})).toBeVisible();
 });
+
+test('batch import preserves existing records and reports individual outcomes', async ({page}) => {
+  await login(page);
+  const a={...data,order:randomInt(1000000000,1500000000)};
+  const b={...data,order:randomInt(1500000000,2000000000)};
+  const ids=[a,b].map(d=>({date:d.date,line:d.trips[0].line,order:d.order}));
+  const url=id=>base+'/?'+new URLSearchParams({api:'1',action:'detail',...id});
+  const csrf=await page.locator('meta[name=csrf]').getAttribute('content');
+  const file=(name,d)=>({...payload(d),name});
+  try {
+    for(const id of ids)expect((await page.request.get(url(id))).status()).toBe(404);
+    await page.getByRole('button',{name:'Import JSON',exact:true}).click();
+    await page.locator('#import-file').setInputFiles([file('a.json',a),file('b.json',b),file('invalid.json',{})]);
+    await page.locator('#import-confirm').click();
+    await expect(page.locator('#import-status')).toHaveText('Uloženo 2 z 3 souborů.');
+    await expect(page.locator('#import-diagnostics')).toContainText('invalid.json: Nevalidní JSON');
+    const before=await (await page.request.get(url(ids[0]))).json();
+    await page.locator('#import-file').setInputFiles([file('same.json',a),file('changed.json',{...a,note:'must not overwrite'})]);
+    await page.locator('#import-confirm').click();
+    await expect(page.locator('#import-status')).toHaveText('Uloženo 0 z 2 souborů.');
+    await expect(page.locator('#import-diagnostics')).toContainText('Identický vozák');
+    await expect(page.locator('#import-diagnostics')).toContainText('Existuje – nepřepsáno');
+    expect((await (await page.request.get(url(ids[0]))).json()).hash).toBe(before.hash);
+  } finally {
+    for(const id of ids){
+      const res=await page.request.get(url(id));
+      if(res.status()===200){
+        const {hash}=await res.json();
+        expect((await page.request.post(base+'/?api=1&action=delete',{headers:{Origin:base,'X-CSRF-Token':csrf},data:{...id,hash}})).status()).toBe(200);
+      }
+    }
+  }
+});
