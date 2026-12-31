@@ -105,7 +105,7 @@ final class TimetableRenderer
         $html='<section class="mileage-summary" aria-label="Kilometry za provozní den"><h2>Kilometry za celý provozní den</h2><p>Uložené oběhy: '.(int)$m['circulation_count'].' · Bez ohledu na filtr.</p><dl class="mileage-totals">';
         foreach(['total'=>'Celkem','personal'=>'Osobní výkon','break'=>'Během BP'] as $key=>$label)
             $html.='<div><dt>'.$label.'</dt><dd>'.self::summary($m[$key]).'</dd></div>';
-        $html.='</dl><details><summary>Rozpad podle linek</summary><table class="mileage-breakdown"><thead><tr><th>Linka</th><th>Celkem</th><th>Osobní</th><th>BP</th></tr></thead><tbody>';
+        $html.='</dl><details><summary>Rozpad podle linek</summary><table class="mileage-breakdown"><thead><tr><th scope="col">Linka</th><th scope="col">Celkem</th><th scope="col">Osobní</th><th scope="col">BP</th></tr></thead><tbody>';
         foreach($m['lines'] as $line=>$b)$html.=$this->mileageRow('Linka '.$line,$b);
         return $html.'</tbody></table></details></section>';
     }
@@ -115,9 +115,9 @@ final class TimetableRenderer
         $d=$model['display'];
         $showMileage=isset($model['mileage']);
         $html='';
-        if($showMileage)$html.='<div class="timetable-options"><label><input type="checkbox" class="timetable-mileage-toggle"> Zobrazit kilometry v tabulce</label></div>';
+        if($showMileage)$html.='<div class="timetable-options"><label><input type="checkbox" class="timetable-mileage-toggle" aria-controls="timetable-region"> Zobrazit kilometry v tabulce</label></div>';
         $html.='<p class="timetable-scroll-hint">Další jízdy zobrazíš posunutím tabulky do strany.</p>';
-        $html.='<div class="timetable-scroll" tabindex="0" role="region" aria-label="Vozový jízdní řád"><table class="timetable"><caption>Vozový jízdní řád</caption><thead><tr><th scope="col">Zastávka</th>';
+        $html.='<div id="timetable-region" class="timetable-scroll" tabindex="0" role="region" aria-label="Vozový jízdní řád"><table class="timetable"><caption>Vozový jízdní řád</caption><thead><tr><th scope="col">Zastávka</th>';
         foreach($d['columns'] as $c){
             $operations=[];
             $rows=array_keys($c['cells']);

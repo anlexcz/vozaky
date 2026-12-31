@@ -109,3 +109,8 @@
 .timetable-events{max-width:180px;margin-inline:auto;overflow-wrap:anywhere}
 .timetable-part.part-duty-boundary .timetable-events{font-weight:600}
 .timetable-legend summary:focus-visible,.timetable-boundaries summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* VZ-07G.3E: keep incomplete mileage readable without widening the page. */
+.mileage-totals dd{min-width:0;overflow-wrap:anywhere}
+.mileage-breakdown td{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.timetable-options input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
