@@ -88,7 +88,14 @@ test('admin lifecycle', async ({page}) => {
     await row.getByRole('button',{name:/Otevřít vozák/}).click();
     await expect(page.locator('#detail-publish')).toHaveText('Zveřejnit vozák');
     // VZ-04: real browser, real fonts, canvas and PNG download.
+    const graphicsRoute=url=>url.searchParams.get('api')==='1'&&url.searchParams.get('action')==='graphics';
+    await page.route(graphicsRoute,route=>route.fulfill({status:500,contentType:'application/json',body:'{}'}));
     await page.locator('#detail-graphics').click();
+    await expect(page.locator('[data-view=graphics]')).toBeVisible();
+    await expect(page.locator('[data-view=detail]')).toBeHidden();
+    await expect(page.locator('#graphics-retry')).toBeVisible();
+    await page.unroute(graphicsRoute);
+    await page.locator('#graphics-retry').click();
     const canvas=page.locator('#graphics-preview canvas').first();
     await expect(canvas).toBeVisible({timeout:20000});
     await expect(canvas).toHaveAttribute('width','1080');
@@ -113,9 +120,12 @@ test('admin lifecycle', async ({page}) => {
     await expect(page.locator('#graphics-photo-status')).toHaveText('Fotografie načtena.');
     await page.locator('#graphics-photo-clear').click();
     await expect(page.locator('#graphics-photo-status')).toHaveText('');
-    await page.getByRole('button',{name:/Zpět na katalog/}).click();
+    await page.locator('#graphics-back').click();
+    await expect(page.locator('[data-view=detail]')).toBeVisible();
+    await expect(page.locator('[data-view=graphics]')).toBeHidden();
     await expect(page.locator('#graphics-preview canvas')).toHaveCount(0);
     await expect(page.locator('#graphics-stop-list')).toBeEmpty();
+    await page.getByRole('button',{name:/Zpět na katalog/}).click();
     await row.getByRole('button',{name:/Otevřít vozák/}).click();
     await expect(page.locator('#detail-publish')).toBeEnabled();
     await page.locator('#detail-publish').click();
