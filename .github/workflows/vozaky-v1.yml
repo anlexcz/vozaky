@@ -48,5 +48,7 @@ jobs:
       - run: node app-v1/tests/catalog_ui.mjs
       - run: node app-v1/tests/detail_ui.mjs
       - run: node --check app-v1/admin/admin.mjs
+      - run: node --check app-v1/viewer/timetable-scroll.js
+      - run: php app-v1/tests/viewer_preview.php > /dev/null
       - run: bash app-v1/tests/apache-production.sh
       - run: bash app-v1/tests/private_permissions.sh

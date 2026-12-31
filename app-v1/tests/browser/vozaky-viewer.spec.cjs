@@ -17,3 +17,29 @@ test('isolated viewer layout and sticky stop column',async({page})=>{
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await expect(page.locator('.mileage-summary')).toBeVisible();
 });
+
+test('mileage toggle, collapsed details and session scroll restoration',async({page})=>{
+ const php=process.env.VOZAKY_TEST_PHP||'php';
+ const html=execFileSync(php,[path.join(root,'tests/viewer_preview.php')],{encoding:'utf8'});
+ await page.route('http://viewer.test/**',route=>route.fulfill({contentType:'text/html',body:html}));
+ await page.goto('http://viewer.test/');
+ const script=path.join(root,'viewer/timetable-scroll.js');
+ await page.addScriptTag({path:script});
+ const region=page.locator('.timetable-scroll');
+ const toggle=page.locator('.timetable-mileage-toggle');
+ await expect(toggle).not.toBeChecked();
+ await expect(page.locator('.timetable-km').first()).toBeHidden();
+ await expect(page.locator('.timetable-mileage-footer')).toBeHidden();
+ await toggle.check();
+ await expect(page.locator('.timetable-km').first()).toBeVisible();
+ await expect(page.locator('.timetable-mileage-footer')).toBeVisible();
+ await toggle.uncheck();
+ await expect(page.locator('.mileage-summary')).toBeVisible();
+ await region.evaluate(el=>el.scrollLeft=200);
+ await expect.poll(()=>page.evaluate(()=>Number(sessionStorage.getItem('vozaky:scroll:v1:test-preview')))).toBeGreaterThan(0);
+ await page.reload();
+ await page.addScriptTag({path:script});
+ await expect.poll(()=>region.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
+ await expect(toggle).not.toBeChecked();
+ await expect(page.locator('.timetable-legend')).not.toHaveAttribute('open','');
+});

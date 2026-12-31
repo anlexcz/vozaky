@@ -10,5 +10,7 @@ $zero=['known_km'=>0,'unknown_segments'=>0,'complete'=>true];
 $m['mileage']=['total'=>$zero,'personal'=>$zero,'break'=>$zero,'lines'=>[],'groups'=>[],'trips'=>[],'personal_trips'=>[]];
 foreach($d['trips'] as $t){$m['mileage']['trips'][$t['id']]=$zero;$m['mileage']['personal_trips'][$t['id']]=$zero;}
 echo '<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:8px;background:#222428}';
-echo file_get_contents(dirname(__DIR__).'/viewer/timetable.css');
-echo '</style><body>'.(new \Vozaky\TimetableRenderer())->render($m).'</body></html>';
+echo file_get_contents(dirname(__DIR__).'/viewer/design.css');
+echo preg_replace('~^@import[^;]+;~','',file_get_contents(dirname(__DIR__).'/admin/admin.css'));
+echo preg_replace('~^@import[^;]+;~','',file_get_contents(dirname(__DIR__).'/viewer/timetable.css'));
+echo '</style><body><main><div class="viewer-detail" data-scroll-key="test-preview">'.(new \Vozaky\TimetableRenderer())->render($m).'</div></main></body></html>';
