@@ -95,7 +95,18 @@ test('admin lifecycle', async ({page}) => {
     await expect(page.locator('[data-view=detail]')).toBeHidden();
     await expect(page.locator('#graphics-retry')).toBeVisible();
     await page.unroute(graphicsRoute);
-    await page.locator('#graphics-retry').click();
+    let releaseGraphics;
+    const graphicsGate=new Promise(resolve=>{releaseGraphics=resolve;});
+    await page.route(graphicsRoute,async route=>{await graphicsGate;await route.fulfill({status:500,contentType:'application/json',body:'{}'});});
+    try {
+      await page.locator('#graphics-retry').click();
+      await expect(page.locator('#graphics-loading')).toBeVisible();
+      await page.locator('#graphics-back').click();
+      await expect(page.locator('[data-view=detail]')).toBeVisible();
+      releaseGraphics();
+      await expect(page.locator('#graphics-panel')).toBeHidden();
+    } finally {releaseGraphics();await page.unroute(graphicsRoute);}
+    await page.locator('#detail-graphics').click();
     const canvas=page.locator('#graphics-preview canvas').first();
     await expect(canvas).toBeVisible({timeout:20000});
     await expect(canvas).toHaveAttribute('width','1080');

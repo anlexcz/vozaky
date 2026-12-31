@@ -74,7 +74,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
   publish.addEventListener('click',()=>{if(current)mutate('publish',{public:!current.data.public},current.data.public?'Skrýt vozák?':'Zveřejnit jízdní řád?');});
   remove.addEventListener('click',()=>mutate('delete',{},'Trvale odstranit vozák? Tuto akci nelze vrátit.'));
   graphics?.addEventListener('click',async()=>{
-    if(!current||busy)return;
+    if(!current||busy||current.invalid)return;
     resetGraphics();showGraphics();const g=graphicsGeneration;panel.hidden=false;graphicsStatus.textContent='Načítám podklady…';
     const settings=panel.querySelector('.graphics-settings'),loading=root.querySelector('#graphics-loading'),retry=root.querySelector('#graphics-retry');settings.inert=true;loading.hidden=false;retry.hidden=true;retry.onclick=()=>{if(g===graphicsGeneration)graphics.click();};
     try{const r=await request('graphics',{...id});if(g!==graphicsGeneration)return;
@@ -143,12 +143,12 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
                 const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
               };
               if(navigator.canShare?.({files:[file]})&&navigator.share){
-                share.hidden=false;share.onclick=async()=>{if(g!==graphicsGeneration||!preview.contains(section))return;try{await navigator.share({files:[file]});}catch(e){if(e.name!=='AbortError')graphicsStatus.textContent='Sdílení se nezdařilo.';}};
+                share.hidden=false;share.onclick=async()=>{if(g!==graphicsGeneration||!preview.contains(section))return;try{await navigator.share({files:[file]});}catch(e){if(g===graphicsGeneration&&preview.contains(section)&&e.name!=='AbortError')graphicsStatus.textContent='Sdílení se nezdařilo.';}};
               }
             },'image/png');
           });
           showPage();
-        }catch(e){preview.replaceChildren();pagination.hidden=true;downloadAll.hidden=true;downloadAll.disabled=true;graphicsStatus.textContent=e.message||'Náhled nelze vytvořit.';}
+        }catch(e){preview.replaceChildren();pagination.hidden=true;downloadAll.hidden=true;downloadAll.disabled=true;downloadAll.onclick=null;graphicsStatus.textContent=e.message||'Náhled nelze vytvořit.';}
       };
       photoInput.onchange=async()=>{
         const v=++photoVersion;const file=photoInput.files[0];photo?.close();photo=null;photoClear.disabled=!file;photoStatus.textContent='';refresh();
