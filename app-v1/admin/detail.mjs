@@ -85,8 +85,9 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
       const preview=root.querySelector('#graphics-preview');
       const photoInput=root.querySelector('#graphics-photo'),photoPanel=root.querySelector('#graphics-photo-panel'),photoStatus=root.querySelector('#graphics-photo-status');
       let photo=null,photoVersion=0;
+      const photoClear=root.querySelector('#graphics-photo-clear');photoClear.disabled=true;
       photoInput.value='';photoStatus.textContent='';
-      releasePhoto=()=>{photoVersion++;photo?.close();photo=null;photoInput.value='';photoStatus.textContent='';};
+      releasePhoto=()=>{photoVersion++;photo?.close();photo=null;photoInput.value='';photoStatus.textContent='';photoClear.disabled=true;};
       const refresh=()=>{
         if(g!==graphicsGeneration)return;
         preview.replaceChildren();
@@ -135,7 +136,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
         }catch(e){graphicsStatus.textContent=e.message||'Náhled nelze vytvořit.';}
       };
       photoInput.onchange=async()=>{
-        const v=++photoVersion;const file=photoInput.files[0];photo?.close();photo=null;photoStatus.textContent='';refresh();
+        const v=++photoVersion;const file=photoInput.files[0];photo?.close();photo=null;photoClear.disabled=!file;photoStatus.textContent='';refresh();
         if(!file)return;
         if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20*1024*1024){photoStatus.textContent='Použij JPEG, PNG nebo WebP do 20 MB.';return;}
         try{

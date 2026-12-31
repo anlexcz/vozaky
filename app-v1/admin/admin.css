@@ -114,3 +114,6 @@ input[type=checkbox],input[type=radio]{min-height:0}
 
 /* VZ-07F.4 */
 .graphics-options{display:grid;gap:12px;min-width:0;margin:0;padding:12px 0;border:0;border-top:var(--edge)}.graphics-options legend{font-weight:600;padding:0 8px 0 0}.graphics-options label{display:grid;gap:4px;margin:0}.graphics-options select{width:100%;margin:0;min-height:44px}.graphics-help{color:var(--muted);font-size:var(--font-size-data);margin:0}
+
+/* VZ-07F.5 */
+.graphics-photo-options,#graphics-stops{border-top:var(--edge);padding:12px 0;min-width:0}.graphics-photo-options[hidden]{display:none}.graphics-photo-options h3{margin:0 0 8px;font-size:16px}.graphics-photo-options label{display:grid;gap:6px;margin:12px 0}.graphics-photo-options input{width:100%;box-sizing:border-box}.graphics-photo-options button{margin:0}#graphics-stops summary{cursor:pointer;font-weight:600;min-height:44px;align-content:center}#graphics-stops .graphics-help{margin:8px 0 12px}#graphics-stop-list h3{margin:12px 0 4px;font-size:16px}#graphics-stop-list label{margin:0;padding:4px 0;border-bottom:var(--edge);overflow-wrap:anywhere}#graphics-stop-list select{flex-shrink:0;min-height:44px}
