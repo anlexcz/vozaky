@@ -233,7 +233,10 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
     echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky</title><link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/?asset=timetable.css"></head><body><header class="top"><a class="site-brand" href="/" aria-label="Vozáky – katalog"><strong>VOZÁKY</strong></a>'.$navigation(false).$account.'</header><main>'.$body.'</main>'.$navigation(true).'<script defer src="/?asset=timetable-scroll.js"></script></body></html>'; exit;
 }
 $html = file_get_contents($admin.'/index.html');
-$html = str_replace('</header>',$navigation(false).$accountMenu.'</header>',$html);
+// Only the site header receives global navigation; internal detail headers do not.
+$headerEnd = strpos($html,'</header>');
+if ($headerEnd === false) throw new RuntimeException('Missing site header');
+$html = substr_replace($html,$navigation(false).$accountMenu,$headerEnd,0);
 $html = str_replace('</head>','<meta name="csrf" content="'.htmlspecialchars($_SESSION['csrf'],ENT_QUOTES).'"></head>',$html);
 $html = str_replace('</body>',$navigation(true).'<script type="module" src="/local-bootstrap.mjs"></script></body>',$html);
 header('Content-Type: text/html; charset=utf-8');
