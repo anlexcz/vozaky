@@ -8,7 +8,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
   const graphics=get('graphics'),panel=root.querySelector('#graphics-panel'),graphicsStatus=root.querySelector('#graphics-status');
   const edit=get('edit'),download=get('export'),editor=get('editor'),editorPanel=get('editor-panel'),check=get('check');
   let graphicsGeneration=0,releasePhoto=()=>{};
-  function resetGraphics(){graphicsGeneration++;releasePhoto();releasePhoto=()=>{};if(panel)panel.hidden=true;const all=root.querySelector('#graphics-download-all');if(all){all.hidden=true;all.disabled=true;all.onclick=null;}const pagination=root.querySelector('#graphics-pagination');if(pagination)pagination.hidden=true;for(const id of ['graphics-prev','graphics-next']){const button=root.querySelector('#'+id);if(button)button.onclick=null;}if(graphicsStatus)graphicsStatus.textContent='';root.querySelector('#graphics-preview')?.replaceChildren();root.querySelector('#graphics-stop-list')?.replaceChildren();for(const key of ['scope','format','mode','photo']){const el=root.querySelector('#graphics-'+key);if(el)el.onchange=null;}const clear=root.querySelector('#graphics-photo-clear');if(clear)clear.onclick=null;}
+  function resetGraphics(){graphicsGeneration++;releasePhoto();releasePhoto=()=>{};if(panel)panel.hidden=true;const loading=root.querySelector('#graphics-loading'),retry=root.querySelector('#graphics-retry');if(loading)loading.hidden=true;if(retry){retry.hidden=true;retry.onclick=null;}const all=root.querySelector('#graphics-download-all');if(all){all.hidden=true;all.disabled=true;all.onclick=null;}const pagination=root.querySelector('#graphics-pagination');if(pagination)pagination.hidden=true;for(const id of ['graphics-prev','graphics-next']){const button=root.querySelector('#'+id);if(button)button.onclick=null;}if(graphicsStatus)graphicsStatus.textContent='';root.querySelector('#graphics-preview')?.replaceChildren();root.querySelector('#graphics-stop-list')?.replaceChildren();for(const key of ['scope','format','mode','photo']){const el=root.querySelector('#graphics-'+key);if(el)el.onchange=null;}const clear=root.querySelector('#graphics-photo-clear');if(clear)clear.onclick=null;}
   let id=null,current=null,pending=null,generation=0,selection=0,busy=false;
   function controls(){
     if(graphics)graphics.disabled=busy||!current||current.invalid;
@@ -76,6 +76,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
   graphics?.addEventListener('click',async()=>{
     if(!current||busy)return;
     resetGraphics();showGraphics();const g=graphicsGeneration;panel.hidden=false;graphicsStatus.textContent='Načítám podklady…';
+    const settings=panel.querySelector('.graphics-settings'),loading=root.querySelector('#graphics-loading'),retry=root.querySelector('#graphics-retry');settings.inert=true;loading.hidden=false;retry.hidden=true;retry.onclick=()=>{if(g===graphicsGeneration)graphics.click();};
     try{const r=await request('graphics',{...id});if(g!==graphicsGeneration)return;
       if(r.status!==200)throw Error('graphics');
       const [{buildCirculationModel},{renderPages,prepareGraphicsFonts},{decodePreferences,encodePreferences,choose,stopCatalog,PREFS_KEY}]=await Promise.all([import('/adapter.mjs'),import('/renderer.js'),import('/preferences.js')]);
@@ -85,6 +86,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
       const preview=root.querySelector('#graphics-preview');
       const pagination=root.querySelector('#graphics-pagination'),prev=root.querySelector('#graphics-prev'),next=root.querySelector('#graphics-next'),pageNumber=root.querySelector('#graphics-page-number');
       const downloadAll=root.querySelector('#graphics-download-all');
+      settings.inert=false;loading.hidden=true;
       let pageIndex=0;
       const showPage=()=>{if(g!==graphicsGeneration)return;const sections=[...preview.children];pageIndex=Math.max(0,Math.min(pageIndex,sections.length-1));sections.forEach((section,i)=>section.hidden=i!==pageIndex);pagination.hidden=sections.length<2;pageNumber.textContent=sections.length?`${pageIndex+1} / ${sections.length}`:'';prev.disabled=pageIndex===0;next.disabled=pageIndex>=sections.length-1;};
       prev.onclick=()=>{pageIndex--;showPage();};next.onclick=()=>{pageIndex++;showPage();};
@@ -118,7 +120,9 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
           const pages=renderPages(()=>document.createElement('canvas'),model,{format:root.querySelector('#graphics-format').value,mode:root.querySelector('#graphics-mode').value,photo:photoPanel.hidden?null:photo});
           const format=root.querySelector('#graphics-format').value;
           const base=r.body.data.date+'-'+r.body.data.lines.join('+')+'-'+r.body.data.order+'-'+format;
-          const files=new Array(pages.length).fill(null);
+          if(!pages.length)throw Error('Pro zvolený rozsah nejsou dostupné žádné stránky.');
+          const files=new Array(pages.length).fill(null);let finished=0,failed=0;
+          graphicsStatus.textContent=`Připravuji PNG (0 / ${pages.length})…`;
           downloadAll.hidden=pages.length<2;
           downloadAll.onclick=()=>{if(g!==graphicsGeneration||files.some(file=>!file))return;for(const file of files){const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}};
           pages.forEach((canvas,i)=>{
@@ -128,7 +132,9 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
             section.append(canvas,download,share);preview.append(section);
             canvas.toBlob(blob=>{
               if(g!==graphicsGeneration||!preview.contains(section))return;
-              if(!blob){graphicsStatus.textContent='PNG nelze vytvořit.';return;}
+              finished++;if(!blob)failed++;
+              graphicsStatus.textContent=finished===pages.length?(failed?`PNG připraveny: ${finished-failed} / ${pages.length}. Některé obrázky nelze vytvořit.`:`${pages.length} obrázků připraveno.`):`Připravuji PNG (${finished} / ${pages.length})…`;
+              if(!blob)return;
               const file=new File([blob],filename,{type:'image/png'});
               files[i]=file;downloadAll.disabled=files.some(item=>!item);
               download.disabled=false;
@@ -141,13 +147,14 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
               }
             },'image/png');
           });
-          showPage();graphicsStatus.textContent=pages.length+' obrázků';
-        }catch(e){graphicsStatus.textContent=e.message||'Náhled nelze vytvořit.';}
+          showPage();
+        }catch(e){preview.replaceChildren();pagination.hidden=true;downloadAll.hidden=true;downloadAll.disabled=true;graphicsStatus.textContent=e.message||'Náhled nelze vytvořit.';}
       };
       photoInput.onchange=async()=>{
         const v=++photoVersion;const file=photoInput.files[0];photo?.close();photo=null;photoClear.disabled=!file;photoStatus.textContent='';refresh();
         if(!file)return;
         if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20*1024*1024){photoStatus.textContent='Použij JPEG, PNG nebo WebP do 20 MB.';return;}
+        photoStatus.textContent='Načítám fotografii…';
         try{
           const bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});
           if(g!==graphicsGeneration||v!==photoVersion){bitmap.close();return;}
@@ -158,7 +165,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
       root.querySelector('#graphics-photo-clear').onclick=()=>{releasePhoto();refresh();};
       for(const key of ['scope','format','mode'])root.querySelector('#graphics-'+key).onchange=refresh;
       refresh();
-    }catch{if(g===graphicsGeneration)graphicsStatus.textContent='Podklady nelze načíst.';}
+    }catch{if(g===graphicsGeneration){loading.hidden=true;settings.inert=true;retry.hidden=false;graphicsStatus.textContent='Podklady nelze načíst. Zkus načtení zopakovat.';}}
   });
   controls();return {open,closeGraphics:resetGraphics};
 }

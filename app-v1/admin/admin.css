@@ -123,3 +123,6 @@ input[type=checkbox],input[type=radio]{min-height:0}
 
 /* VZ-07F.7 */
 .graphics-export{display:flex;justify-content:center;margin-top:12px}.graphics-export button[hidden]{display:none}.admin-graphics #graphics-preview section button{min-height:44px}.graphics-export button{min-height:44px}@media(max-width:767px){.graphics-export button{width:100%}}
+
+/* VZ-07F.8 */
+.graphics-loading{width:min(100%,320px);aspect-ratio:9/16;margin:12px auto;background:var(--card);border:var(--edge);animation:graphics-pulse 1.4s ease-in-out infinite alternate}.graphics-loading[hidden],#graphics-retry[hidden]{display:none}.graphics-settings[inert]{opacity:.55}@keyframes graphics-pulse{from{opacity:.5}to{opacity:1}}@media(prefers-reduced-motion:reduce){.graphics-loading{animation:none}}
