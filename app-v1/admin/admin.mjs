@@ -7,11 +7,15 @@ export function mountAdmin(root,request){
   for(const editor of root.querySelectorAll('#import-editor,#detail-editor')) enhanceJsonEditor(editor);
   request=withOperationFeedback(root,request);
   const views=[...root.querySelectorAll('[data-view]')];
-  function show(name){
+  function show(name,moveFocus=true){
     for(const view of views)view.hidden=view.dataset.view!==name;
     for(const button of root.querySelectorAll('nav [data-panel]')){
       if(button.dataset.panel===name||(['detail','graphics'].includes(name)&&button.dataset.panel==='catalog'))button.setAttribute('aria-current','page');
       else button.removeAttribute('aria-current');
+    }
+    if(moveFocus){
+      const heading=views.find(view=>view.dataset.view===name)?.querySelector('h1');
+      if(heading){heading.tabIndex=-1;heading.focus();}
     }
   }
   let catalog;
@@ -20,7 +24,7 @@ export function mountAdmin(root,request){
   mountImport(root,request,()=>catalog.refresh());
   for(const button of root.querySelectorAll('[data-panel]'))button.addEventListener('click',()=>{detail.closeGraphics();show(button.dataset.panel);if(button.dataset.panel==='catalog')catalog.refresh();});
   root.querySelector('#graphics-back').addEventListener('click',()=>{detail.closeGraphics();show('detail');});
-  show('home');
+  show('home',false);
 }
 
 function enhanceJsonEditor(editor){
