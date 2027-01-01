@@ -36,13 +36,24 @@ try {
     }
     Run 'Composer install' { & $php $composer install --working-dir=app-v1 --no-interaction --prefer-dist }
     Run 'Composer audit' { & $php $composer audit --working-dir=app-v1 --locked --no-interaction }
-    foreach ($test in @('smoke','production_entry','structural','chronology','operational','duty','mileage','timetable','chained_timetable','renderer','diagnostics','integration','storage_paths','catalog','storage','storage_integration','access_policy','authorized_circulations','session_auth','credentials','account_session','security_integration','admin_api','import_preview')) {
+    foreach ($test in @('smoke','production_entry','design_foundation','structural','chronology','operational','duty','mileage','timetable','chained_timetable','renderer','diagnostics','integration','storage_paths','catalog','storage','storage_integration','access_policy','authorized_circulations','session_auth','credentials','account_session','security_integration','admin_api','import_preview')) {
         Run "PHP $test" { & $php "app-v1/tests/$test.php" }
     }
     Run 'JSON schema' {
         & python -m pip install jsonschema==4.23.0
         if ($LASTEXITCODE -ne 0) { throw 'JSON schema dependency installation failed' }
         & python app-v1/tests/schema_test.py
+    }
+    Run 'Graphics unit tests' {
+        $files = @(Get-ChildItem app-v1/graphics -Filter *.test.mjs | ForEach-Object { $_.FullName })
+        if (!$files.Count) { throw 'Graphics tests missing' }
+        & node --test @files
+    }
+    Run 'Browser test syntax' {
+        Get-ChildItem app-v1/tests/browser -Filter *.cjs | ForEach-Object {
+            & node --check $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Syntax failed: $($_.Name)" }
+        }
     }
     Run 'JS import syntax' { & node --check app-v1/admin/import.mjs }
     Run 'JS admin syntax' { & node --check app-v1/admin/admin.mjs }
