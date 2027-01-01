@@ -136,3 +136,6 @@ CI #303 / #296 pro 946696b: oba workflow i všechny vrácené kroky success. Ov�
 5. Role: host, přihlášený, admin; neveřejné záznamy, BP, osobní výkon, km, přímé adresy a API. Chybové stavy a obnova dle G.7. Zaznamenat PASS/FAIL/N/A s důvodem; žádné produkční nasazení.
 
 G.1–G.9 technické CI dokončeno; lokální PowerShell, skutečný Playwright a vizuální akceptace dosud neprovedeny. Závěrečný dokumentační commit vyžaduje vlastní CI.
+
+### H.1–H.2 – lokální akceptace 1. 1. 2027
+Výchozí d41eb6c: 41/43 skupin PASS, grafika 35/35, viewer desktop/mobil 2/2 každý, admin desktop/mobil 7/9 každý. Opravy testovacích dat, mobilního selektoru a aplikační 404, přidána syntaxe browser testů do CI. Finální 5310d74: CI #310/#303 PASS, lokální admin desktop 9/9 (25,2 s), mobil 9/9 (22,3 s). Kumulativně 43/43 skupin a 22/22 browser scénářů; nejde o jediný nový kompletní běh. Produkční kód beze změny. H.3–H.5 ruční akceptace dosud otevřena.
