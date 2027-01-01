@@ -44,6 +44,8 @@ jobs:
       - run: php app-v1/tests/security_integration.php
       - run: php app-v1/tests/admin_api.php
       - run: php app-v1/tests/import_preview.php
+      - name: Check browser test syntax
+        run: find app-v1/tests/browser -name '*.cjs' -print0 | xargs -0 -r -n1 node --check
       - run: node --check app-v1/admin/import.mjs
       - run: node app-v1/tests/catalog_ui.mjs
       - run: node app-v1/tests/detail_ui.mjs
