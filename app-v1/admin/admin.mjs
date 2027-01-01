@@ -75,6 +75,9 @@ function withOperationFeedback(root,request){
   const region=document.createElement('div'),loading=document.createElement('div');
   region.className='toast-region admin-toasts';region.setAttribute('role','status');region.setAttribute('aria-live','polite');
   loading.className='admin-operation-loading';loading.hidden=true;loading.textContent='Probíhá operace…';loading.setAttribute('role','status');
+  region.setAttribute('aria-relevant','additions text');
+  loading.setAttribute('aria-live','polite');
+  loading.setAttribute('aria-atomic','true');
   root.append(loading,region);
   let active=0,timer;
   const toast=message=>{
