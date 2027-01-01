@@ -111,7 +111,7 @@ foreach([$g,$u,$a] as $i=>$v){
     check(str_contains($html,'Depo:')===($i===2),'depot HTML privacy');
 }
 // VZ-08B.4: catalog rendering, role filtering and chronological grouping.
-$renderer = new \\Vozaky\\CatalogRenderer();
+$renderer = new \Vozaky\CatalogRenderer();
 $d->order=59;
 $d->public=false;
 $a->save(json_encode($d));
