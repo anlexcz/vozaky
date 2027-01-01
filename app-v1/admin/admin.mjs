@@ -24,7 +24,7 @@ export function mountAdmin(root,request){
   mountImport(root,request,()=>catalog.refresh());
   for(const button of root.querySelectorAll('[data-panel]'))button.addEventListener('click',()=>{detail.closeGraphics();show(button.dataset.panel);if(button.dataset.panel==='catalog')catalog.refresh();});
   root.querySelector('#graphics-back').addEventListener('click',()=>{detail.closeGraphics();show('detail');});
-  show('home',false);
+  show('catalog',false);
 }
 
 function enhanceJsonEditor(editor){
