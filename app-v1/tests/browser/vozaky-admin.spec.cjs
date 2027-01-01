@@ -93,7 +93,7 @@ test('admin lifecycle', async ({page}) => {
     await page.locator('#import-file').setInputFiles([]);
     await page.locator('#import-file').setInputFiles(payload(data));
     await expect(page.locator('#import-status')).toContainText('Vozák již existuje');
-    await page.getByRole('button',{name:'Vozáky',exact:true}).click();
+    await page.getByRole('button',{name:'Uložené vozáky',exact:true}).click();
     await expect(row).toContainText('Neveřejný');
     const detailUrl = base+'/'+identity.date+'/'+identity.line+'-'+identity.order;
     const guest = await page.context().browser().newContext();
@@ -283,7 +283,7 @@ test('admin lifecycle', async ({page}) => {
     await page.locator('#detail-delete').click();
     await dialog.getByRole('button',{name:'Smazat'}).click();
     await expect(page.locator('#detail-status')).toHaveText('Vozák odstraněn.');
-    await page.getByRole('button',{name:'Vozáky',exact:true}).click();
+    await page.getByRole('button',{name:'Uložené vozáky',exact:true}).click();
     await expect(row).toHaveCount(0);
     expect((await page.request.get(base+'/?'+query)).status()).toBe(404);
   } finally {
@@ -339,15 +339,23 @@ test('administration landing page and navigation', async ({page}) => {
     await expect(page.locator(nav+' a[aria-current="page"]')).toHaveAttribute('href','/admin');
     await expect(page.locator(nav+' a[href="https://tramstats.anlex.cz/"]')).toHaveCount(1);
   }
-  await expect(page.getByRole('heading',{name:'Správa vozáků'})).toBeVisible();
-  await expect(page.locator('[data-view=catalog]')).toBeHidden();
-  await page.getByRole('button',{name:"Uložené vozáky"}).click();
-  await expect(page.getByRole('heading',{name:'Uložené vozáky'})).toBeVisible();
-  await page.getByRole('button',{name:'Správa',exact:true}).click();
-  await page.getByRole('button',{name:"Import a vytvoření"}).click();
+  await expect(page.locator('[data-view=home], [data-panel=home]')).toHaveCount(0);
+  await expect(page.locator('[data-view=catalog]')).toBeVisible();
+  await expect(page.locator('#admin-root nav [data-panel]')).toHaveCount(2);
+  await expect(page.locator('#admin-root nav [data-panel=catalog]')).toHaveAttribute('aria-current','page');
+  await expect(page.locator('.admin-catalog-filters')).not.toHaveAttribute('open','');
+  await expect(page.locator('#catalog-status')).not.toHaveText('Načítám…');
+  await page.locator('#catalog-filter-summary').click();
+  await page.locator('#catalog-filters input[name=line]').fill('3');
+  await page.locator('#catalog-filters input[name=order]').fill('58');
+  await page.getByRole('button',{name:'Filtrovat',exact:true}).click();
+  await expect(page.locator('#catalog-filter-summary')).toHaveText('Filtry (2 aktivní)');
+  await page.getByRole('button',{name:'Zrušit filtry'}).click();
+  await expect(page.locator('#catalog-filter-summary')).toHaveText('Filtry');
+  await page.getByRole('button',{name:'Import JSON',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Import a vytvoření vozáku'})).toBeVisible();
-  await page.getByRole('button',{name:'Správa',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Správa vozáků'})).toBeVisible();
+  await page.getByRole('button',{name:'Uložené vozáky',exact:true}).click();
+  await expect(page.locator('[data-view=catalog]')).toBeVisible();
 });
 
 test('batch import preserves existing records and reports individual outcomes', async ({page}) => {
@@ -387,8 +395,9 @@ test('batch import preserves existing records and reports individual outcomes', 
 
 test('catalogue delayed loading and failure survive filtering', async ({page}) => {
   await login(page);
-  await page.getByRole('button',{name:'Vozáky',exact:true}).click();
+  await page.getByRole('button',{name:'Uložené vozáky',exact:true}).click();
   await expect(page.locator('#catalog-status')).not.toHaveText('Načítám…');
+  await page.locator('#catalog-filter-summary').click();
   let release;
   const gate=new Promise(resolve=>{release=resolve;});
   const match=url=>url.searchParams.get('api')==='1'&&url.searchParams.get('action')==='catalog';
@@ -431,9 +440,10 @@ test('error recovery and empty filtered catalogue',async ({page})=>{
   const catalogRoute=url=>url.searchParams.get('api')==='1'&&url.searchParams.get('action')==='catalog';
   await page.route(catalogRoute,route=>route.abort('failed'));
   try{
-    await page.getByRole('button',{name:'Vozáky',exact:true}).click();
+    await page.getByRole('button',{name:'Uložené vozáky',exact:true}).click();
     await expect(page.locator('#catalog-status')).toHaveText('Katalog nelze načíst.');
   }finally{await page.unroute(catalogRoute);}
+  await page.locator('#catalog-filter-summary').click();
   await page.locator('#catalog-refresh').click();
   await expect(page.locator('#catalog-status')).toHaveText(/^(Vozáky:|Žádné uložené vozáky\.|Žádné odpovídající vozáky\.)/);
 });
