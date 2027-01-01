@@ -71,3 +71,15 @@ H: ověřit fokus při navigaci, prázdný a filtrovaný katalog, průběh dávk
 | G.5E sdílení | cae30c0 | #277 / #270 | PASS |
 
 H: skutečný Playwright na XAMPP, automatické a ruční zastávky po linkách, fokus a persistence, fotografie Story/Post a chybné soubory, limit 40 Mpx, více stran na vhodném dlouhém oběhu, reset stránky po změně nastavení, jednotlivé i hromadné PNG, nativní sdílení na podporovaném zařízení a fallback, vizuální kontrola bez km. CI není důkaz spuštění lokálních browser scénářů. Bez změny JSON, autentizace, oprávnění nebo nasazení.
+
+## G.6 – Responzivita
+| Část | Commit | Vozaky tests / Vozaky 1.0 | Stav |
+|---|---|---|---|
+| G.6A navigace | 90d4443 | #279 / #272 | PASS |
+| G.6B přihlášení a katalog | a3ddce4 | #280 / #273 | PASS |
+| G.6C detail | 9195711 | #281 / #274 | PASS |
+| G.6D administrace | 8d3a00e | #282 / #275 | PASS |
+| G.6E generátor | 56418fa | #283 / #276 | PASS |
+| G.6F browser regrese | af751c4 | #284 / #277 | PASS |
+
+H: spustit browser regresi na XAMPP při šířkách 360, 412, 768, 1024, 1280 a 1920 px. Doplnit ruční kontrolu denního přehledu, detailu vozáku, administrativního katalogu a detailu, chybových stránek, ukotveného sloupce při posuvu, lokálního scrollu JSON editoru, mobilní navigace a generátoru. Ověřit dlouhé názvy, orientaci na šířku a dostupnost ovládání. CI neprokazuje vizuální akceptaci ani lokální běh Playwright. Bez změny datového kontraktu, oprávnění a nasazení.
