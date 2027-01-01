@@ -21,14 +21,27 @@ final class CatalogRenderer
             return $html.'<div class="catalog-empty"><p>'.($filtered ? 'Zadaným filtrům neodpovídají žádné dostupné vozáky.' : 'Žádné dostupné vozáky.').'</p>'.($filtered ? '<a href="/">Zobrazit všechny dostupné vozáky</a>' : '').'</div></div>';
         }
         $day = null;
+        $month = null;
+        $months = [1=>'Leden','Únor','Březen','Duben','Květen','Červen','Červenec','Srpen','Září','Říjen','Listopad','Prosinec'];
+        $weekdays = [1=>'Po','Út','St','Čt','Pá','So','Ne'];
         foreach ($r['entries'] as $entry) {
+            $nextMonth = substr($entry['date'],0,7);
+            if ($month !== $nextMonth) {
+                if ($day !== null) $html .= '</ul></section>';
+                if ($month !== null) $html .= '</details>';
+                $month = $nextMonth;
+                $day = null;
+                $stamp = strtotime($entry['date']);
+                $html .= '<details class="catalog-month" open><summary>'.$e($months[(int)date('n',$stamp)].' '.date('Y',$stamp)).'</summary>';
+            }
             if ($day !== $entry['date']) {
                 if ($day !== null) $html .= '</ul></section>';
                 $day = $entry['date'];
-                $html .= '<section class="catalog-day"><h2>'.'<a href="/'.$e($day).'">'.$e(date('j. n. Y',strtotime($day))).'</a></h2><ul>';
+                $stamp = strtotime($day);
+                $html .= '<section class="catalog-day"><h2><a href="/'.$e($day).'"><span>'.$e(date('j. n. Y',$stamp)).'</span> <small>'.$e($weekdays[(int)date('N',$stamp)]).'</small></a></h2><ul>';
             }
-            $html .= '<li><a href="/'.$e($entry['date']).'/'.$e((string)$entry['line']).'-'.$e((string)$entry['order']).'"><strong>'.$e(implode('+',$entry['lines'])).' / '.$e((string)$entry['order']).'</strong></a></li>';
+            $html .= '<li><a href="/'.$e($entry['date']).'/'.$e((string)$entry['line']).'-'.$e((string)$entry['order']).'"><strong>'.$e(implode('+',$entry['lines'])).' / '.$e((string)$entry['order']).'</strong><span aria-hidden="true">›</span></a></li>';
         }
-        return $html.'</ul></section></div>';
+        return $html.'</ul></section></details></div>';
     }
 }
