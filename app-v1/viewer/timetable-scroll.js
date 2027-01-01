@@ -37,7 +37,8 @@
     const months = [...catalog.querySelectorAll('.catalog-month')];
     const panel = catalog.querySelector('.catalog-filter-panel');
     const monthName = el => el.querySelector('summary')?.textContent || '';
-    const save = () => write({url, y:window.scrollY, months:months.map(el => [monthName(el),el.open]), filters:!!panel?.open});
+    let destination = null;
+    const save = () => write({url, destination, y:window.scrollY, months:months.map(el => [monthName(el),el.open]), filters:!!panel?.open});
     if (state?.url === url) {
       const previous = new Map(Array.isArray(state.months) ? state.months : []);
       months.forEach(el => { if (previous.has(monthName(el))) el.open = previous.get(monthName(el)) === true; });
@@ -45,15 +46,21 @@
       requestAnimationFrame(() => window.scrollTo(0, Math.max(0, Number(state.y) || 0)));
     }
     catalog.addEventListener('click', event => {
-      if (event.target.closest('a')) save();
+      const link = event.target.closest('.catalog-day a');
+      if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+      destination = new URL(link.href, location.origin).pathname;
+      save();
     });
     window.addEventListener('pagehide', save);
   } else if (document.querySelector('.viewer-detail') && state && typeof state.url === 'string') {
     // Only same-origin catalog paths, never arbitrary stored destinations.
-    const target = new URL(state.url, location.origin);
+    if (state.destination !== location.pathname) return;
+    let target;
+    try { target = new URL(state.url, location.origin); } catch { return; }
     if (target.origin !== location.origin || !/^\/(?:\d{4}-\d{2}-\d{2})?$/.test(target.pathname)) return;
-    document.querySelectorAll('.viewer-detail a[href="/"], .viewer-detail a.catalog-back').forEach(link => {
+    document.querySelectorAll('.viewer-detail a.detail-back').forEach(link => {
       link.href = target.pathname + target.search;
+      link.textContent = target.pathname === '/' ? '← Zpět na katalog' : '← Zpět na den';
     });
   }
 })();
