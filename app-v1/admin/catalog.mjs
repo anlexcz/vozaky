@@ -11,6 +11,9 @@ export function mountCatalog(root, request, openDetail) {
   function render(){
     if(loading||failed)return;
     const filters=Object.fromEntries(new FormData(form));
+    const summary=root.querySelector('#catalog-filter-summary');
+    const active=['date','line','order'].filter(key=>String(filters[key]??'').trim()!=='').length;
+    if(summary)summary.textContent=active?'Filtry ('+active+' aktivní)':'Filtry';
     const visible=filterEntries(entries,filters);
     rows.replaceChildren();
     for(const e of visible){
