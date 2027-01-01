@@ -118,3 +118,21 @@ G.9: ověřit skutečné CSS tokeny a kaskádu (zejména login font, primární 
 
 ## G.9D – Funkční regrese
 CI #303 / #296 pro 946696b: oba workflow i všechny vrácené kroky success. Ověřeny konkrétní kroky schema_test.py, access_policy.php, authorized_circulations.php, session_auth.php, credentials.php, account_session.php, security_integration.php, admin_api.php, storage_paths.php, private_permissions.sh, apache-production.sh, composer audit, renderer, mileage, duty, chronology, integration a JS grafika. Porovnání 5023a23..946696b: 33 commitů, 12 souborů; žádná změna schématu, autentizačních tříd ani politiky přístupu v tomto rozsahu. web.php a CatalogRenderer.php mění chybová/prázdná hlášení; klientské změny zahrnují timeout čtení a zpětnou vazbu mutací. Rozsah porovnání začíná koncem G.4, nikoli začátkem VZ-07. Playwright není součástí těchto CI kroků; H zůstává povinná. Bez změny produkčního kódu v G.9D.
+
+## G.9 – Závěrečná regrese
+| Krok | Commit | Vozaky tests / Vozaky 1.0 |
+|---|---|---|
+| G.9A CSS | c7eaed6 | #301 / #294 PASS |
+| G.9B browser scénáře | 7c30b8c | #302 / #295 PASS |
+| G.9C grafika | 946696b | #303 / #296 PASS |
+| G.9D funkčnost | 53488c9 | #304 / #297 PASS |
+| G.9E akceptační skript | 854dc69 | #305 / #298 PASS |
+
+## H – Lokální akceptace
+1. Na lokálním XAMPP, s testovacími daty a administrátorským účtem, synchronizovat čistou větev vozaky-1.0 (git pull --ff-only origin vozaky-1.0).
+2. Spustit powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\\app-v1\\dev\\tools\\Vozaky-Acceptance.ps1". Ověřit výsledky všech kontrol a SHA; Playwright desktop i mobil pro administraci i prohlížeč. Při FAIL nejprve opravit a zopakovat.
+3. Vizuálně porovnat s TramStats: login, navigace, katalog, denní přehled, detail, admin rozcestník, katalog, import/vytvoření, editor, detail, dialogy, generátor a chybové stavy. Šířky 360/412/768/1024/1280/1920 px, dlouhé názvy, sticky sloupec, lokální scroll, focus a mobilní navigace.
+4. Grafika: vlastní/celý oběh, šipky/timeline, preference po linkách, Story/Post, fotografie a chyby, skutečný dlouhý vícestránkový oběh, reset stránky, jednotlivé a hromadné PNG, sdílení/fallback, bez km.
+5. Role: host, přihlášený, admin; neveřejné záznamy, BP, osobní výkon, km, přímé adresy a API. Chybové stavy a obnova dle G.7. Zaznamenat PASS/FAIL/N/A s důvodem; žádné produkční nasazení.
+
+G.1–G.9 technické CI dokončeno; lokální PowerShell, skutečný Playwright a vizuální akceptace dosud neprovedeny. Závěrečný dokumentační commit vyžaduje vlastní CI.
