@@ -105,8 +105,11 @@ test('admin lifecycle', async ({page}) => {
       expect(adminHtml).toContain('mileage-summary');
       expect(adminHtml).toContain('Spravovat vozák');
       expect(adminHtml).toContain('Grafický generátor');
-      const direct=base+'/admin?'+new URLSearchParams({view:'detail',...identity});
-      expect((await guest.request.get(direct)).status()).toBe(404);
+      for(const view of ['detail','graphics']){
+        const params=new URLSearchParams({view,...identity});
+        expect(adminHtml).toContain('href="/admin?'+params.toString().replaceAll('&','&amp;')+'"');
+        expect((await guest.request.get(base+'/admin?'+params)).status()).toBe(404);
+      }
       await page.goto(detailUrl);
       await page.getByRole('link',{name:'Spravovat vozák',exact:true}).click();
       await expect(page.locator('[data-view=detail]')).toBeVisible();
@@ -462,4 +465,28 @@ test('error recovery and empty filtered catalogue',async ({page})=>{
   await page.locator('#catalog-filter-summary').click();
   await page.locator('#catalog-refresh').click();
   await expect(page.locator('#catalog-status')).toHaveText(/^(Vozáky:|Žádné uložené vozáky\.|Žádné odpovídající vozáky\.)/);
+});
+
+// VZ-08C.6: ordinary account must not gain admin access through deep links.
+test('ordinary user contextual administration boundary',async ({page})=>{
+  const username=process.env.VOZAKY_TEST_USER_USERNAME;
+  const password=process.env.VOZAKY_TEST_USER_PASSWORD;
+  test.skip(!username||!password,'Set ordinary-user test credentials locally.');
+  await page.goto(base+'/?login=1');
+  await page.getByLabel('Uživatelské jméno').fill(username);
+  await page.getByLabel('Heslo',{exact:true}).fill(password);
+  await page.getByRole('button',{name:'Přihlásit',exact:true}).click();
+  await page.goto(base+'/');
+  await expect(page.locator('.top .site-account')).toBeVisible();
+  await expect(page.locator('.site-nav a[href="/admin"]')).toHaveCount(0);
+  for(const view of ['detail','graphics']){
+    const params=new URLSearchParams({view,...identity});
+    const response=await page.request.get(base+'/admin?'+params);
+    expect(response.status()).toBe(404);
+    expect(await response.text()).not.toContain('id="admin-root"');
+  }
+  for(const action of ['detail','graphics']){
+    const response=await page.request.get(base+'/?'+new URLSearchParams({api:'1',action,...identity}));
+    expect(response.status()).toBe(403);
+  }
 });
