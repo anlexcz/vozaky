@@ -18,7 +18,7 @@ final class CatalogRenderer
         $html = '<div class="viewer-catalog layout-list">'.($dayView ? '<a class="catalog-back" href="/">← Zpět na katalog</a><h1>'.$e(date('j. n. Y',strtotime($filters['date']))).'</h1>' : '<h1>Přehled vozáků</h1>').'<form class="viewer-filters" method="get" action="/"><label>Datum <input type="date" name="date" value="'.$e($filters['date']).'"></label><label>Linka <input type="number" min="1" max="2147483647" name="line" value="'.$e($filters['line']).'"></label><label>Pořadí <input type="number" min="1" max="2147483647" name="order" value="'.$e($filters['order']).'"></label><div class="viewer-filter-actions"><button class="control-primary">Filtrovat</button><a href="/">Zrušit filtry</a></div></form>';
         if (!$r['entries']) {
             $filtered = $filters['date'] !== '' || $filters['line'] !== '' || $filters['order'] !== '';
-            return $html.'<p class="catalog-empty">'.($filtered ? 'Zadaným filtrům neodpovídají žádné dostupné vozáky.' : 'Žádné dostupné vozáky.').'</p></div>';
+            return $html.'<div class="catalog-empty"><p>'.($filtered ? 'Zadaným filtrům neodpovídají žádné dostupné vozáky.' : 'Žádné dostupné vozáky.').'</p>'.($filtered ? '<a href="/">Zobrazit všechny dostupné vozáky</a>' : '').'</div></div>';
         }
         $day = null;
         foreach ($r['entries'] as $entry) {
