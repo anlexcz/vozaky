@@ -189,3 +189,8 @@ input[type=checkbox],input[type=radio]{min-height:0}
 .login-form label{color:#cbd0d6;font-size:.8125rem;align-content:start}
 .login-form input:not([type=hidden]){font-weight:500;line-height:1.25}
 .login-form .control-primary{color:var(--on-accent);font-weight:600;line-height:1.25}
+
+/* VZ-07G.8C: match TramStats navigation typography and active markers. */
+.site-desktop a{font-size:.9375rem;font-weight:500}
+.site-desktop a[aria-current=page]{background:transparent}
+@media(width < 768px){.site-mobile{background:#181a1ef5}.site-mobile a{position:relative;gap:4px;font-weight:500}.site-mobile a[aria-current=page] span{border-bottom:0}.site-mobile a[aria-current=page]::after{position:absolute;content:'';width:16px;height:2px;background:var(--accent);bottom:0;left:calc(50% - 8px)}}
