@@ -110,5 +110,23 @@ foreach([$g,$u,$a] as $i=>$v){
     check(str_contains($html,'Smyčka:')===($i===2),'loop HTML privacy');
     check(str_contains($html,'Depo:')===($i===2),'depot HTML privacy');
 }
+// VZ-08B.4: catalog rendering, role filtering and chronological grouping.
+$renderer = new \\Vozaky\\CatalogRenderer();
+$d->order=59;
+$d->public=false;
+$a->save(json_encode($d));
+$html=$renderer->render($a,[]);
+check(str_contains($html,'Leden 2027'),'January group');
+check(str_contains($html,'Prosinec 2026'),'December group');
+check(strpos($html,'Leden 2027')<strpos($html,'Prosinec 2026'),'descending months');
+check(substr_count($renderer->render($a,['date'=>'2027-01-01']),'class="catalog-day"')===1,'same day grouped');
+check(str_contains($html,'/2027-01-01/'.$l.'-59'),'second circulation link');
+check(!str_contains($renderer->render($g,[]),'/2027-01-01/'.$l.'-59'),'private catalog HTML');
+$filtered=$renderer->render($a,['date'=>'2027-01-01','order'=>'59']);
+check(str_contains($filtered,'Filtry (2 aktivní)'),'active filter count');
+check(str_contains($filtered,'/2027-01-01/'.$l.'-59'),'filtered link');
+check(!str_contains($filtered,'/2027-01-01/'.$l.'-58'),'excluded link');
+check(str_contains($renderer->render($a,['date'=>'2028-01-01']),'catalog-empty'),'empty filter');
+check(str_contains($filtered,'<details class="catalog-filter-panel">'),'collapsed filters');
 echo "$count authorized circulation checks passed\n";
 }finally{cleanup($b);}
