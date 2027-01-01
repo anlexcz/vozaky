@@ -25,6 +25,15 @@ export function mountAdmin(root,request){
   for(const button of root.querySelectorAll('[data-panel]'))button.addEventListener('click',()=>{detail.closeGraphics();show(button.dataset.panel);if(button.dataset.panel==='catalog')catalog.refresh();});
   root.querySelector('#graphics-back').addEventListener('click',()=>{detail.closeGraphics();show('detail');});
   show('catalog',false);
+  const params=new URLSearchParams(window.location.search);
+  const date=params.get('date'),line=params.get('line'),order=params.get('order'),view=params.get('view');
+  if(['detail','graphics'].includes(view)&&/^\d{4}-\d{2}-\d{2}$/.test(date??'')&&/^[1-9]\d{0,9}$/.test(line??'')&&/^[1-9]\d{0,9}$/.test(order??'')&&Number(line)<=2147483647&&Number(order)<=2147483647){
+    show('detail',false);
+    detail.open({date,line:Number(line),order:Number(order)}).then(()=>{
+      const button=root.querySelector('#detail-graphics');
+      if(view==='graphics'&&!root.querySelector('[data-view=detail]').hidden&&button&&!button.disabled)button.click();
+    });
+  }
 }
 
 function enhanceJsonEditor(editor){
