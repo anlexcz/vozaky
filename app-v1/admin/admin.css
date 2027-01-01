@@ -173,3 +173,13 @@ input[type=checkbox],input[type=radio]{min-height:0}
 .json-editor-wrap{max-width:100%}
 .json-editor-wrap textarea{max-width:100%;overscroll-behavior-x:contain}
 @media(width < 768px){.admin-import #import-preview{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.admin-detail #detail-summary{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.admin-home .admin-hub button{overflow-wrap:anywhere}.diagnostic-group,.batch-result{padding:8px}}
+
+/* VZ-07G.6E: responsive graphics controls and preview, independent of PNG resolution. */
+.admin-graphics,.admin-graphics #graphics-panel,.admin-graphics #graphics-preview{min-width:0;max-width:100%}
+.graphics-settings>*,.graphics-output>*{min-width:0;max-width:100%}
+.graphics-pagination,.graphics-export{flex-wrap:wrap}
+.graphics-output button,.graphics-settings button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#graphics-stop-list label{min-width:0}
+#graphics-stop-list select{min-width:0}
+@media(768px <= width < 1024px){.admin-graphics #graphics-panel{grid-template-columns:minmax(220px,280px) minmax(0,1fr);gap:16px}.graphics-output{padding-left:16px}}
+@media(width < 768px){.graphics-pagination{gap:8px}.graphics-settings,.graphics-output{width:100%;box-sizing:border-box}.admin-graphics #graphics-preview section button{justify-self:stretch;width:100%}}
