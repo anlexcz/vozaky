@@ -68,7 +68,7 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
       if(action==='delete'){clear();status.textContent='Vozák odstraněn.';}
       else {await open(target);if(generation===g+1&&current&&!current.invalid)status.textContent='Změna uložena.';}
       onChange();
-    }catch{if(g===generation)status.textContent='Operace selhala.';}
+    }catch{if(g===generation)status.textContent='Výsledek operace nelze potvrdit. Před opakováním zkontroluj aktuální stav vozáku v katalogu.';}
     finally{busy=false;controls();}
   }
   update.addEventListener('click',()=>{if(pending!==null)mutate('update',{json:pending},'Nahradit uložený vozák?');});
