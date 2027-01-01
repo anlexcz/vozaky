@@ -83,3 +83,17 @@ H: skutečný Playwright na XAMPP, automatické a ruční zastávky po linkách,
 | G.6F browser regrese | af751c4 | #284 / #277 | PASS |
 
 H: spustit browser regresi na XAMPP při šířkách 360, 412, 768, 1024, 1280 a 1920 px. Doplnit ruční kontrolu denního přehledu, detailu vozáku, administrativního katalogu a detailu, chybových stránek, ukotveného sloupce při posuvu, lokálního scrollu JSON editoru, mobilní navigace a generátoru. Ověřit dlouhé názvy, orientaci na šířku a dostupnost ovládání. CI neprokazuje vizuální akceptaci ani lokální běh Playwright. Bez změny datového kontraktu, oprávnění a nasazení.
+
+
+## G.7 – Chybové a nestandardní stavy
+| Část | Commit | Vozaky tests / Vozaky 1.0 | Stav |
+|---|---|---|---|
+| G.7A HTTP chyby | 3ac1c78 | #286 / #279 | PASS |
+| G.7B prázdný katalog | c52ac37 | #287 / #280 | PASS |
+| G.7C limit čtení | 60efc91 | #288 / #281 | PASS |
+| G.7D.1 import | fab5adc | #289 / #282 | PASS |
+| G.7D.2 mutace | 806abe2 | #290 / #283 | PASS |
+| G.7E oznámení | ccbe315 | #291 / #284 | PASS |
+| G.7F browser scénáře | 61e56e1 | #292 / #285 | PASS |
+
+H: ověřit HTTP 400/404/503, neutrální odpovědi pro neveřejné a neexistující vozáky, prázdné výsledky, návrat do katalogu, výpadek a obnovu čtení, skutečné vypršení limitu 30 s, nepotvrzený výsledek importu/aktualizace/mazání/viditelnosti a kontrolu katalogu před opakováním. Zápisy bez automatického opakování a bez nového časového limitu. Ověřit oznámení, čtečku obrazovky a souběžné načítání. Browser scénáře nebyly lokálně spuštěny; ověřit jejich selektory a routy v G.9/H. Některé odmítnuté mutace sdílejí obecné hlášení. CI není vizuální ani praktická akceptace. Bez změny kontraktu, oprávnění, autentizace či nasazení.
