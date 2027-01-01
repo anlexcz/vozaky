@@ -210,3 +210,11 @@ button:disabled{opacity:.6;cursor:default}
 .admin-catalog .catalog-scroll table{font-variant-numeric:tabular-nums}
 @media(width >= 768px){.admin-catalog .catalog-scroll td,.admin-catalog .catalog-scroll th{padding:8px 12px}.admin-catalog .catalog-scroll tbody tr:hover{background:var(--table-heading)}}
 @media(width < 768px){.admin-catalog .catalog-scroll tr{border-color:#34373d}}
+
+/* VZ-07G.8F: align contextual feedback and dialog surfaces with TramStats. */
+.operation-dialog{border:var(--edge);padding:var(--space-4);max-height:calc(100dvh - 2 * var(--page-gutter));overflow:auto}
+.operation-dialog h2{font:600 1.25rem/1.2 var(--font-body)}
+.operation-dialog::backdrop{background:rgb(0 0 0 / .6)}
+.feedback-error{color:#f0d7d7}
+.admin-toast{padding:12px;overflow-wrap:anywhere;min-width:0}
+@media(width < 768px){.admin-toasts{bottom:calc(76px + env(safe-area-inset-bottom))}}
