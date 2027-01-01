@@ -4,12 +4,12 @@
 <main id="admin-root"><nav aria-label="Administrace"><button type="button" data-panel="catalog" aria-current="page">Uložené vozáky</button><button type="button" data-panel="import">Import JSON</button></nav>
 <div data-view="catalog" class="admin-catalog layout-list"><section aria-labelledby="catalog-title">
 <h1 id="catalog-title">Uložené vozáky</h1>
-<form id="catalog-filters">
+<details class="catalog-filter-panel admin-catalog-filters"><summary id="catalog-filter-summary">Filtry</summary><form id="catalog-filters">
 <label>Datum <input name="date" type="date"></label>
 <label>Linka <input name="line" type="number" min="1" step="1"></label>
 <label>Pořadí <input name="order" type="number" min="1" step="1"></label>
 <div class="admin-filter-actions"><button type="submit" class="control-primary">Filtrovat</button><button type="reset">Zrušit filtry</button><button id="catalog-refresh" type="button">Obnovit</button></div>
-</form>
+</form></details>
 <p id="catalog-status" role="status" aria-live="polite"></p>
 <div class="catalog-scroll"><table aria-label="Uložené vozáky"><thead><tr><th>Datum</th><th>Linky</th><th>Pořadí</th><th>Viditelnost</th><th>Stav</th><th>Detail</th></tr></thead><tbody id="catalog-rows"></tbody></table></div>
 <ul id="catalog-issues"></ul>
