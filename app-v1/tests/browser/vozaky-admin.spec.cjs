@@ -74,7 +74,7 @@ test('admin lifecycle', async ({page}) => {
   const existing = await page.request.get(base+'/?'+query);
   expect(existing.status(), 'Test identity must not already exist').toBe(404);
   const dialog=page.locator('dialog.operation-dialog');
-  const row = page.locator('#catalog-rows tr').filter({has:page.locator('td[data-label="Pořadí"]').filter({hasText:new RegExp('^'+data.order+'});
+  const row = page.locator('#catalog-rows tr').filter({has:page.locator('td[data-label="Pořadí"]').filter({hasText:new RegExp('^'+identity.order+'$')})});
   try {
     await page.getByRole('button',{name:'Import JSON',exact:true}).click();
     await page.locator('#import-file').setInputFiles(payload({}));
