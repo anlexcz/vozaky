@@ -242,3 +242,13 @@ button:disabled{opacity:.6;cursor:default}
 .viewer-catalog .catalog-filter-panel .viewer-filters{margin:0;padding:12px}
 .viewer-catalog .catalog-filter-panel:has(input[value]:not([value=""]))>summary{border-inline-start:3px solid var(--accent)}
 @media(max-width:767px){.viewer-catalog .catalog-filter-panel .viewer-filters{padding:8px}}
+
+/* VZ-08C.3C: compact desktop administration table. */
+@media (min-width:768px){
+ .admin-catalog .catalog-scroll table{width:100%;font-size:.875rem;white-space:nowrap}
+ .admin-catalog .catalog-scroll th,.admin-catalog .catalog-scroll td{padding:4px 8px;vertical-align:middle}
+ .admin-catalog .catalog-scroll td:last-child,.admin-catalog .catalog-scroll th:last-child{text-align:right;width:1%}
+ .admin-catalog .catalog-scroll td:last-child button{min-height:32px;padding:4px 10px;font-size:.8125rem}
+ .admin-catalog .catalog-scroll td:nth-child(3){font-variant-numeric:tabular-nums}
+}
+@media (min-width:768px) and (pointer:coarse){.admin-catalog .catalog-scroll td:last-child button{min-height:44px}}
