@@ -155,3 +155,13 @@ input[type=checkbox],input[type=radio]{min-height:0}
 .viewer-filter-actions,.admin-filter-actions{min-width:0}
 @media(768px <= width < 1024px){.top .site-account{max-width:160px;flex-shrink:1}.site-desktop a{gap:4px;padding-inline:6px}}
 @media(width < 768px){.site-mobile a span{max-width:100%;overflow-wrap:anywhere;text-align:center}.viewer-filter-actions,.admin-filter-actions{max-width:100%}}
+
+/* VZ-07G.6B: keep login and catalogue content within their responsive tracks. */
+.login-panel,.login-form,.login-form label{min-width:0}
+.login-panel h1,.login-panel .feedback{overflow-wrap:anywhere}
+.viewer-catalog .catalog-day ul{min-width:0}
+.viewer-catalog .catalog-day li a{min-width:0;overflow-wrap:anywhere}
+.viewer-catalog .catalog-day h2{overflow-wrap:anywhere}
+.viewer-catalog .viewer-filters{min-width:0}
+.viewer-filter-actions>*{max-width:100%;overflow-wrap:anywhere}
+@media(width < 768px){.viewer-catalog .catalog-day ul{grid-template-columns:repeat(auto-fill,minmax(min(100%,120px),1fr))}.login-page main{margin-top:clamp(16px,5vh,48px)}}
