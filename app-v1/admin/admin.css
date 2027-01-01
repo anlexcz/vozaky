@@ -194,3 +194,11 @@ input[type=checkbox],input[type=radio]{min-height:0}
 .site-desktop a{font-size:.9375rem;font-weight:500}
 .site-desktop a[aria-current=page]{background:transparent}
 @media(width < 768px){.site-mobile{background:#181a1ef5}.site-mobile a{position:relative;gap:4px;font-weight:500}.site-mobile a[aria-current=page] span{border-bottom:0}.site-mobile a[aria-current=page]::after{position:absolute;content:'';width:16px;height:2px;background:var(--accent);bottom:0;left:calc(50% - 8px)}}
+
+/* VZ-07G.8D: shared form and control hierarchy from TramStats components.css. */
+.viewer-catalog .viewer-filters label,.admin-catalog #catalog-filters label,.graphics-settings>label,.graphics-photo-options label{color:#cbd0d6;font-size:.8125rem;font-weight:600}
+.viewer-catalog .viewer-filters input,.admin-catalog #catalog-filters input,.graphics-settings select,.graphics-photo-options input{font:500 .9375rem/1.25 var(--font-body);color:var(--text);background:var(--control-bg);border-color:var(--control-border)}
+button:disabled{opacity:.6;cursor:default}
+:is(button.control-primary,#import-confirm,#detail-update){background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+:is(button.control-primary,#import-confirm,#detail-update):enabled:hover{background:var(--error);border-color:var(--error);color:var(--on-accent)}
+.viewer-filter-actions a:hover{text-underline-offset:.2em}
