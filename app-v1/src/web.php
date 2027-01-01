@@ -190,7 +190,7 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
     $dayRoute = is_string($path) && preg_match('/^\/[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$path) === 1;
     $detailRoute = is_string($path) && preg_match('~^/([0-9]{4}-[0-9]{2}-[0-9]{2})/([1-9][0-9]{0,9})-([1-9][0-9]{0,9})$~D',$path,$route) === 1;
     if ($path === '/admin' || ($path !== '/' && $path !== '/index.php' && !$dayRoute && !$detailRoute)) {
-        http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><a href="/">Zpět na katalog</a></div>';
+        http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><p>Požadovaná stránka není dostupná. Pokračuj přes katalog vozáků.</p><a href="/">Zpět na katalog</a></div>';
     } elseif ($identity->role === Role::Guest && !$dayRoute && !$detailRoute && (isset($_GET['login']) || $_SERVER['REQUEST_METHOD']==='POST')) {
         $body = '<section class="login-panel" aria-labelledby="login-title"><a class="login-back" href="/">← Zpět na Vozáky</a><h1 id="login-title">PŘIHLÁŠENÍ</h1><form class="login-form" method="post" action="/"><input type="hidden" name="csrf" value="'.$csrf.'"><label>Uživatelské jméno <input name="username" autocomplete="username" required maxlength="100"></label><label>Heslo <input type="password" name="password" autocomplete="current-password" required></label><button class="control-primary" name="action" value="login">Přihlásit</button><p class="feedback feedback-error" role="alert">'.$escape($error).'</p></form></section>';
         echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky – Přihlášení</title><link rel="stylesheet" href="/admin.css"></head><body class="login-page"><main>'.$body.'</main></body></html>'; exit;
@@ -202,7 +202,7 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
                 [$unused,$date,$line,$order] = $route;
                 if ((int)$line > 2147483647 || (int)$order > 2147483647) throw new InvalidArgumentException('Invalid identity');
                 $model = $service->timetable($date,(int)$line,(int)$order);
-                if ($model === null) { http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><a href="/">Zpět na katalog</a></div>'; }
+                if ($model === null) { http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><p>Požadovaná stránka není dostupná. Pokračuj přes katalog vozáků.</p><a href="/">Zpět na katalog</a></div>'; }
                 else {
                     $dayEntries = $service->catalog($date)['entries'];
                     $multiple = count($dayEntries) > 1;
@@ -214,9 +214,9 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
                 if (count($entries) === 1) {
                     $entry = $entries[0];
                     $model = $service->timetable($date,$entry['line'],$entry['order']);
-                    if ($model === null) { http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><a href="/">Zpět na katalog</a></div>'; }
+                    if ($model === null) { http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><p>Požadovaná stránka není dostupná. Pokračuj přes katalog vozáků.</p><a href="/">Zpět na katalog</a></div>'; }
                     else $body = $renderDetail($model,$date,'/','Zpět na katalog');
-                } elseif (!$entries) { http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><a href="/">Zpět na katalog</a></div>'; }
+                } elseif (!$entries) { http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><p>Požadovaná stránka není dostupná. Pokračuj přes katalog vozáků.</p><a href="/">Zpět na katalog</a></div>'; }
                 else $body = (new \Vozaky\CatalogRenderer())->render($service,['date'=>$date],true);
             } else $body = (new \Vozaky\CatalogRenderer())->render($service,$_GET);
             if ($dayRoute && $entries && http_response_code() < 400 && $identity->role===Role::Admin) {
@@ -227,9 +227,9 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
                 }
             }
         } catch (InvalidArgumentException $e) {
-            http_response_code(($dayRoute||$detailRoute)?404:400); $body = ($dayRoute||$detailRoute)?'<div class="system-state"><h1>Stránka nenalezena</h1><a href="/">Zpět na katalog</a></div>':'<div class="system-state"><h1>Neplatný filtr</h1><a href="/">Zrušit filtry</a></div>';
+            http_response_code(($dayRoute||$detailRoute)?404:400); $body = ($dayRoute||$detailRoute)?'<div class="system-state"><h1>Stránka nenalezena</h1><p>Požadovaná stránka není dostupná. Pokračuj přes katalog vozáků.</p><a href="/">Zpět na katalog</a></div>':'<div class="system-state"><h1>Neplatný filtr</h1><p>Uprav výběr v katalogu nebo zruš všechny filtry.</p><a href="/">Zrušit filtry</a></div>';
         } catch (Throwable $e) {
-            http_response_code(503); $body = '<div class="system-state"><h1>Katalog je nedostupný</h1><a href="/">Zkusit znovu</a></div>';
+            http_response_code(503); $body = '<div class="system-state"><h1>Katalog je nedostupný</h1><p>Načtení se nezdařilo. Zkus katalog otevřít později.</p><a href="/">Zkusit znovu</a></div>';
         }
     }
     echo '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vozáky</title><link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/?asset=timetable.css"></head><body><header class="top"><a class="site-brand" href="/" aria-label="Vozáky – katalog"><strong>VOZÁKY</strong></a>'.$navigation(false).$account.'</header><main>'.$body.'</main>'.$navigation(true).'<script defer src="/?asset=timetable-scroll.js"></script></body></html>'; exit;
