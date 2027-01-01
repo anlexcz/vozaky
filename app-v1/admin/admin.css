@@ -9,10 +9,9 @@ nav{display:flex;gap:.5rem;margin-bottom:1rem}
 section{background:var(--panel);border:var(--edge);padding:var(--space-4)}
 h1{font-size:1.3rem;margin:0 0 1rem}
 button,input{font:inherit;border:1px solid var(--line);border-radius:0;color:var(--text);background:#292929;padding:.55rem .75rem;min-height:44px;max-width:100%}
-button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+button{cursor:pointer}button:disabled{opacity:.6;cursor:default}
 button[aria-current=page],#import-confirm,#detail-update{background:var(--accent);color:#141414;font-weight:700;border-color:var(--accent)}
 #detail-delete{border-color:var(--accent);color:#ff8585}
-:focus-visible{outline:2px solid #fff;outline-offset:3px}
 form{display:flex;flex-wrap:wrap;gap:.65rem;align-items:end;margin-bottom:.75rem}
 label{display:flex;flex-direction:column;gap:.25rem;color:var(--muted)}
 input[type=number]{width:7rem}
@@ -73,7 +72,7 @@ input[type=checkbox],input[type=radio]{min-height:0}
 @media(max-width:767px){button,input,select,textarea{min-height:var(--touch-height)}input[type=checkbox],input[type=radio]{min-height:0}}
 
 /* VZ-07D.1: standalone login, matching TramStats form structure. */
-.login-page main{max-width:480px;margin:48px auto;padding:0 16px}.login-panel{background:var(--surface);border:var(--edge);padding:24px}.login-panel h1{font-family:var(--font-brand);font-weight:400;font-size:var(--font-size-heading);margin:16px 0}.login-back{color:var(--link);display:inline-block;padding:4px 0;text-decoration:none}.login-form{display:grid;gap:16px}.login-form label{display:grid;gap:6px;margin:0}.login-form input:not([type=hidden]),.login-form button{width:100%;margin:0}.login-form .control-primary{background:var(--accent);border-color:var(--accent);color:#141414;font-weight:700}.login-form .feedback{margin:0}@media(max-width:767px){.login-page main{margin:24px auto}.login-panel{padding:16px}}
+.login-page main{max-width:480px;margin:48px auto;padding:0 16px}.login-panel{background:var(--surface);border:var(--edge);padding:24px}.login-panel h1{font-family:var(--font-brand);font-weight:400;font-size:var(--font-size-heading);margin:16px 0}.login-back{color:var(--link);display:inline-block;padding:4px 0;text-decoration:none}.login-form{display:grid;gap:16px}.login-form label{display:grid;gap:6px;margin:0}.login-form input:not([type=hidden]),.login-form button{width:100%;margin:0}.login-form .control-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}.login-form .feedback{margin:0}@media(max-width:767px){.login-page main{margin:24px auto}.login-panel{padding:16px}}
 
 /* VZ-07D.2: compact chronological catalogue. */
 .viewer-catalog.layout-list{max-width:var(--content-list);margin-inline:auto}.viewer-catalog .catalog-day{display:grid;grid-template-columns:144px minmax(0,1fr);align-items:start;gap:12px;background:transparent;border:0;border-bottom:var(--edge);padding:12px 0;margin:0}.viewer-catalog .catalog-day h2{margin:0;padding:12px 0;font-size:var(--font-size-body);font-weight:600}.viewer-catalog .catalog-day ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.viewer-catalog .catalog-day li{margin:0;min-width:0}.viewer-catalog .catalog-day li a{display:flex;align-items:center;min-height:44px;padding:8px 12px}.viewer-catalog .catalog-day li a:hover{background:var(--surface-hover);text-decoration:none}.catalog-empty{color:var(--muted);padding:16px 0}@media(max-width:767px){.viewer-catalog .catalog-day{grid-template-columns:1fr;gap:4px;padding:8px 0}.viewer-catalog .catalog-day h2{padding:4px 0}.viewer-catalog .catalog-day ul{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
