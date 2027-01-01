@@ -183,3 +183,9 @@ input[type=checkbox],input[type=radio]{min-height:0}
 #graphics-stop-list select{min-width:0}
 @media(768px <= width < 1024px){.admin-graphics #graphics-panel{grid-template-columns:minmax(220px,280px) minmax(0,1fr);gap:16px}.graphics-output{padding-left:16px}}
 @media(width < 768px){.graphics-pagination{gap:8px}.graphics-settings,.graphics-output{width:100%;box-sizing:border-box}.admin-graphics #graphics-preview section button{justify-self:stretch;width:100%}}
+
+/* VZ-07G.8B: align login typography with TramStats app.css/local-admin.css; retain back link and session policy. */
+.login-panel h1{font:700 var(--font-size-heading)/1.2 var(--font-body);letter-spacing:normal}
+.login-form label{color:#cbd0d6;font-size:.8125rem;align-content:start}
+.login-form input:not([type=hidden]){font-weight:500;line-height:1.25}
+.login-form .control-primary{color:var(--on-accent);font-weight:600;line-height:1.25}
