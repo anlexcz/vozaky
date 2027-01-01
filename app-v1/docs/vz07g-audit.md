@@ -59,3 +59,15 @@ CI potvrzuje automatizované kontroly, nikoli vizuální akceptaci. Živé scén
 | G.4F dialogy | 5023a23 | #270 / #263 | PASS |
 
 H: ověřit fokus při navigaci, prázdný a filtrovaný katalog, průběh dávky, editor ve vysokém kontrastu, přepínání souboru a editoru, zrušení dialogu a potvrzení operací na testovacích datech. CI nenahrazuje praktickou akceptaci. API, autentizace a kontrakt beze změny.
+
+## G.5 – Technická evidence grafického generátoru
+| Část | Commit | Vozaky tests / Vozaky 1.0 | Stav |
+|---|---|---|---|
+| G.5A nastavení | da2c68d | #272 / #265 | PASS |
+| G.5B fokus | 3abbc5e | #273 / #266 | PASS |
+| G.5B browser scénář | 05fbe47 | #274 / #267 | PASS |
+| G.5C fotografie | 307a3c4 | #275 / #268 | PASS |
+| G.5D stránkování | 8ea25b5 | #276 / #269 | PASS |
+| G.5E sdílení | cae30c0 | #277 / #270 | PASS |
+
+H: skutečný Playwright na XAMPP, automatické a ruční zastávky po linkách, fokus a persistence, fotografie Story/Post a chybné soubory, limit 40 Mpx, více stran na vhodném dlouhém oběhu, reset stránky po změně nastavení, jednotlivé i hromadné PNG, nativní sdílení na podporovaném zařízení a fallback, vizuální kontrola bez km. CI není důkaz spuštění lokálních browser scénářů. Bez změny JSON, autentizace, oprávnění nebo nasazení.
