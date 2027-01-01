@@ -165,3 +165,11 @@ input[type=checkbox],input[type=radio]{min-height:0}
 .viewer-catalog .viewer-filters{min-width:0}
 .viewer-filter-actions>*{max-width:100%;overflow-wrap:anywhere}
 @media(width < 768px){.viewer-catalog .catalog-day ul{grid-template-columns:repeat(auto-fill,minmax(min(100%,120px),1fr))}.login-page main{margin-top:clamp(16px,5vh,48px)}}
+
+/* VZ-07G.6D: contain admin forms, diagnostics and editor scrolling. */
+.admin-home,.admin-catalog,.admin-detail,.admin-import,.admin-detail-section,.import-step{min-width:0;max-width:100%}
+.admin-detail-heading h1,.admin-detail #detail-summary dt,.admin-import #import-preview dt,.diagnostic-group,.batch-result{overflow-wrap:anywhere;min-width:0}
+.admin-detail-section button,.import-step button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.json-editor-wrap{max-width:100%}
+.json-editor-wrap textarea{max-width:100%;overscroll-behavior-x:contain}
+@media(width < 768px){.admin-import #import-preview{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.admin-detail #detail-summary{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.admin-home .admin-hub button{overflow-wrap:anywhere}.diagnostic-group,.batch-result{padding:8px}}
