@@ -147,3 +147,11 @@ input[type=checkbox],input[type=radio]{min-height:0}
 
 /* VZ-07G.4D: native readable editor in forced-colors mode. */
 @media(forced-colors:active){.json-editor-wrap{grid-template-columns:minmax(0,1fr);border-color:CanvasText}.json-editor-wrap textarea{grid-column:1;color:CanvasText!important;-webkit-text-fill-color:CanvasText;caret-color:CanvasText;background:Canvas!important}.json-editor-wrap pre{display:none}.json-editor-wrap:focus-within{outline-color:Highlight}}
+
+/* VZ-07G.6A: constrain intrinsic widths in shared navigation and narrow forms. */
+.site-account-items{overflow-wrap:anywhere}
+.site-account summary{min-width:0}
+.site-account-items a,.site-account-items button{white-space:normal;overflow-wrap:anywhere}
+.viewer-filter-actions,.admin-filter-actions{min-width:0}
+@media(768px <= width < 1024px){.top .site-account{max-width:160px;flex-shrink:1}.site-desktop a{gap:4px;padding-inline:6px}}
+@media(width < 768px){.site-mobile a span{max-width:100%;overflow-wrap:anywhere;text-align:center}.viewer-filter-actions,.admin-filter-actions{max-width:100%}}
