@@ -97,3 +97,21 @@ H: spustit browser regresi na XAMPP při šířkách 360, 412, 768, 1024, 1280 a
 | G.7F browser scénáře | 61e56e1 | #292 / #285 | PASS |
 
 H: ověřit HTTP 400/404/503, neutrální odpovědi pro neveřejné a neexistující vozáky, prázdné výsledky, návrat do katalogu, výpadek a obnovu čtení, skutečné vypršení limitu 30 s, nepotvrzený výsledek importu/aktualizace/mazání/viditelnosti a kontrolu katalogu před opakováním. Zápisy bez automatického opakování a bez nového časového limitu. Ověřit oznámení, čtečku obrazovky a souběžné načítání. Browser scénáře nebyly lokálně spuštěny; ověřit jejich selektory a routy v G.9/H. Některé odmítnuté mutace sdílejí obecné hlášení. CI není vizuální ani praktická akceptace. Bez změny kontraktu, oprávnění, autentizace či nasazení.
+
+
+## G.8 – Porovnání skutečných zdrojů TramStats
+
+Referenční zdroje: TramStats `assets/app.css`, `assets/components.css`, `assets/local-admin.css`, `assets/shifts-page.css`, `backend/public/login.html` (HEAD při auditu). Vozáky: `viewer/design.css`, `admin/admin.css`, `viewer/timetable.css`, `src/web.php`.
+
+| Krok | Commit | Vozaky tests / Vozaky 1.0 | Výsledek |
+|---|---|---|---|
+| G.8A | f4ce050 | 294 / 287 PASS | Akcent, primární text a focus |
+| G.8B | 285aa30 | 295 / 288 PASS | Přihlašovací formulář |
+| G.8C | 2e25f2a | 296 / 289 PASS | Navigace a aktivní indikátory |
+| G.8D | faf165e | 297 / 290 PASS | Formuláře a ovládací prvky |
+| G.8E | 6ff0c1f | 298 / 291 PASS | Katalog a administrační tabulky |
+| G.8F | bf0c5e2 | 299 / 292 PASS | Dialogy a zpětná vazba |
+
+Zachované odlišnosti: odkaz zpět na loginu, bez nové volby zapamatování relace, kompaktní tabletová navigace, hustota tabulek, specifická geometrie vozáku a osobního výkonu, potvrzovací dialog 440 px a existující toast mechanismus. Bez změny autentizace, oprávnění, JSON kontraktu nebo TramStats.
+
+G.9: ověřit skutečné CSS tokeny a kaskádu (zejména login font, primární hover), selektory a trasy nových browser testů, deterministickou vícestránkovou grafiku a regresi. H: skutečné vykreslení obou aplikací, desktop/mobil, focus, dlouhé texty, dialogy, bezpečná oblast, všech šest šířek. CI není důkaz vizuální shody. Produkční nasazení neprovedeno.
