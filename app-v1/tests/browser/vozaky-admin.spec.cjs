@@ -45,6 +45,28 @@ test('authentication boundary', async ({page}) => {
   const replay = await page.request.get(base+'/?'+query,{headers:{Cookie:'vozaky_session='+cookie.value}});
   expect(replay.status()).toBe(401);
 });
+async function checkResponsive(page) {
+  const original=page.viewportSize();
+  try {
+    for(const width of [360,412,768,1024,1280,1920]){
+      await page.setViewportSize({width,height:900});
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),{message:'Page overflow at '+width+'px'}).toBeLessThanOrEqual(1);
+    }
+  } finally {if(original)await page.setViewportSize(original);}
+}
+test('responsive public and admin shells',async ({page})=>{
+  await page.goto(base+'/?login=1');
+  await expect(page.getByRole('heading',{name:'Přihlášení'})).toBeVisible();
+  await checkResponsive(page);
+  await page.goto(base+'/');
+  await checkResponsive(page);
+  await login(page);
+  await checkResponsive(page);
+  await page.getByRole('button',{name:'Import JSON',exact:true}).click();
+  await page.locator('#import-new').click();
+  await expect(page.locator('#import-editor')).toBeVisible();
+  await checkResponsive(page);
+});
 test('admin lifecycle', async ({page}) => {
   await login(page);
   const existing = await page.request.get(base+'/?'+query);
@@ -112,6 +134,7 @@ test('admin lifecycle', async ({page}) => {
     await expect(canvas).toBeVisible({timeout:20000});
     await expect(canvas).toHaveAttribute('width','1080');
     await expect(canvas).toHaveAttribute('height','1920');
+    await checkResponsive(page);
     await page.locator('#graphics-format').selectOption('post');
     await expect(canvas).toHaveAttribute('height','1350');
     await expect(page.locator('#graphics-photo-panel')).toBeHidden();
