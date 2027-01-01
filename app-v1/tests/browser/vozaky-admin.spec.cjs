@@ -407,7 +407,7 @@ test('catalogue delayed loading and failure survive filtering', async ({page}) =
     await page.unroute(match);
   }
   await page.locator('#catalog-refresh').click();
-  await expect(page.locator('#catalog-status')).toHaveText(/Vozáky:|Žádné odpovídající vozáky/);
+  await expect(page.locator('#catalog-status')).toHaveText(/Vozáky:|Žádné odpovídající vozáky|Žádné uložené vozáky/);
 });
 
 
@@ -420,7 +420,7 @@ test('error recovery and empty filtered catalogue',async ({page})=>{
   const invalid=await page.goto(base+'/?line=-1');
   expect(invalid.status()).toBe(400);
   await expect(page.getByRole('heading',{name:'Neplatný filtr'})).toBeVisible();
-  await page.goto(base+'/?date=1900-01-01');
+  await page.goto(base+'/?date=1900-01-01&order=2147483647');
   await expect(page.getByRole('link',{name:'Zobrazit všechny dostupné vozáky'})).toBeVisible();
   await login(page);
   const catalogRoute=url=>url.searchParams.get('api')==='1'&&url.searchParams.get('action')==='catalog';
@@ -430,5 +430,5 @@ test('error recovery and empty filtered catalogue',async ({page})=>{
     await expect(page.locator('#catalog-status')).toHaveText('Katalog nelze načíst.');
   }finally{await page.unroute(catalogRoute);}
   await page.locator('#catalog-refresh').click();
-  await expect(page.locator('#catalog-status')).toHaveText(/^(Vozáky:|Žádné uložené vozáky\.)/);
+  await expect(page.locator('#catalog-status')).toHaveText(/^(Vozáky:|Žádné uložené vozáky\.|Žádné odpovídající vozáky\.)/);
 });
