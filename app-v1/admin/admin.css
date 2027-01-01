@@ -268,3 +268,13 @@ button:disabled{opacity:.6;cursor:default}
  .admin-catalog .catalog-scroll td:last-child button{width:auto;min-height:44px;padding:6px 10px;font-size:.8125rem}
  .admin-catalog .catalog-scroll .admin-skeleton-row td{min-height:12px}
 }
+
+/* VZ-08C.5: compact secondary navigation and contextual viewer actions. */
+#admin-root>nav[aria-label="Administrace"]{display:flex;gap:0;flex-wrap:nowrap;border-bottom:1px solid var(--control-border,#34373d);margin-bottom:12px;padding:0;background:transparent}
+#admin-root>nav[aria-label="Administrace"] button{background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;margin:0;padding:8px 14px;min-height:40px;color:var(--muted);font-weight:600}
+#admin-root>nav[aria-label="Administrace"] button[aria-current="page"]{color:var(--text);border-bottom-color:var(--accent,#ff3636)}
+#admin-root>nav[aria-label="Administrace"] button:focus-visible,.viewer-admin-actions a:focus-visible{outline:2px solid var(--accent,#ff3636);outline-offset:2px}
+.viewer-admin-actions{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px}
+.viewer-admin-actions a{display:inline-flex;align-items:center;min-height:36px;padding:4px 10px;border:1px solid var(--control-border,#34373d);color:var(--text);text-decoration:none;font-size:.875rem}
+.viewer-admin-actions a:hover{border-color:var(--accent,#ff3636)}
+@media(max-width:767px){#admin-root>nav[aria-label="Administrace"] button{flex:1 1 0;min-height:44px;padding-inline:6px}.viewer-admin-actions a{min-height:44px}}
