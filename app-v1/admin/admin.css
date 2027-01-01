@@ -202,3 +202,11 @@ button:disabled{opacity:.6;cursor:default}
 :is(button.control-primary,#import-confirm,#detail-update){background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
 :is(button.control-primary,#import-confirm,#detail-update):enabled:hover{background:var(--error);border-color:var(--error);color:var(--on-accent)}
 .viewer-filter-actions a:hover{text-underline-offset:.2em}
+
+/* VZ-07G.8E: align catalogue surfaces and table headings with TramStats data components. */
+.viewer-catalog .catalog-day li{border:1px solid #34373d;border-inline-start:3px solid var(--accent)}
+.viewer-catalog .catalog-day li a:focus-visible{background:var(--table-heading);outline:2px solid var(--accent);outline-offset:-2px}
+.admin-catalog .catalog-scroll th{color:var(--muted);font-weight:600;background:var(--table-heading)}
+.admin-catalog .catalog-scroll table{font-variant-numeric:tabular-nums}
+@media(width >= 768px){.admin-catalog .catalog-scroll td,.admin-catalog .catalog-scroll th{padding:8px 12px}.admin-catalog .catalog-scroll tbody tr:hover{background:var(--table-heading)}}
+@media(width < 768px){.admin-catalog .catalog-scroll tr{border-color:#34373d}}
