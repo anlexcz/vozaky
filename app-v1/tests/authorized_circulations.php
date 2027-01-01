@@ -128,5 +128,21 @@ check(str_contains($filtered,'/2027-01-01/'.$l.'-59'),'filtered link');
 check(!str_contains($filtered,'/2027-01-01/'.$l.'-58'),'excluded link');
 check(str_contains($renderer->render($a,['date'=>'2028-01-01']),'catalog-empty'),'empty filter');
 check(str_contains($filtered,'<details class="catalog-filter-panel">'),'collapsed filters');
+// Synthetic year of private circulations, isolated in temporary storage.
+$d->order=601;
+$d->public=false;
+$start=new DateTimeImmutable('2029-01-01');
+for($i=0;$i<365;$i++){
+    $d->date=$start->modify('+'.$i.' days')->format('Y-m-d');
+    $result=$a->save(json_encode($d));
+    check($result['status']==='created','annual fixture created');
+}
+$annual=$renderer->render($a,[]);
+check(substr_count($annual,'-'.$d->order.'">')===365,'annual catalog complete');
+check(strpos($annual,'Prosinec 2029')<strpos($annual,'Leden 2029'),'annual month ordering');
+check(!str_contains($renderer->render($g,[]),'2029'),'annual private records hidden');
+$annualFiltered=$renderer->render($a,['date'=>'2029-06-15','order'=>'601']);
+check(substr_count($annualFiltered,'class="catalog-day"')===1,'annual date filter');
+check(str_contains($annualFiltered,'/2029-06-15/'.$l.'-601'),'annual filtered destination');
 echo "$count authorized circulation checks passed\n";
 }finally{cleanup($b);}
