@@ -252,3 +252,19 @@ button:disabled{opacity:.6;cursor:default}
  .admin-catalog .catalog-scroll td:nth-child(3){font-variant-numeric:tabular-nums}
 }
 @media (min-width:768px) and (pointer:coarse){.admin-catalog .catalog-scroll td:last-child button{min-height:44px}}
+
+/* VZ-08C.3D: compact mobile catalog, retaining all metadata and accessible action. */
+@media (max-width:767px){
+ .admin-catalog .catalog-scroll tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:"date date action" "lines order action" "visibility state action";gap:2px 8px;padding:8px 0;margin:0;border:0;border-bottom:1px solid var(--control-border,#34373d);background:transparent;align-items:center}
+ .admin-catalog .catalog-scroll td{padding:0;grid-column:auto;font-size:.8125rem}
+ .admin-catalog .catalog-scroll td[data-label]::before{display:none}
+ .admin-catalog .catalog-scroll td:nth-child(1){grid-area:date;color:var(--muted);font-size:.75rem}
+ .admin-catalog .catalog-scroll td:nth-child(2){grid-area:lines;font-weight:600}
+ .admin-catalog .catalog-scroll td:nth-child(3){grid-area:order;font-weight:600}
+ .admin-catalog .catalog-scroll td:nth-child(3)::before{display:inline;content:"Poř. ";font-weight:400}
+ .admin-catalog .catalog-scroll td:nth-child(4){grid-area:visibility;color:var(--muted)}
+ .admin-catalog .catalog-scroll td:nth-child(5){grid-area:state;color:var(--muted)}
+ .admin-catalog .catalog-scroll td:nth-child(6){grid-area:action;grid-column:3;grid-row:1/4}
+ .admin-catalog .catalog-scroll td:last-child button{width:auto;min-height:44px;padding:6px 10px;font-size:.8125rem}
+ .admin-catalog .catalog-scroll .admin-skeleton-row td{min-height:12px}
+}
