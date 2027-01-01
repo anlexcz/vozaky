@@ -144,7 +144,9 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
                 if(g!==graphicsGeneration||!preview.contains(section))return;
                 const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
               };
-              if(navigator.canShare?.({files:[file]})&&navigator.share){
+              let canShare=false;
+              try{canShare=typeof navigator.share==='function'&&navigator.canShare?.({files:[file]})===true;}catch{}
+              if(canShare){
                 share.hidden=false;share.onclick=async()=>{if(g!==graphicsGeneration||!preview.contains(section))return;try{await navigator.share({files:[file]});}catch(e){if(g===graphicsGeneration&&preview.contains(section)&&e.name!=='AbortError')graphicsStatus.textContent='Sdílení se nezdařilo.';}};
               }
             },'image/png');
