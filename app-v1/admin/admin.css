@@ -232,3 +232,13 @@ button:disabled{opacity:.6;cursor:default}
 .viewer-catalog .catalog-day li a strong{min-width:0;overflow-wrap:anywhere}
 .viewer-catalog .catalog-day li a>span{color:var(--muted);font-size:1.25rem}
 @media(max-width:767px){.viewer-catalog .catalog-day{grid-template-columns:clamp(76px,25%,110px) minmax(0,1fr);gap:4px}.viewer-catalog .catalog-day li a{padding:6px 8px}.viewer-catalog .catalog-day h2{padding:8px 2px}}
+
+/* VZ-08B.2B: compact filter disclosure. */
+.viewer-catalog .catalog-filter-panel{margin:8px 0 16px;padding:0;border:1px solid var(--control-border);background:transparent}
+.viewer-catalog .catalog-filter-panel>summary{cursor:pointer;box-sizing:border-box;min-height:44px;padding:11px 12px;font-weight:600;color:var(--text)}
+.viewer-catalog .catalog-filter-panel>summary:hover{background:var(--surface-hover)}
+.viewer-catalog .catalog-filter-panel>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.viewer-catalog .catalog-filter-panel[open]>summary{border-bottom:1px solid var(--control-border)}
+.viewer-catalog .catalog-filter-panel .viewer-filters{margin:0;padding:12px}
+.viewer-catalog .catalog-filter-panel:has(input[value]:not([value=""]))>summary{border-inline-start:3px solid var(--accent)}
+@media(max-width:767px){.viewer-catalog .catalog-filter-panel .viewer-filters{padding:8px}}
