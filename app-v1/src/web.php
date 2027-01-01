@@ -180,8 +180,13 @@ $logout = '<form method="post" action="/"><input type="hidden" name="csrf" value
 $accountMenu = '<details class="site-account"><summary>'.htmlspecialchars($identity->username ?? 'Účet', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').' ▾</summary><div class="site-account-items"><a href="https://tramstats.anlex.cz/">Účet v TramStats</a>'.$logout.'</div></details>';
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $escape = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-$renderDetail = static function(array $model, string $date, string $back, string $label) use ($escape): string {
-    return '<div class="viewer-detail" data-scroll-key="'.$escape($date.'/'.implode('+',$model['lines']).'/'.$model['order']).'"><div class="viewer-detail-heading"><a class="detail-back" href="'.$escape($back).'">← '.$escape($label).'</a><div class="detail-identity"><h1>'.$escape(implode('+',$model['lines'])).' / '.$escape((string)$model['order']).'</h1><time datetime="'.$escape($date).'">'.$escape(date('j. n. Y',strtotime($date))).'</time></div></div>'.(new \Vozaky\TimetableRenderer())->render($model).'</div>';
+$renderDetail = static function(array $model, string $date, string $back, string $label, int $primaryLine) use ($escape,$identity): string {
+    $actions = '';
+    if ($identity->role === Role::Admin) {
+        $query = http_build_query(['date'=>$date,'line'=>$primaryLine,'order'=>$model['order']]);
+        $actions = '<div class="viewer-admin-actions"><a href="'.$escape('/admin?view=detail&'.$query).'">Spravovat vozák</a> <a href="'.$escape('/admin?view=graphics&'.$query).'">Grafický generátor</a></div>';
+    }
+    return '<div class="viewer-detail" data-scroll-key="'.$escape($date.'/'.implode('+',$model['lines']).'/'.$model['order']).'"><div class="viewer-detail-heading"><a class="detail-back" href="'.$escape($back).'">← '.$escape($label).'</a><div class="detail-identity"><h1>'.$escape(implode('+',$model['lines'])).' / '.$escape((string)$model['order']).'</h1><time datetime="'.$escape($date).'">'.$escape(date('j. n. Y',strtotime($date))).'</time></div>'.$actions.'</div>'.(new \Vozaky\TimetableRenderer())->render($model).'</div>';
 };
 if ($path !== '/admin' || $identity->role !== Role::Admin) {
     header('Content-Type: text/html; charset=utf-8');
@@ -206,7 +211,7 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
                 else {
                     $dayEntries = $service->catalog($date)['entries'];
                     $multiple = count($dayEntries) > 1;
-                    $body = $renderDetail($model,$date,$multiple ? '/'.$date : '/',$multiple ? 'Zpět na den' : 'Zpět na katalog');
+                    $body = $renderDetail($model,$date,$multiple ? '/'.$date : '/',$multiple ? 'Zpět na den' : 'Zpět na katalog',(int)$line);
                 }
             } elseif ($dayRoute) {
                 $date = substr($path,1);
@@ -215,7 +220,7 @@ if ($path !== '/admin' || $identity->role !== Role::Admin) {
                     $entry = $entries[0];
                     $model = $service->timetable($date,$entry['line'],$entry['order']);
                     if ($model === null) { http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><p>Požadovaná stránka není dostupná. Pokračuj přes katalog vozáků.</p><a href="/">Zpět na katalog</a></div>'; }
-                    else $body = $renderDetail($model,$date,'/','Zpět na katalog');
+                    else $body = $renderDetail($model,$date,'/','Zpět na katalog',(int)$entry['line']);
                 } elseif (!$entries) { http_response_code(404); $body = '<div class="system-state"><h1>Stránka nenalezena</h1><p>Požadovaná stránka není dostupná. Pokračuj přes katalog vozáků.</p><a href="/">Zpět na katalog</a></div>'; }
                 else $body = (new \Vozaky\CatalogRenderer())->render($service,['date'=>$date],true);
             } else $body = (new \Vozaky\CatalogRenderer())->render($service,$_GET);
