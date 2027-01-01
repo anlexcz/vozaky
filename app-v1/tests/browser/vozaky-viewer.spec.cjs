@@ -43,3 +43,32 @@ test('mileage toggle, collapsed details and session scroll restoration',async({p
  await expect(toggle).not.toBeChecked();
  await expect(page.locator('.timetable-legend')).not.toHaveAttribute('open','');
 });
+
+test('catalog return restores filters, month state and scroll',async({page})=>{
+ const script=require('node:fs').readFileSync(path.join(root,'viewer/timetable-scroll.js'),'utf8');
+ const css=require('node:fs').readFileSync(path.join(root,'admin/admin.css'),'utf8');
+ const rows=Array.from({length:60},(_,i)=>'<section class="catalog-day"><h2>Datum '+i+'</h2><ul><li><a href="/2027-01-01/3-'+(i+1)+'">3 / '+(i+1)+'</a></li></ul></section>').join('');
+ const catalog='<div class="viewer-catalog"><details class="catalog-filter-panel"><summary>Filtry (1 aktivní)</summary><form><input name="line" value="3"></form></details><details class="catalog-month" open><summary>Leden 2027</summary>'+rows+'</details><details class="catalog-month" open><summary>Prosinec 2026</summary><p>Starší vozáky</p></details></div>';
+ const detail='<div class="viewer-detail"><a class="detail-back" href="/">Zpět</a></div>';
+ await page.route('http://viewer.test/**',route=>{
+   const url=new URL(route.request().url());
+   return route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+css+'</style><main>'+(url.pathname==='/'?catalog:detail)+'</main><script>'+script+'</script>'});
+ });
+ await page.goto('http://viewer.test/?line=3');
+ await page.locator('.catalog-filter-panel summary').click();
+ await page.locator('.catalog-month').last().locator('summary').click();
+ const link=page.locator('.catalog-day a').nth(30);
+ await link.scrollIntoViewIfNeeded();
+ const y=await page.evaluate(()=>scrollY);
+ expect(y).toBeGreaterThan(0);
+ await link.click();
+ await expect(page.locator('.detail-back')).toHaveAttribute('href','/?line=3');
+ await page.locator('.detail-back').click();
+ await expect(page).toHaveURL('http://viewer.test/?line=3');
+ await expect(page.locator('.catalog-filter-panel')).toHaveAttribute('open','');
+ await expect(page.locator('.catalog-month').last()).not.toHaveAttribute('open','');
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.goto('http://viewer.test/2027-01-01/3-2');
+ await expect(page.locator('.detail-back')).toHaveAttribute('href','/');
+});
