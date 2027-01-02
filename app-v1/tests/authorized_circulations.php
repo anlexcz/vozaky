@@ -224,5 +224,29 @@ foreach ($layout['blocks'][0]['columns'] as $i=>$column) {
     foreach ($column['cells'] as $row=>$cell) $actual[]=$layout['blocks'][0]['names'][$row];
     check($actual===$routes[$i],'unequal repeated route lossless');
 }
+// VZ-08E.6I: distinguish absent and untimed rows, preserve operation endpoints.
+$rows=array_map(static fn($name)=>['name'=>$name],['Depot','A','B','C','D','E']);
+$makeColumn=static function(array $indices,bool $technical):array {
+    $cells=[];
+    foreach ($indices as $j=>$row) {
+        $part=['trip_id'=>$technical?'tech':'regular','stop_index'=>$j,'time'=>$row===2?null:'05:00'];
+        if ($technical) {
+            $part['incoming_operation']=$j>0?'departure':null;
+            $part['outgoing_operation']=$j<count($indices)-1?'departure':null;
+        }
+        $cells[$row]=['parts'=>[$part],'first'=>$j===0,'last'=>$j===count($indices)-1];
+    }
+    return ['trip_ids'=>[$technical?'tech':'regular'],'lines'=>[17],'cells'=>$cells];
+};
+$display=['rows'=>$rows,'columns'=>[$makeColumn([0,1,2,3,4,5],true),$makeColumn([2,4,5],false)],'boundaries'=>[]];
+$layout=(new \Vozaky\AdaptiveTimetable())->build($display);
+check(count($layout['blocks'])===1,'technical and regular compatible block');
+$block=$layout['blocks'][0];
+check($block['columns'][1]['row_states']===['outside','outside','untimed','unlisted','timed','timed'],'row presence states');
+check($block['collapsible_ranges']===[['start'=>1,'end'=>1],['start'=>3,'end'=>3]],'exclusive operation interiors only');
+$display['columns'][0]['cells'][1]['parts'][0]['note']='Keep visible';
+$display['columns'][0]['cells'][3]['parts'][0]['events']=['duty_start'];
+$layout=(new \Vozaky\AdaptiveTimetable())->build($display);
+check($layout['blocks'][0]['collapsible_ranges']===[],'notes and events prevent collapse');
 echo "$count authorized circulation checks passed\n";
 }finally{cleanup($b);}
