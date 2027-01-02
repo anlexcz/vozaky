@@ -63,11 +63,22 @@ final class AdaptiveTimetable
     /**
      * Merge unique-name routes with consistent common-stop order.
      * Require substantial overlap and reject competing interior branches.
-     * Repeated names are deliberately deferred to occurrence-aware matching.
+     * Repeated names are matched only when their multiplicities agree.
      */
     private static function merge(array $a,array $b): ?array
     {
-        if (count(array_unique($a))!==count($a) || count(array_unique($b))!==count($b)) return null;
+        $originalA=$a;
+        $originalB=$b;
+        $countsA=array_count_values($a);
+        $countsB=array_count_values($b);
+        foreach ($countsA+$countsB as $name=>$count) {
+            $ca=$countsA[$name]??0;
+            $cb=$countsB[$name]??0;
+            if (max($ca,$cb)>1 && $ca!==$cb) return null;
+        }
+        // Occurrence keys are collision-free even for names containing separators.
+        $a=self::occurrenceKeys($a);
+        $b=self::occurrenceKeys($b);
         $common=array_values(array_intersect($a,$b));
         if (count($common)<3 || count($common)*5<4*min(count($a),count($b))) return null;
         if ($common!==array_values(array_intersect($b,$a))) return null;
@@ -76,14 +87,24 @@ final class AdaptiveTimetable
             $ai=array_search($anchor,$a,true);
             $bj=array_search($anchor,$b,true);
             if ($ai>$i && $bj>$j) return null;
-            while ($i<$ai) {$old[$i]=count($names);$names[]=$a[$i++];}
-            while ($j<$bj) {$new[$j]=count($names);$names[]=$b[$j++];}
-            $old[$i++]=count($names);$new[$j++]=count($names);$names[]=$anchor;
+            while ($i<$ai) {$old[$i]=count($names);$names[]=$originalA[$i++];}
+            while ($j<$bj) {$new[$j]=count($names);$names[]=$originalB[$j++];}
+            $names[]=$originalA[$i];$old[$i++]=count($names)-1;$new[$j++]=count($names)-1;
         }
         if ($i<count($a) && $j<count($b)) return null;
-        while ($i<count($a)) {$old[$i]=count($names);$names[]=$a[$i++];}
-        while ($j<count($b)) {$new[$j]=count($names);$names[]=$b[$j++];}
+        while ($i<count($a)) {$old[$i]=count($names);$names[]=$originalA[$i++];}
+        while ($j<count($b)) {$new[$j]=count($names);$names[]=$originalB[$j++];}
         return ['names'=>$names,'old'=>$old,'new'=>$new];
+    }
+
+    private static function occurrenceKeys(array $names): array
+    {
+        $seen=[];$keys=[];
+        foreach ($names as $name) {
+            $seen[$name]=($seen[$name]??0)+1;
+            $keys[]=strlen($name).':'.$name.':'.$seen[$name];
+        }
+        return $keys;
     }
 
     /** Reject ambiguous occurrence matches instead of guessing. */
