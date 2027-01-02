@@ -181,12 +181,26 @@ $accountMenu = '<details class="site-account"><summary>'.htmlspecialchars($ident
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $escape = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $renderDetail = static function(array $model, string $date, string $back, string $label, int $primaryLine) use ($escape,$identity): string {
+    $renderer = new \Vozaky\TimetableRenderer();
+    $scope = 'full';
+    $scopeControl = '';
+    if ($identity->role !== Role::Guest) {
+        $personal = (new \Vozaky\PersonalTimetable())->build($model['display']);
+        if ($personal !== null) {
+            $scope = ($_GET['scope'] ?? null) === 'full' ? 'full' : 'personal';
+            $scopeControl = $renderer->renderScope($scope);
+            if ($scope === 'personal') {
+                $model['display'] = $personal;
+                $model['adaptive'] = (new \Vozaky\AdaptiveTimetable())->build($personal);
+            }
+        }
+    }
     $actions = '';
     if ($identity->role === Role::Admin) {
         $query = http_build_query(['date'=>$date,'line'=>$primaryLine,'order'=>$model['order']]);
         $actions = '<div class="viewer-admin-actions"><a href="'.$escape('/admin?view=detail&'.$query).'">Spravovat vozák</a> <a href="'.$escape('/admin?view=graphics&'.$query).'">Grafický generátor</a></div>';
     }
-    return '<div class="viewer-detail" data-scroll-key="'.$escape($date.'/'.implode('+',$model['lines']).'/'.$model['order']).'"><div class="viewer-detail-heading"><a class="detail-back" href="'.$escape($back).'">← '.$escape($label).'</a><div class="detail-identity"><h1>'.$escape(implode('+',$model['lines'])).' / '.$escape((string)$model['order']).'</h1><time datetime="'.$escape($date).'">'.$escape(date('j. n. Y',strtotime($date))).'</time></div>'.$actions.'</div>'.(new \Vozaky\TimetableRenderer())->render($model,true).'</div>';
+    return '<div class="viewer-detail" data-scroll-key="'.$escape($date.'/'.implode('+',$model['lines']).'/'.$model['order'].($scope==='personal'?'/personal':'')).'"><div class="viewer-detail-heading"><a class="detail-back" href="'.$escape($back).'">← '.$escape($label).'</a><div class="detail-identity"><h1>'.$escape(implode('+',$model['lines'])).' / '.$escape((string)$model['order']).'</h1><time datetime="'.$escape($date).'">'.$escape(date('j. n. Y',strtotime($date))).'</time></div>'.$actions.'</div>'.$scopeControl.$renderer->render($model,true).'</div>';
 };
 if ($path !== '/admin' || $identity->role !== Role::Admin) {
     header('Content-Type: text/html; charset=utf-8');
