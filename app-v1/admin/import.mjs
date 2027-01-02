@@ -16,6 +16,25 @@ export function mountImport(root, request, onSaved=()=>{}) {
   editor?.addEventListener('input',()=>{generation++;reset();status.textContent='Změny nejsou ověřeny.';});
   check?.addEventListener('click',()=>validateText(editor.value));
   fresh?.addEventListener('click',()=>{generation++;reset();file.value='';editor.value=JSON.stringify({version:'1.0',date:'',lines:[],order:1,public:false,trips:[]},null,2);editor.dispatchEvent(new Event('json-editor-refresh'));status.textContent='Vyplňte údaje a ověřte JSON.';});
+  const source=file.closest('.import-file-source');
+  if(source){
+    source.addEventListener('dragover',event=>{
+      if(!Array.from(event.dataTransfer?.types??[]).includes('Files'))return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect=busy?'none':'copy';
+      if(!busy)source.classList.add('import-drag-active');
+    });
+    source.addEventListener('dragleave',event=>{
+      if(!source.contains(event.relatedTarget))source.classList.remove('import-drag-active');
+    });
+    source.addEventListener('drop',event=>{
+      event.preventDefault();
+      source.classList.remove('import-drag-active');
+      if(busy||file.disabled||!event.dataTransfer?.files.length)return;
+      file.files=event.dataTransfer.files;
+      file.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+  }
   file.addEventListener('change',async()=>{
     const g=++generation;reset();status.textContent='';
     const f=file.files[0];if(editor){editor.value='';editor.dispatchEvent(new Event('json-editor-refresh'));}if(!f)return;
