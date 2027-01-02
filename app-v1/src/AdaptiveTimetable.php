@@ -73,7 +73,34 @@ final class AdaptiveTimetable
             if ($personal!==null) $column['personal_edges']=$personal;
             $blocks[$last]['columns'][]=$column;
         }
-        return ['blocks'=>$blocks,'boundaries'=>$display['boundaries']];
+        // Resolve boundaries only after all row expansions have finished.
+        $endpoints=[];
+        $ordinal=0;
+        foreach ($blocks as $bi=>&$block) {
+            foreach ($block['columns'] as $ci=>&$column) {
+                $column['ordinal']=$ordinal++;
+                $cells=$column['cells'];
+                if ($column['direction']===-1) krsort($cells,SORT_NUMERIC);
+                else ksort($cells,SORT_NUMERIC);
+                foreach ($cells as $row=>$cell) {
+                    foreach ($cell['parts'] as $part) {
+                        $id=$part['trip_id'];
+                        $point=['block'=>$bi,'column'=>$ci,'row'=>$row,'stop_index'=>$part['stop_index']];
+                        if (!isset($endpoints[$id]['first'])) $endpoints[$id]['first']=$point;
+                        $endpoints[$id]['last']=$point;
+                    }
+                }
+            }
+            unset($column);
+        }
+        unset($block);
+        $boundaries=$display['boundaries'];
+        foreach ($boundaries as &$boundary) {
+            $boundary['from_position']=$endpoints[$boundary['from_trip_id']]['last']??null;
+            $boundary['to_position']=$endpoints[$boundary['to_trip_id']]['first']??null;
+        }
+        unset($boundary);
+        return ['blocks'=>$blocks,'boundaries'=>$boundaries];
     }
 
     /**
