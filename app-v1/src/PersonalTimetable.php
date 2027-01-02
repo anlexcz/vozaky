@@ -28,8 +28,10 @@ final class PersonalTimetable
         }
         if ($first===null || $last===null) return null;
         $rows=[];$columns=[];$tripIds=[];
-        foreach (array_slice($occurrences,$first,$last-$first+1) as $entry) {
+        foreach (array_slice($occurrences,$first,$last-$first+1) as $offset=>$entry) {
             $ci=$entry['column'];$row=$entry['row'];$part=$entry['part'];
+            // Incoming distance at the first retained occurrence belongs to the omitted approach.
+            if ($offset===0) unset($part['km']);
             if (!isset($columns[$ci])) $columns[$ci]=['trip_ids'=>[],'lines'=>[],'cells'=>[]];
             $column=&$columns[$ci];
             $id=$part['trip_id'];
