@@ -91,6 +91,7 @@ final class TimetableBuilder
         $out['rows'] = $layout['rows'];
         $out['columns'] = $columns;
         $out['display'] = (new ChainedTimetable())->build($data, $this, $showPersonal);
+        $out['adaptive'] = (new AdaptiveTimetable())->build($out['display']);
         return $out;
     }
 
