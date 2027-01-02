@@ -161,3 +161,11 @@
 .viewer-detail .timetable-operation-toggle:hover{color:var(--ink)}
 .viewer-detail .timetable-operation-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 @media(pointer:coarse){.viewer-detail .timetable-operation-toggle{min-height:32px}}
+
+/* VZ-08F.6D: preserve distinct incoming/outgoing states at duty transitions. */
+.viewer-detail .timetable-part.part-state-personal{border-inline-start-color:var(--accent)}
+.viewer-detail .timetable-part.part-state-break{border-inline-start-color:var(--warning);background:#f2c94c0c}
+.viewer-detail .timetable-part:not(.part-state-personal):not(.part-state-break) .timetable-clock.state-personal{border-inline-start-color:var(--accent)}
+.viewer-detail .timetable-part:not(.part-state-personal):not(.part-state-break) .timetable-clock.state-break{border-inline-start-color:var(--warning);background:#f2c94c18}
+.viewer-detail .timetable-part.part-duty-boundary{border-top:1px solid var(--muted)}
+.viewer-detail .timetable-part.part-duty-boundary .timetable-events{font-weight:600;white-space:normal}
