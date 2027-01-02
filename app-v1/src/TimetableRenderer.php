@@ -198,7 +198,7 @@ final class TimetableRenderer
             foreach($table['columns'] as $c){
                 $html.='<td>';
                 foreach($c['trip_ids'] as $i=>$id){
-                    $html.='<div class="timetable-trip-km"><span>Linka '.(int)$c['lines'][$i].'</span><strong>'.self::summary($model['mileage']['trips'][$id]).'</strong><small>Osobní: '.self::summary($model['mileage']['personal_trips'][$id]).'</small></div>';
+                    $html.='<div class="timetable-trip-km"><span>Linka '.(int)$c['lines'][$i].'</span><strong>Osobní: '.self::summary($model['mileage']['personal_trips'][$id]).'</strong><small>Celá jízda: '.self::summary($model['mileage']['trips'][$id]).'</small></div>';
                 }
                 $html.='</td>';
             }
