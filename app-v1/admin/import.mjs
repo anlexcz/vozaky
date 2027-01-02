@@ -38,7 +38,36 @@ export function mountImport(root, request, onSaved=()=>{}) {
   file.addEventListener('change',async()=>{
     const g=++generation;reset();status.textContent='';
     const f=file.files[0];if(editor){editor.value='';editor.dispatchEvent(new Event('json-editor-refresh'));}if(!f)return;
-    if(file.files.length>1){const files=[...file.files];pending=files;confirm.disabled=false;status.textContent=files.length+' souborů připraveno. Každý bude samostatně ověřen a importován neveřejně; existující se nepřepíší.';return;}
+    if(file.files.length>1){
+      const files=[...file.files],ready=[],seen=new Set();
+      for(const [index,f] of files.entries()){
+        if(g!==generation)return;
+        status.textContent='Kontroluji '+(index+1)+' z '+files.length+' souborů…';
+        const li=document.createElement('li');li.className='batch-result';
+        let message,kind;
+        try{
+          if(f.size>8*1024*1024){kind='invalid';message='Soubor je příliš velký.';}
+          else{
+            const json=await f.text();if(g!==generation)return;
+            const r=await request('validate',{json},{silent:true});if(g!==generation)return;
+            const v=r.body,p=v.preview;
+            if(!v.valid||!p){kind='invalid';message='Nevalidní JSON';}
+            else if(p.exists){kind='conflict';message='Již existuje – nepřepíše se';}
+            else{
+              const identity=JSON.stringify([p.date,p.lines[0],p.order]);
+              if(seen.has(identity)){kind='conflict';message='Opakovaná identita v dávce';}
+              else{seen.add(identity);ready.push(f);kind='ready';message='Připraveno: '+p.date+' | '+p.lines.join('+')+'/'+p.order;}
+            }
+            const nested=document.createElement('ul');renderDiagnostics(nested,v);if(nested.childNodes.length)li.append(nested);
+          }
+        }catch{kind='failed';message='Kontrolu nelze dokončit.';}
+        if(g!==generation)return;
+        li.classList.add('batch-'+kind);li.prepend(document.createTextNode(f.name+': '+message));diagnostics.append(li);
+      }
+      pending=ready.length?ready:null;confirm.disabled=busy||!pending;
+      status.textContent='Připraveno '+ready.length+' z '+files.length+' souborů. Uloží se pouze připravené vozáky, neveřejně.';
+      return;
+    }
     if(f.size>8*1024*1024){status.textContent='Soubor je příliš velký.';return;}
     status.textContent='Kontroluji JSON…';
     try{
