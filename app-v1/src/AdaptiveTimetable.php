@@ -33,20 +33,8 @@ final class AdaptiveTimetable
                 $reference=$blocks[$last]['names'];
                 $f=self::merge($reference,$names);
                 $r=self::merge($reference,array_reverse($names));
-                // A technical trip may share a regular block only if the
-                // merged reference adds at most 20% to the regular route.
-                $technical=self::operations(array_values($cells),range(0,count($names)-1))!==[];
-                $regularLengths=[];
-                foreach ($blocks[$last]['columns'] as $existing) {
-                    if ($existing['operations']===[]) $regularLengths[]=count($existing['cells']);
-                }
-                if (!$technical) $regularLengths[]=count($names);
-                $hasTechnical=$technical || count(array_filter($blocks[$last]['columns'],static fn($c)=>$c['operations']!==[]))>0;
-                if ($hasTechnical && $regularLengths!==[]) {
-                    $limit=max($regularLengths)*1.2;
-                    if ($f!==null && count($f['names'])>$limit) $f=null;
-                    if ($r!==null && count($r['names'])>$limit) $r=null;
-                }
+                // Technical trips follow the same route compatibility rules.
+                // Their exclusive rows can be collapsed by the presentation layer.
                 if (($f!==null) !== ($r!==null)) {
                     $merged=$f??$r;
                     $direction=$f!==null ? 1 : -1;
