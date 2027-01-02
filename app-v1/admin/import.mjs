@@ -7,7 +7,7 @@ export function mountImport(root, request, onSaved=()=>{}) {
   const editor=root.querySelector('#import-editor');
   const check=root.querySelector('#import-check');
   const fresh=root.querySelector('#import-new');
-  const reset=()=>{pending=null;confirm.disabled=true;preview.replaceChildren();diagnostics.replaceChildren();};
+  const reset=()=>{pending=null;confirm.textContent='Importovat neveřejně';confirm.disabled=true;preview.replaceChildren();diagnostics.replaceChildren();};
   const item=(label,value)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=String(value);preview.append(dt,dd);};
   async function validateText(json){
     const g=++generation;reset();status.textContent='Kontroluji JSON…';
@@ -62,9 +62,9 @@ export function mountImport(root, request, onSaved=()=>{}) {
           }
         }catch{kind='failed';message='Kontrolu nelze dokončit.';}
         if(g!==generation)return;
-        li.classList.add('batch-'+kind);li.prepend(document.createTextNode(f.name+': '+message));diagnostics.append(li);
+        li.classList.add('batch-'+kind);if(kind==='ready')li.style.borderLeftColor='var(--success)';li.prepend(document.createTextNode(f.name+': '+message));diagnostics.append(li);
       }
-      pending=ready.length?ready:null;confirm.disabled=busy||!pending;
+      pending=ready.length?ready:null;confirm.disabled=busy||!pending;confirm.textContent='Importovat neveřejně ('+ready.length+')';
       status.textContent='Připraveno '+ready.length+' z '+files.length+' souborů. Uloží se pouze připravené vozáky, neveřejně.';
       return;
     }
@@ -87,7 +87,7 @@ export function mountImport(root, request, onSaved=()=>{}) {
     if(busy||pending===null)return;
     const g=generation,json=pending;busy=true;confirm.disabled=true;file.disabled=true;if(editor)editor.disabled=true;if(check)check.disabled=true;if(fresh)fresh.disabled=true;
     try{
-      if(Array.isArray(json)){const files=json;reset();let saved=0;const counts={created:0,duplicate:0,conflict:0,invalid:0,failed:0};for(const [index,f] of files.entries()){status.textContent='Importuji '+(index+1)+' z '+files.length+' souborů: '+f.name;const li=document.createElement('li');try{if(f.size>8*1024*1024)throw Error('Soubor je příliš velký.');const r=await request('import',{json:await f.text()},{silent:true});const state=r.body.status; if(state==='created')saved++;const kind=Object.hasOwn(counts,state)?state:'failed';counts[kind]++;li.className='batch-result batch-'+kind;li.textContent=f.name+': '+({created:'Uloženo',duplicate:'Identický vozák',conflict:'Existuje – nepřepsáno',invalid:'Nevalidní JSON'}[state]??'Import selhal');const nested=document.createElement('ul');renderDiagnostics(nested,r.body.validation??{});if(nested.childNodes.length)li.append(nested);}catch(e){counts.failed++;li.className='batch-result batch-failed';li.textContent=f.name+': '+(f.size>8*1024*1024?'Soubor je příliš velký.':'Výsledek importu nelze potvrdit. Před opakováním zkontroluj katalog.');}diagnostics.append(li);}if(saved)onSaved();status.textContent='Uloženo '+saved+' z '+files.length+' souborů. Identické: '+counts.duplicate+'; konflikty: '+counts.conflict+'; nevalidní: '+counts.invalid+'; selhání: '+counts.failed+'.';return;}
+      if(Array.isArray(json)){const files=json;pending=null;confirm.textContent='Importovat neveřejně';for(const row of diagnostics.querySelectorAll('.batch-ready'))row.remove();let saved=0;const counts={created:0,duplicate:0,conflict:0,invalid:0,failed:0};for(const [index,f] of files.entries()){status.textContent='Importuji '+(index+1)+' z '+files.length+' souborů: '+f.name;const li=document.createElement('li');try{if(f.size>8*1024*1024)throw Error('Soubor je příliš velký.');const r=await request('import',{json:await f.text()},{silent:true});const state=r.body.status; if(state==='created')saved++;const kind=Object.hasOwn(counts,state)?state:'failed';counts[kind]++;li.className='batch-result batch-'+kind;li.textContent=f.name+': '+({created:'Uloženo',duplicate:'Identický vozák',conflict:'Existuje – nepřepsáno',invalid:'Nevalidní JSON'}[state]??'Import selhal');const nested=document.createElement('ul');renderDiagnostics(nested,r.body.validation??{});if(nested.childNodes.length)li.append(nested);}catch(e){counts.failed++;li.className='batch-result batch-failed';li.textContent=f.name+': '+(f.size>8*1024*1024?'Soubor je příliš velký.':'Výsledek importu nelze potvrdit. Před opakováním zkontroluj katalog.');}diagnostics.append(li);}if(saved)onSaved();status.textContent='Uloženo '+saved+' z '+files.length+' připravených souborů. Identické: '+counts.duplicate+'; konflikty: '+counts.conflict+'; nevalidní: '+counts.invalid+'; selhání: '+counts.failed+'.';return;}
       status.textContent='Importuji vozák…';
       const r=await request('import',{json});
       if(r.status===201)onSaved();
