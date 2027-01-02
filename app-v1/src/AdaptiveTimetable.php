@@ -47,6 +47,13 @@ final class AdaptiveTimetable
                             $operation['to']['row']=$merged['old'][$operation['to']['row']];
                         }
                         unset($operation);
+                        if (isset($existing['personal_edges'])) {
+                            foreach ($existing['personal_edges'] as &$edge) {
+                                $edge['from']['row']=$merged['old'][$edge['from']['row']];
+                                $edge['to']['row']=$merged['old'][$edge['to']['row']];
+                            }
+                            unset($edge);
+                        }
                     }
                     unset($existing);
                     $blocks[$last]['names']=$merged['names'];
@@ -62,6 +69,8 @@ final class AdaptiveTimetable
             $column['cells']=$mapped;
             $column['direction']=$direction;
             $column['operations']=self::operations(array_values($cells),$mapping);
+            $personal=self::personalEdges(array_values($cells),$mapping);
+            if ($personal!==null) $column['personal_edges']=$personal;
             $blocks[$last]['columns'][]=$column;
         }
         return ['blocks'=>$blocks,'boundaries'=>$display['boundaries']];
@@ -131,6 +140,28 @@ final class AdaptiveTimetable
             }
         }
         return $segments;
+    }
+
+    /** Personal state belongs to a directed edge, never to the visual row order. */
+    private static function personalEdges(array $cells,array $mapping): ?array
+    {
+        $edges=[];
+        $previous=null;
+        $authorized=false;
+        foreach ($cells as $i=>$cell) {
+            foreach ($cell['parts'] as $part) {
+                $current=['row'=>$mapping[$i],'trip_id'=>$part['trip_id'],'stop_index'=>$part['stop_index']];
+                if (array_key_exists('incoming_personal',$part)) {
+                    $authorized=true;
+                    $state=$part['incoming_personal'];
+                    if ($previous!==null && in_array($state,['personal','break','outside'],true)) {
+                        $edges[]=['from'=>$previous,'to'=>$current,'state'=>$state];
+                    }
+                }
+                $previous=$current;
+            }
+        }
+        return $authorized ? $edges : null;
     }
 
     private static function occurrenceKeys(array $names): array
