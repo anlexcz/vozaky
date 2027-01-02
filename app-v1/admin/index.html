@@ -19,12 +19,15 @@
 <h1 id="import-title">Import a vytvoření vozáku</h1>
 <section class="import-step" aria-labelledby="import-source-title"><h2 id="import-source-title">1. Nahrání souborů</h2>
 <div class="import-file-source"><label for="import-file">Vybrat JSON soubory</label><input id="import-file" multiple type="file" accept=".json,application/json"><p class="import-help">Vyber jeden nebo více souborů. Vozáky se ukládají neveřejně a existující se nepřepisují.</p></div>
+<details class="catalog-filter-panel import-manual"><summary>Ruční vytvoření nebo vložení JSON</summary>
 <button id="import-new" type="button">Vytvořit nový JSON</button>
 <p><a href="https://docs.google.com/document/d/1DYDJUgbj9dPnfXNfKjfH_BHZD_fmp2vy7Fos2l8kJhs/edit" target="_blank" rel="noopener noreferrer">Specifikace JSON 1.0</a></p>
 <label for="import-editor">JSON editor</label><textarea id="import-editor" rows="12" spellcheck="false"></textarea>
+<button id="import-check" type="button">Ověřit JSON</button>
+</details>
 </section>
 <section class="import-step" aria-labelledby="import-validation-title"><h2 id="import-validation-title">2. Validace</h2>
-<button id="import-check" type="button">Ověřit JSON</button><dl id="import-preview"></dl>
+<dl id="import-preview"></dl>
 <button id="import-confirm" class="control-primary" type="button" disabled>Importovat neveřejně</button>
 </section>
 <section class="import-step" aria-labelledby="import-result-title"><h2 id="import-result-title">3. Výsledek a diagnostika</h2>
