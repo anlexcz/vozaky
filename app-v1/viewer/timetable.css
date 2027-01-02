@@ -176,3 +176,13 @@
 .viewer-detail .timetable-scope a[aria-current="true"]{border-bottom:3px solid var(--accent);padding-bottom:4px;font-weight:600;background:var(--card)}
 .viewer-detail .timetable-scope a:focus-visible{outline:2px solid var(--link);outline-offset:-3px}
 @media(max-width:767px){.viewer-detail .timetable-scope{width:100%}.viewer-detail .timetable-scope a{flex:1 1 120px;min-height:44px;text-align:center}}
+
+/* VZ-08F.7B: compact controls without page-level horizontal overflow. */
+.viewer-detail .timetable-options{margin:0 0 6px}
+.viewer-detail .timetable-options label{box-sizing:border-box;min-height:32px;padding:4px 8px;border:1px solid var(--control-border);background:var(--surface);gap:8px}
+.viewer-detail .timetable-options input{width:16px;height:16px;margin:0}
+.viewer-detail .timetable-legend,.viewer-detail .timetable-boundaries{padding-inline:8px}
+.viewer-detail .timetable-legend summary,.viewer-detail .timetable-boundaries summary{min-height:36px;padding:8px 0}
+.viewer-detail .timetable-legend li,.viewer-detail .timetable-boundaries li{overflow-wrap:anywhere}
+.viewer-detail .timetable-scroll{box-sizing:border-box;min-width:0;max-width:100%;overscroll-behavior-inline:contain}
+@media(max-width:767px){.viewer-detail .timetable-options label,.viewer-detail .timetable-legend summary,.viewer-detail .timetable-boundaries summary{min-height:44px}.viewer-detail .timetable-options label{display:flex;width:100%}.viewer-detail .timetable-boundaries li strong{margin-left:0}}
