@@ -110,6 +110,16 @@ final class TimetableRenderer
         return $html.'</tbody></table></details></section>';
     }
 
+    /** Scope links are supplied only by the authorized detail controller. */
+    public function renderScope(string $active):string
+    {
+        $html='<nav class="timetable-scope" aria-label="Rozsah jízdního řádu">';
+        foreach (['personal'=>'Osobní výkon','full'=>'Celý oběh'] as $scope=>$label) {
+            $html.='<a href="?scope='.$scope.'"'.($active===$scope?' aria-current="true"':'').'>'.$label.'</a>';
+        }
+        return $html.'</nav>';
+    }
+
     public function render(array $model, bool $adaptive=false):string
     {
         $d=$model['display'];
