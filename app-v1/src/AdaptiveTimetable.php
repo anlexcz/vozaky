@@ -106,7 +106,7 @@ final class AdaptiveTimetable
     /**
      * Merge unique-name routes with consistent common-stop order.
      * Require substantial overlap and reject competing interior branches.
-     * Repeated names are matched only when their multiplicities agree.
+     * Unequal repeated names remain separate, anchored by common stops.
      */
     private static function merge(array $a,array $b): ?array
     {
@@ -114,14 +114,19 @@ final class AdaptiveTimetable
         $originalB=$b;
         $countsA=array_count_values($a);
         $countsB=array_count_values($b);
+        // Unequal repeated occurrences are kept as distinct rows, not guessed.
+        // Match only unique anchors for such names.
+        $unequal=[];
         foreach ($countsA+$countsB as $name=>$count) {
             $ca=$countsA[$name]??0;
             $cb=$countsB[$name]??0;
-            if (max($ca,$cb)>1 && $ca!==$cb) return null;
+            if (max($ca,$cb)>1 && $ca!==$cb) $unequal[$name]=true;
         }
         // Occurrence keys are collision-free even for names containing separators.
         $a=self::occurrenceKeys($a);
         $b=self::occurrenceKeys($b);
+        foreach ($originalA as $i=>$name) if (isset($unequal[$name])) $a[$i]='A:'.$i;
+        foreach ($originalB as $i=>$name) if (isset($unequal[$name])) $b[$i]='B:'.$i;
         $common=array_values(array_intersect($a,$b));
         if (count($common)<3 || count($common)*5<4*min(count($a),count($b))) return null;
         if ($common!==array_values(array_intersect($b,$a))) return null;
@@ -129,7 +134,12 @@ final class AdaptiveTimetable
         foreach ($common as $anchor) {
             $ai=array_search($anchor,$a,true);
             $bj=array_search($anchor,$b,true);
-            if ($ai>$i && $bj>$j) return null;
+            if ($ai>$i && $bj>$j) {
+                // Only permit a competing gap if both sides contain the same
+                // ambiguous repeated stop. Keep the two paths separate.
+                $shared=array_intersect(array_slice($originalA,$i,$ai-$i),array_slice($originalB,$j,$bj-$j));
+                if (!array_filter($shared,static fn($name)=>isset($unequal[$name]))) return null;
+            }
             while ($i<$ai) {$old[$i]=count($names);$names[]=$originalA[$i++];}
             while ($j<$bj) {$new[$j]=count($names);$names[]=$originalB[$j++];}
             $names[]=$originalA[$i];$old[$i++]=count($names)-1;$new[$j++]=count($names)-1;
