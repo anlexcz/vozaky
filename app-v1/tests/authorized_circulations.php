@@ -296,6 +296,28 @@ check($projection['columns'][0]['cells'][2]['parts'][0]['km']===0.125,'personal 
 check(array_key_exists('km',$projection['columns'][0]['cells'][3]['parts'][0])&&$projection['columns'][0]['cells'][3]['parts'][0]['km']===null,'unknown relief distance retained');
 check($projection['columns'][0]['cells'][4]['parts'][0]['km']===0.125,'last incoming personal distance retained');
 
+// VZ-08F.8C.3: local distances at duty boundaries.
+$local=$scopeDisplay;
+foreach ([1,2,3,4] as $j) {
+    $local['columns'][0]['cells'][$j]['parts'][0]['loop']=0.2;
+    $local['columns'][0]['cells'][$j]['parts'][0]['depot']=null;
+}
+$localProjection=$projector->build($local);
+foreach ([1,2,3] as $j) {
+    $p=$localProjection['columns'][0]['cells'][$j]['parts'][0];
+    check($p['loop']===0.2 && array_key_exists('depot',$p) && $p['depot']===null,'local distance inside duty interval retained');
+}
+$p=$localProjection['columns'][0]['cells'][4]['parts'][0];
+check(!array_key_exists('loop',$p)&&!array_key_exists('depot',$p),'post-duty local distances omitted');
+check($local['columns'][0]['cells'][4]['parts'][0]['loop']===0.2,'full local distance unchanged');
+$local['columns'][0]['cells'][4]['parts'][0]['events']=['duty_end','return_end'];
+$nonFinal=$projector->build($local);
+check(!array_key_exists('loop',$nonFinal['columns'][0]['cells'][4]['parts'][0]),'non-final return does not override duty boundary');
+unset($local['columns'][0]['cells'][5]);
+$final=$projector->build($local);
+$p=$final['columns'][0]['cells'][4]['parts'][0];
+check($p['loop']===0.2 && array_key_exists('depot',$p) && $p['depot']===null,'final return local distances retained');
+
 foreach ($scopeDisplay['columns'][0]['cells'] as &$cell) {
     unset($cell['parts'][0]['incoming_personal'],$cell['parts'][0]['outgoing_personal']);
 }
