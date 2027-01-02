@@ -186,7 +186,7 @@ $renderDetail = static function(array $model, string $date, string $back, string
         $query = http_build_query(['date'=>$date,'line'=>$primaryLine,'order'=>$model['order']]);
         $actions = '<div class="viewer-admin-actions"><a href="'.$escape('/admin?view=detail&'.$query).'">Spravovat vozák</a> <a href="'.$escape('/admin?view=graphics&'.$query).'">Grafický generátor</a></div>';
     }
-    return '<div class="viewer-detail" data-scroll-key="'.$escape($date.'/'.implode('+',$model['lines']).'/'.$model['order']).'"><div class="viewer-detail-heading"><a class="detail-back" href="'.$escape($back).'">← '.$escape($label).'</a><div class="detail-identity"><h1>'.$escape(implode('+',$model['lines'])).' / '.$escape((string)$model['order']).'</h1><time datetime="'.$escape($date).'">'.$escape(date('j. n. Y',strtotime($date))).'</time></div>'.$actions.'</div>'.(new \Vozaky\TimetableRenderer())->render($model).'</div>';
+    return '<div class="viewer-detail" data-scroll-key="'.$escape($date.'/'.implode('+',$model['lines']).'/'.$model['order']).'"><div class="viewer-detail-heading"><a class="detail-back" href="'.$escape($back).'">← '.$escape($label).'</a><div class="detail-identity"><h1>'.$escape(implode('+',$model['lines'])).' / '.$escape((string)$model['order']).'</h1><time datetime="'.$escape($date).'">'.$escape(date('j. n. Y',strtotime($date))).'</time></div>'.$actions.'</div>'.(new \Vozaky\TimetableRenderer())->render($model,true).'</div>';
 };
 if ($path !== '/admin' || $identity->role !== Role::Admin) {
     header('Content-Type: text/html; charset=utf-8');
