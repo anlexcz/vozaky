@@ -144,5 +144,43 @@ check(!str_contains($renderer->render($g,[]),'2029'),'annual private records hid
 $annualFiltered=$renderer->render($a,['date'=>'2029-06-15','order'=>'601']);
 check(substr_count($annualFiltered,'class="catalog-day"')===1,'annual date filter');
 check(str_contains($annualFiltered,'/2029-06-15/'.$l.'-601'),'annual filtered destination');
+// VZ-08E.6A: verify lossless adaptive projection for each role.
+foreach ([$g,$u,$a] as $i=>$v) {
+    $display=$v->timetable($x['date'],6,999)['display'];
+    $adaptive=(new \Vozaky\AdaptiveTimetable())->build($display);
+    $expected=[];$actual=[];$ordinal=0;
+    foreach ($display['columns'] as $column) {
+        ksort($column['cells'],SORT_NUMERIC);
+        foreach ($column['cells'] as $row=>$cell) {
+            $expected[]=[$display['rows'][$row]['name'],$cell];
+        }
+    }
+    foreach ($adaptive['blocks'] as $block) {
+        foreach ($block['columns'] as $column) {
+            check($column['ordinal']===$ordinal++,'adaptive chronological column');
+            check(isset($column['personal_edges'])===($i>0),'adaptive personal privacy');
+            if ($column['direction']===-1) krsort($column['cells'],SORT_NUMERIC);
+            else ksort($column['cells'],SORT_NUMERIC);
+            foreach ($column['cells'] as $row=>$cell) {
+                $actual[]=[$block['names'][$row],$cell];
+                foreach ($cell['parts'] as $part) {
+                    check(!isset($part['km'])||$i===2,'adaptive km privacy');
+                }
+            }
+        }
+    }
+    check($actual===$expected,'adaptive lossless chronological cells');
+    check(count($adaptive['boundaries'])===count($display['boundaries']),'adaptive boundary count');
+    foreach ($adaptive['boundaries'] as $j=>$boundary) {
+        foreach (['from','to'] as $side) {
+            $p=$boundary[$side.'_position'];
+            check($p!==null,'adaptive boundary position');
+            $cell=$adaptive['blocks'][$p['block']]['columns'][$p['column']]['cells'][$p['row']];
+            check(count(array_filter($cell['parts'],static fn($part)=>$part['trip_id']===$boundary[$side.'_trip_id']&&$part['stop_index']===$p['stop_index']))===1,'adaptive boundary occurrence');
+        }
+        unset($boundary['from_position'],$boundary['to_position']);
+        check($boundary===$display['boundaries'][$j],'adaptive boundary metadata');
+    }
+}
 echo "$count authorized circulation checks passed\n";
 }finally{cleanup($b);}
