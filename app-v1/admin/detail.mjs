@@ -37,6 +37,26 @@ export function mountDetail(root,request,onChange,ask=message=>window.confirm(me
   download?.addEventListener('click',()=>{const blob=new Blob([current.raw??JSON.stringify(current.data,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=id.date.replaceAll('-','').slice(2)+'-'+id.line+'-'+id.order+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});
   editor?.addEventListener('input',()=>{selection++;pending=null;diagnostics.replaceChildren();controls();status.textContent='Změny nejsou ověřeny.';});
   check?.addEventListener('click',async()=>{const g=generation,s=++selection;pending=null;controls();diagnostics.replaceChildren();status.textContent='Kontroluji změny…';try{const json=editor.value,r=await request('validate',{json});if(g!==generation||s!==selection)return;renderDiagnostics(diagnostics,r.body);if(!r.body.valid||!sameIdentity(id,r.body.identity)){status.textContent='Neplatný JSON nebo změněná identita.';return;}pending=json;status.textContent='Změny ověřeny. Pro uložení zvolte Aktualizovat.';}catch{if(g===generation&&s===selection)status.textContent='Kontrola selhala.';}finally{controls();}});
+  const source=file.closest('.import-file-source');
+  if(source){
+    source.addEventListener('dragover',event=>{
+      if(!Array.from(event.dataTransfer?.types??[]).includes('Files'))return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect=busy||file.disabled?'none':'copy';
+      if(!busy&&!file.disabled)source.classList.add('import-drag-active');
+    });
+    source.addEventListener('dragleave',event=>{
+      if(!source.contains(event.relatedTarget))source.classList.remove('import-drag-active');
+    });
+    source.addEventListener('drop',event=>{
+      event.preventDefault();
+      source.classList.remove('import-drag-active');
+      if(busy||file.disabled||!current||!event.dataTransfer?.files.length)return;
+      if(event.dataTransfer.files.length!==1){status.textContent='Pro aktualizaci vyber právě jeden JSON soubor.';return;}
+      file.files=event.dataTransfer.files;
+      file.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+  }
   file.addEventListener('change',async()=>{
     const g=generation,s=++selection;pending=null;diagnostics.replaceChildren();controls();
     const f=file.files[0];if(!f||!current)return;
