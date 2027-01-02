@@ -29,6 +29,23 @@ final class AdaptiveTimetable
                     $direction=-1;
                 }
             }
+            if ($mapping===null && $last>=0) {
+                $reference=$blocks[$last]['names'];
+                $f=self::merge($reference,$names);
+                $r=self::merge($reference,array_reverse($names));
+                if (($f!==null) !== ($r!==null)) {
+                    $merged=$f??$r;
+                    $direction=$f!==null ? 1 : -1;
+                    $mapping=$direction===1 ? $merged['new'] : array_reverse($merged['new']);
+                    foreach ($blocks[$last]['columns'] as &$existing) {
+                        $remapped=[];
+                        foreach ($existing['cells'] as $i=>$cell) $remapped[$merged['old'][$i]]=$cell;
+                        $existing['cells']=$remapped;
+                    }
+                    unset($existing);
+                    $blocks[$last]['names']=$merged['names'];
+                }
+            }
             if ($mapping===null) {
                 $blocks[]=['names'=>$names,'columns'=>[]];
                 $last=count($blocks)-1;
@@ -41,6 +58,32 @@ final class AdaptiveTimetable
             $blocks[$last]['columns'][]=$column;
         }
         return ['blocks'=>$blocks,'boundaries'=>$display['boundaries']];
+    }
+
+    /**
+     * Merge unique-name routes with consistent common-stop order.
+     * Require substantial overlap and reject competing interior branches.
+     * Repeated names are deliberately deferred to occurrence-aware matching.
+     */
+    private static function merge(array $a,array $b): ?array
+    {
+        if (count(array_unique($a))!==count($a) || count(array_unique($b))!==count($b)) return null;
+        $common=array_values(array_intersect($a,$b));
+        if (count($common)<3 || count($common)*5<4*min(count($a),count($b))) return null;
+        if ($common!==array_values(array_intersect($b,$a))) return null;
+        $names=[];$old=[];$new=[];$i=0;$j=0;
+        foreach ($common as $anchor) {
+            $ai=array_search($anchor,$a,true);
+            $bj=array_search($anchor,$b,true);
+            if ($ai>$i && $bj>$j) return null;
+            while ($i<$ai) {$old[$i]=count($names);$names[]=$a[$i++];}
+            while ($j<$bj) {$new[$j]=count($names);$names[]=$b[$j++];}
+            $old[$i++]=count($names);$new[$j++]=count($names);$names[]=$anchor;
+        }
+        if ($i<count($a) && $j<count($b)) return null;
+        while ($i<count($a)) {$old[$i]=count($names);$names[]=$a[$i++];}
+        while ($j<count($b)) {$new[$j]=count($names);$names[]=$b[$j++];}
+        return ['names'=>$names,'old'=>$old,'new'=>$new];
     }
 
     /** Reject ambiguous occurrence matches instead of guessing. */
