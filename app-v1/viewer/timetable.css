@@ -169,3 +169,10 @@
 .viewer-detail .timetable-part:not(.part-state-personal):not(.part-state-break) .timetable-clock.state-break{border-inline-start-color:var(--warning);background:#f2c94c18}
 .viewer-detail .timetable-part.part-duty-boundary{border-top:1px solid var(--muted)}
 .viewer-detail .timetable-part.part-duty-boundary .timetable-events{font-weight:600;white-space:normal}
+
+/* VZ-08F.7A: compact, responsive scope navigation. */
+.viewer-detail .timetable-scope{display:flex;flex-wrap:wrap;gap:0;margin:0 0 10px;max-width:100%;width:fit-content}
+.viewer-detail .timetable-scope a{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:36px;padding:6px 12px;border:1px solid var(--control-border);color:var(--ink);text-decoration:none;background:var(--surface)}
+.viewer-detail .timetable-scope a[aria-current="true"]{border-bottom:3px solid var(--accent);padding-bottom:4px;font-weight:600;background:var(--card)}
+.viewer-detail .timetable-scope a:focus-visible{outline:2px solid var(--link);outline-offset:-3px}
+@media(max-width:767px){.viewer-detail .timetable-scope{width:100%}.viewer-detail .timetable-scope a{flex:1 1 120px;min-height:44px;text-align:center}}
