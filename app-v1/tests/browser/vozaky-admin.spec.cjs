@@ -124,6 +124,18 @@ test('admin lifecycle', async ({page}) => {
         expect((await guest.request.get(base+'/admin?'+params)).status()).toBe(404);
       }
       await page.goto(detailUrl);
+      const scope=page.locator('.timetable-scope');
+      await expect(scope.locator('a[href="?scope=personal"]')).toHaveAttribute('aria-current','true');
+      const personalKey=await page.locator('.viewer-detail').getAttribute('data-scroll-key');
+      const personalCount=await page.locator('.timetable-part').count();
+      await scope.locator('a[href="?scope=full"]').click();
+      await expect(scope.locator('a[href="?scope=full"]')).toHaveAttribute('aria-current','true');
+      expect(await page.locator('.timetable-part').count()).toBeGreaterThanOrEqual(personalCount);
+      expect(await page.locator('.viewer-detail').getAttribute('data-scroll-key')).not.toBe(personalKey);
+      await scope.locator('a[href="?scope=personal"]').click();
+      await expect(page.locator('.timetable-part')).toHaveCount(personalCount);
+      await expect(page.locator('.viewer-detail')).toHaveAttribute('data-scroll-key',personalKey);
+      await expect(page.locator('.timetable-mileage-toggle')).toHaveCount(1);
       await page.getByRole('link',{name:'Spravovat vozák',exact:true}).click();
       await expect(page.locator('[data-view=detail]')).toBeVisible();
       await expect(page.locator('#detail-publish')).toBeEnabled();
