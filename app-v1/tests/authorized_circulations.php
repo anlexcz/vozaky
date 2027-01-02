@@ -146,8 +146,11 @@ check(substr_count($annualFiltered,'class="catalog-day"')===1,'annual date filte
 check(str_contains($annualFiltered,'/2029-06-15/'.$l.'-601'),'annual filtered destination');
 // VZ-08E.6A: verify lossless adaptive projection for each role.
 foreach ([$g,$u,$a] as $i=>$v) {
-    $display=$v->timetable($x['date'],6,999)['display'];
-    $adaptive=(new \Vozaky\AdaptiveTimetable())->build($display);
+    $model=$v->timetable($x['date'],6,999);
+    $display=$model['display'];
+    check(isset($model['adaptive']),'integrated adaptive model available');
+    $adaptive=$model['adaptive'];
+    check($adaptive===(new \Vozaky\AdaptiveTimetable())->build($display),'integrated adaptive matches authorized display');
     $expected=[];$actual=[];$ordinal=0;
     foreach ($display['columns'] as $column) {
         ksort($column['cells'],SORT_NUMERIC);
