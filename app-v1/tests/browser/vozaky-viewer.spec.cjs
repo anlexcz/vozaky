@@ -125,3 +125,29 @@ test('operation ranges progressively collapse independently',async({page})=>{
   await expect(stops.last()).toBeVisible();
  }
 });
+
+test('responsive scope and mileage controls',async({page})=>{
+ const css=require('node:fs').readFileSync(path.join(root,'viewer/timetable.css'),'utf8');
+ await page.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><style>'+css+'</style><div class="viewer-detail"><nav class="timetable-scope" aria-label="Rozsah jízdního řádu"><a href="?scope=personal" aria-current="true">Osobní výkon</a><a href="?scope=full">Celý oběh</a></nav><div class="timetable-options"><label><input type="checkbox" class="timetable-mileage-toggle">Zobrazit kilometry v tabulce</label></div><details class="timetable-legend"><summary>Legenda</summary><p>Vysvětlení</p></details></div>');
+ for(const width of [1280,390,320]){
+  await page.setViewportSize({width,height:800});
+  const active=page.getByRole('link',{name:'Osobní výkon'});
+  await expect(active).toHaveAttribute('aria-current','true');
+  await expect(active).toHaveCSS('border-bottom-width','3px');
+  const controls=[active,page.getByRole('link',{name:'Celý oběh'}),page.locator('.timetable-options label'),page.locator('.timetable-legend summary')];
+  for(const control of controls){
+   await expect(control).toBeVisible();
+   const rect=await control.boundingBox();
+   expect(rect.height).toBeGreaterThanOrEqual(width<768?44:32);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.locator('.timetable-mileage-toggle').check();
+  await expect(page.locator('.timetable-mileage-toggle')).toBeChecked();
+  await page.locator('.timetable-mileage-toggle').uncheck();
+  await page.locator('.timetable-legend summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.timetable-legend')).toHaveAttribute('open','');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.timetable-legend')).not.toHaveAttribute('open','');
+ }
+});
