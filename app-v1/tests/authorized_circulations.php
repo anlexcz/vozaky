@@ -182,5 +182,37 @@ foreach ([$g,$u,$a] as $i=>$v) {
         check($boundary===$display['boundaries'][$j],'adaptive boundary metadata');
     }
 }
+// VZ-08E.6B: isolated route alignment scenarios.
+$adaptiveFixture=static function(array $routes):array {
+    $rows=[];$columns=[];
+    foreach ($routes as $id=>$route) {
+        $cells=[];
+        foreach ($route as $j=>$name) {
+            $row=count($rows);
+            $rows[]=['name'=>$name];
+            $cells[$row]=['parts'=>[['trip_id'=>(string)$id,'stop_index'=>$j]],'first'=>$j===0,'last'=>$j===count($route)-1];
+        }
+        $columns[]=['trip_ids'=>[(string)$id],'lines'=>[17],'cells'=>$cells];
+    }
+    return (new \Vozaky\AdaptiveTimetable())->build(['rows'=>$rows,'columns'=>$columns,'boundaries'=>[]]);
+};
+$layout=$adaptiveFixture([['A','B','C','D'],['D','C','B','A']]);
+check(count($layout['blocks'])===1,'opposite direction shared block');
+check($layout['blocks'][0]['columns'][1]['direction']===-1,'reverse direction');
+check(array_keys($layout['blocks'][0]['columns'][1]['cells'])===[3,2,1,0],'reverse row mapping');
+$layout=$adaptiveFixture([['A','B','C','D'],['D','C','X','B','A']]);
+check(count($layout['blocks'])===1,'one way stop shared block');
+check($layout['blocks'][0]['names']===['A','B','X','C','D'],'one way stop order');
+check(array_keys($layout['blocks'][0]['columns'][0]['cells'])===[0,1,3,4],'existing column remapped');
+$layout=$adaptiveFixture([['A','B','C','D','E'],['A','B','X','D','E']]);
+check(count($layout['blocks'])===2,'competing branches separated');
+$layout=$adaptiveFixture([['A','B','C','B','D'],['D','B','C','B','A']]);
+check(count($layout['blocks'])===1,'repeated stop reverse shared block');
+check($layout['blocks'][0]['names']===['A','B','C','B','D'],'repeated occurrences retained');
+check(array_keys($layout['blocks'][0]['columns'][1]['cells'])===[4,3,2,1,0],'repeated reverse mapping');
+$layout=$adaptiveFixture([['A','B','C','B','D'],['B','D','E']]);
+check(count($layout['blocks'])===2,'ambiguous repeated variant separated');
+$layout=$adaptiveFixture([['A','B','A'],['A','B','A']]);
+check(count($layout['blocks'])===2,'palindromic direction ambiguous');
 echo "$count authorized circulation checks passed\n";
 }finally{cleanup($b);}
