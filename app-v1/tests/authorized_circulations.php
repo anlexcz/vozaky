@@ -262,5 +262,15 @@ $display['columns'][0]['cells'][1]['parts'][0]['note']='Keep visible';
 $display['columns'][0]['cells'][3]['parts'][0]['events']=['duty_start'];
 $layout=(new \Vozaky\AdaptiveTimetable())->build($display);
 check($layout['blocks'][0]['collapsible_ranges']===[],'notes and events prevent collapse');
+// VZ-08F.3C: chronological headings, reverse arrows and line changes.
+$headingLayout=$adaptiveFixture([['A','B','C'],['C','B','A'],['A','B','C'],['C','B','A']]);
+$headingLayout['blocks'][0]['columns'][2]['lines']=[93];
+$headingLayout['blocks'][0]['columns'][3]['lines']=[93];
+$headingHtml=(new \Vozaky\TimetableRenderer())->render(['display'=>['columns'=>[],'boundaries'=>[]],'adaptive'=>$headingLayout],true);
+check(substr_count($headingHtml,'class="timetable-header-line"')===2,'line labels only on change');
+check(substr_count($headingHtml,'>↓</span>')===2,'forward arrows');
+check(substr_count($headingHtml,'>↑</span>')===2,'reverse arrows');
+check(str_contains($headingHtml,'aria-label="Linka 17, směr Nahoru"'),'repeated line accessible');
+check(str_contains($headingHtml,'aria-label="Linka 93, směr Nahoru"'),'changed line accessible');
 echo "$count authorized circulation checks passed\n";
 }finally{cleanup($b);}
