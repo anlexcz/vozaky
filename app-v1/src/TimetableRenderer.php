@@ -117,7 +117,7 @@ final class TimetableRenderer
         if ($adaptive && isset($model['adaptive'])) {
             $tables=[];
             foreach ($model['adaptive']['blocks'] as $block) {
-                $tables[]=['rows'=>array_map(static fn($name)=>['name'=>$name],$block['names']), 'columns'=>$block['columns']];
+                $tables[]=['rows'=>array_map(static fn($name)=>['name'=>$name],$block['names']), 'columns'=>$block['columns'],'collapsible_ranges'=>$block['collapsible_ranges']??[]];
             }
         }
         $showMileage=isset($model['mileage']);
@@ -152,14 +152,25 @@ final class TimetableRenderer
             $html.='</th>';
         }
         $html.='</tr></thead><tbody>';
+        $ranges=[];$rangeRows=[];
+        foreach($table['collapsible_ranges']??[] as $range){
+            $start=(int)$range['start'];$end=(int)$range['end'];
+            $id=$region.'-operation-'.$start;
+            $ranges[$start]=['id'=>$id,'count'=>$end-$start+1];
+            for($j=$start;$j<=$end;$j++)$rangeRows[$j]=$id;
+        }
         foreach($table['rows'] as $i=>$row){
+            if(isset($ranges[$i])){
+                $range=$ranges[$i];
+                $html.='<tr class="timetable-operation-control" hidden><td colspan="'.(count($table['columns'])+1).'"><button type="button" class="timetable-operation-toggle" data-operation-range="'.$range['id'].'" aria-expanded="true">Manipulační úsek ('.$range['count'].' zast.)</button></td></tr>';
+            }
             $terminal=false;
             foreach($table['columns'] as $column){
                 $candidate=$column['cells'][$i]??null;
                 if($candidate!==null && ($candidate['first']||$candidate['last'])){$terminal=true;break;}
             }
             $name=self::e($row['name']);
-            $html.='<tr><th scope="row"'.($terminal?' class="timetable-stop-terminal"':'').'><span class="timetable-stop-name" tabindex="0" title="'.$name.'">'.$name.'</span></th>';
+            $html.='<tr'.(isset($rangeRows[$i])?' data-operation-row="'.$rangeRows[$i].'"':'').'><th scope="row"'.($terminal?' class="timetable-stop-terminal"':'').'><span class="timetable-stop-name" tabindex="0" title="'.$name.'">'.$name.'</span></th>';
             foreach($table['columns'] as $c){
                 $cell=$c['cells'][$i]??null;
                 if($cell===null){$html.='<td class="timetable-empty"></td>';continue;}
