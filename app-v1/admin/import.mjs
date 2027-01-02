@@ -9,9 +9,15 @@ export function mountImport(root, request, onSaved=()=>{}) {
   const fresh=root.querySelector('#import-new');
   const reset=()=>{pending=null;confirm.textContent='Importovat neveřejně';confirm.disabled=true;preview.replaceChildren();diagnostics.replaceChildren();};
   const item=(label,value)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=String(value);preview.append(dt,dd);};
+  function existingLink(parent,p){
+    const link=document.createElement('a');
+    link.href='/admin?'+new URLSearchParams({view:'detail',date:p.date,line:String(p.lines[0]),order:String(p.order)});
+    link.textContent='Otevřít správu vozáku';
+    const wrapper=document.createElement('span');wrapper.append(document.createTextNode(' '),link);parent.append(wrapper);
+  }
   async function validateText(json){
     const g=++generation;reset();status.textContent='Kontroluji JSON…';
-    try{const r=await request('validate',{json});if(g!==generation)return;const v=r.body;renderDiagnostics(diagnostics,v);if(!v.valid||!v.preview){status.textContent='JSON není validní.';return;}const p=v.preview;for(const [k,val] of [['Datum',p.date],['Linky',p.lines.join(', ')],['Pořadí',p.order],['Jízdy',p.trips],['Zastávkové události',p.stops]])item(k,val);if(p.exists){status.textContent='Vozák již existuje. Použijte aktualizaci ve správě.';return;}pending=json;confirm.disabled=busy;status.textContent=v.warning_count?'Validní s upozorněními.':'Validní JSON.';}catch{if(g===generation)status.textContent='Kontrola selhala.';}
+    try{const r=await request('validate',{json});if(g!==generation)return;const v=r.body;renderDiagnostics(diagnostics,v);if(!v.valid||!v.preview){status.textContent='JSON není validní.';return;}const p=v.preview;for(const [k,val] of [['Datum',p.date],['Linky',p.lines.join(', ')],['Pořadí',p.order],['Jízdy',p.trips],['Zastávkové události',p.stops]])item(k,val);if(p.exists){status.textContent='Vozák již existuje. Použijte aktualizaci ve správě.';existingLink(status,p);return;}pending=json;confirm.disabled=busy;status.textContent=v.warning_count?'Validní s upozorněními.':'Validní JSON.';}catch{if(g===generation)status.textContent='Kontrola selhala.';}
   }
   editor?.addEventListener('input',()=>{generation++;reset();status.textContent='Změny nejsou ověřeny.';});
   check?.addEventListener('click',()=>validateText(editor.value));
@@ -52,7 +58,7 @@ export function mountImport(root, request, onSaved=()=>{}) {
             const r=await request('validate',{json},{silent:true});if(g!==generation)return;
             const v=r.body,p=v.preview;
             if(!v.valid||!p){kind='invalid';message='Nevalidní JSON';}
-            else if(p.exists){kind='conflict';message='Již existuje – nepřepíše se';}
+            else if(p.exists){kind='conflict';message='Již existuje – nepřepíše se';existingLink(li,p);}
             else{
               const identity=JSON.stringify([p.date,p.lines[0],p.order]);
               if(seen.has(identity)){kind='conflict';message='Opakovaná identita v dávce';}
@@ -78,7 +84,7 @@ export function mountImport(root, request, onSaved=()=>{}) {
       if(!v.valid||!v.preview){status.textContent='Import nelze provést.';return;}
       const p=v.preview;
       for(const [k,val] of [['Datum',p.date],['Linky',p.lines.join(', ')],['Pořadí',p.order],['Jízdy',p.trips],['Zastávkové události',p.stops]])item(k,val);
-      if(p.exists){status.textContent='Vozák již existuje. Použijte aktualizaci ve správě.';return;}
+      if(p.exists){status.textContent='Vozák již existuje. Použijte aktualizaci ve správě.';existingLink(status,p);return;}
       pending=json;confirm.disabled=busy;
       status.textContent=v.warning_count?'Validní s upozorněními.':'Validní JSON.';
     }catch{if(g===generation)status.textContent='Kontrola selhala.';}
