@@ -17,7 +17,8 @@ foreach(glob(__DIR__.'/fixtures/*.json') as $f){
     check(substr_count($html,'class="timetable-trip-km"')===count($d['trips']),'all trip totals');
     check(str_contains($html,'tabindex="0"'),'keyboard scroll');
     check(str_contains($html,'class="timetable-mileage-toggle"')&&str_contains($html,'class="timetable-mileage-footer"'),'admin mileage controls');
-    check(str_contains($html,'Příjezd šedě nad odjezdem'),'stacked time legend');
+    check(str_contains($html,'Příjezd šedě před odjezdem'),'compact time legend');
+    check(str_contains($html,'◷ – délka pobytu')&&str_contains($html,'ⓘ – poznámka')&&str_contains($html,'— – čas není znám'),'disclosure and unknown time legend');
     if(str_contains($html,'class="timetable-dwell"'))check(str_contains($html,'<details class="timetable-extra"><summary aria-label="Zobrazit délku pobytu"'),'collapsed dwell');
     // The builder expects already projected data; strip personal events for this public test.
     $publicData=$d;
