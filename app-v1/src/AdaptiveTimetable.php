@@ -81,6 +81,25 @@ final class AdaptiveTimetable
         foreach ($blocks as $bi=>&$block) {
             foreach ($block['columns'] as $ci=>&$column) {
                 $column['ordinal']=$ordinal++;
+                // Classify absent rows without inventing a physical passage.
+                $positions=array_keys($column['cells']);
+                $first=min($positions);
+                $last=max($positions);
+                $column['row_states']=[];
+                foreach ($block['names'] as $row=>$name) {
+                    if (!isset($column['cells'][$row])) {
+                        $column['row_states'][$row]=($row<$first || $row>$last) ? 'outside' : 'unlisted';
+                        continue;
+                    }
+                    $timed=false;
+                    foreach ($column['cells'][$row]['parts'] as $part) {
+                        if (($part['time']??null)!==null || ($part['arrival']??null)!==null) {
+                            $timed=true;
+                            break;
+                        }
+                    }
+                    $column['row_states'][$row]=$timed ? 'timed' : 'untimed';
+                }
                 $cells=$column['cells'];
                 if ($column['direction']===-1) krsort($cells,SORT_NUMERIC);
                 else ksort($cells,SORT_NUMERIC);
