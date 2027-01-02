@@ -91,3 +91,37 @@ test('compact timetable geometry and native disclosures',async({page})=>{
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  }
 });
+
+test('operation ranges progressively collapse independently',async({page})=>{
+ const css=require('node:fs').readFileSync(path.join(root,'viewer/timetable.css'),'utf8');
+ const block=id=>'<div class="timetable-scroll" id="'+id+'"><table class="timetable"><tbody><tr><th scope="row">Pravidelná A</th><td>05:00</td></tr><tr class="timetable-operation-control" hidden><td colspan="2"><button type="button" class="timetable-operation-toggle" data-operation-range="'+id+'-operation-1" aria-expanded="true">Manipulační úsek (1 zast.)</button></td></tr><tr data-operation-row="'+id+'-operation-1"><th scope="row">Technická B</th><td>05:01</td></tr><tr><th scope="row">Pravidelná C</th><td>05:02</td></tr></tbody></table></div>';
+ await page.setContent('<style>'+css+'</style><div class="viewer-detail">'+block('timetable-region')+block('timetable-region-2')+'</div>');
+ const rows=page.locator('tr[data-operation-row]');
+ const buttons=page.locator('.timetable-operation-toggle');
+ await expect(rows.first()).toBeVisible();
+ await expect(rows.last()).toBeVisible();
+ await expect(buttons.first()).toBeHidden();
+ await page.addScriptTag({path:path.join(root,'viewer/timetable-scroll.js')});
+ await expect(buttons.first()).toBeVisible();
+ await expect(buttons.last()).toBeVisible();
+ await expect(rows.first()).toBeHidden();
+ await expect(rows.last()).toBeHidden();
+ await expect(buttons.first()).toHaveAttribute('aria-expanded','false');
+ await expect(buttons.first()).toHaveAttribute('aria-controls','timetable-region-operation-1-row-0');
+ await buttons.first().focus();
+ await page.keyboard.press('Enter');
+ await expect(rows.first()).toBeVisible();
+ await expect(rows.last()).toBeHidden();
+ await expect(buttons.first()).toHaveAttribute('aria-expanded','true');
+ await buttons.last().click();
+ await expect(rows.last()).toBeVisible();
+ await buttons.first().click();
+ await expect(rows.first()).toBeHidden();
+ await expect(rows.last()).toBeVisible();
+ for(const name of ['Pravidelná A','Pravidelná C']){
+  const stops=page.getByRole('rowheader',{name,exact:true});
+  await expect(stops).toHaveCount(2);
+  await expect(stops.first()).toBeVisible();
+  await expect(stops.last()).toBeVisible();
+ }
+});
