@@ -272,5 +272,29 @@ check(substr_count($headingHtml,'>↓</span>')===2,'forward arrows');
 check(substr_count($headingHtml,'>↑</span>')===2,'reverse arrows');
 check(str_contains($headingHtml,'aria-label="Linka 17, směr Nahoru"'),'repeated line accessible');
 check(str_contains($headingHtml,'aria-label="Linka 93, směr Nahoru"'),'changed line accessible');
+// VZ-08F.5E: personal projection preserves the duty interval and relief.
+$scopeRows=[];$scopeCells=[];
+$states=['outside','personal','break','personal','outside','outside'];
+foreach ($states as $j=>$state) {
+    $scopeRows[]=['name'=>'Stop '.$j];
+    $scopeCells[$j]=['first'=>$j===0,'last'=>$j===5,'parts'=>[[
+        'trip_id'=>'scope','line'=>17,'stop_index'=>$j,'time'=>'05:0'.$j,
+        'incoming_personal'=>$j===0?null:$states[$j-1],'outgoing_personal'=>$state
+    ]]];
+}
+$scopeDisplay=['rows'=>$scopeRows,'columns'=>[['trip_ids'=>['scope'],'lines'=>[17],'cells'=>$scopeCells]],'boundaries'=>[]];
+$projector=new \Vozaky\PersonalTimetable();
+$projection=$projector->build($scopeDisplay);
+check($projection!==null,'personal projection exists');
+check(array_keys($projection['columns'][0]['cells'])===[1,2,3,4],'exact duty interval');
+check($projection['columns'][0]['cells'][2]['parts'][0]['outgoing_personal']==='break','relief preserved');
+check($projection['columns'][0]['cells'][1]['first']&&$projection['columns'][0]['cells'][4]['last'],'clipped endpoints');
+check(count($scopeDisplay['columns'][0]['cells'])===6,'full display unchanged');
+foreach ($scopeDisplay['columns'][0]['cells'] as &$cell) {
+    unset($cell['parts'][0]['incoming_personal'],$cell['parts'][0]['outgoing_personal']);
+}
+unset($cell);
+check($projector->build($scopeDisplay)===null,'unauthorized personal projection unavailable');
+check($projector->build($g->timetable($x['date'],6,999)['display'])===null,'guest model has no personal scope');
 echo "$count authorized circulation checks passed\n";
 }finally{cleanup($b);}
