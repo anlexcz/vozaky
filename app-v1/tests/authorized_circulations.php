@@ -278,7 +278,7 @@ $states=['outside','personal','break','personal','outside','outside'];
 foreach ($states as $j=>$state) {
     $scopeRows[]=['name'=>'Stop '.$j];
     $scopeCells[$j]=['first'=>$j===0,'last'=>$j===5,'parts'=>[[
-        'trip_id'=>'scope','line'=>17,'stop_index'=>$j,'time'=>'05:0'.$j,
+        'trip_id'=>'scope','line'=>17,'stop_index'=>$j,'time'=>'05:0'.$j,'km'=>$j===3?null:0.125,
         'incoming_personal'=>$j===0?null:$states[$j-1],'outgoing_personal'=>$state
     ]]];
 }
@@ -290,6 +290,12 @@ check(array_keys($projection['columns'][0]['cells'])===[1,2,3,4],'exact duty int
 check($projection['columns'][0]['cells'][2]['parts'][0]['outgoing_personal']==='break','relief preserved');
 check($projection['columns'][0]['cells'][1]['first']&&$projection['columns'][0]['cells'][4]['last'],'clipped endpoints');
 check(count($scopeDisplay['columns'][0]['cells'])===6,'full display unchanged');
+check(!array_key_exists('km',$projection['columns'][0]['cells'][1]['parts'][0]),'incoming approach distance omitted');
+check($scopeDisplay['columns'][0]['cells'][1]['parts'][0]['km']===0.125,'original approach distance retained');
+check($projection['columns'][0]['cells'][2]['parts'][0]['km']===0.125,'personal distance retained');
+check(array_key_exists('km',$projection['columns'][0]['cells'][3]['parts'][0])&&$projection['columns'][0]['cells'][3]['parts'][0]['km']===null,'unknown relief distance retained');
+check($projection['columns'][0]['cells'][4]['parts'][0]['km']===0.125,'last incoming personal distance retained');
+
 foreach ($scopeDisplay['columns'][0]['cells'] as &$cell) {
     unset($cell['parts'][0]['incoming_personal'],$cell['parts'][0]['outgoing_personal']);
 }
