@@ -127,6 +127,7 @@ final class TimetableRenderer
         foreach ($tables as $index=>$table) {
         $region=$index===0?'timetable-region':'timetable-region-'.($index+1);
         $html.='<div id="'.$region.'" class="timetable-scroll" tabindex="0" role="region" aria-label="Vozový jízdní řád"><table class="timetable"><caption>Vozový jízdní řád</caption><thead><tr><th scope="col">Zastávka</th>';
+        $previousLines=null;
         foreach($table['columns'] as $c){
             $operations=[];
             $rows=array_keys($c['cells']);
@@ -142,8 +143,11 @@ final class TimetableRenderer
                 }
             }
             $direction=count($rows)>1 ? (($c['direction']??($rows[0]<end($rows)?1:-1))===1?'Dolů':'Nahoru') : '';
-            $html.='<th scope="col"><span class="timetable-header-line">'.self::e(implode(' → ',$c['lines'])).'</span>';
-            if($direction!=='')$html.='<span class="timetable-header-direction">'.$direction.'</span>';
+            $lines=implode(' → ',$c['lines']);
+            $html.='<th scope="col" aria-label="'.self::e('Linka '.$lines.($direction!==''?', směr '.$direction:'')).'">';
+            if(!$adaptive || $previousLines!==$lines)$html.='<span class="timetable-header-line">'.self::e($lines).'</span>';
+            $previousLines=$lines;
+            if($direction!=='')$html.='<span class="timetable-header-direction" aria-label="'.self::e($direction).'" title="'.self::e($direction).'">'.($adaptive?($direction==='Dolů'?'↓':'↑'):$direction).'</span>';
             if($operations)$html.='<span class="timetable-header-operation">'.self::e(implode(' · ',$operations)).'</span>';
             $html.='</th>';
         }
