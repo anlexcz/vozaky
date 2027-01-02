@@ -127,7 +127,9 @@ test('operation ranges progressively collapse independently',async({page})=>{
 });
 
 test('responsive scope and mileage controls',async({page})=>{
- const css=require('node:fs').readFileSync(path.join(root,'viewer/timetable.css'),'utf8');
+ const fs=require('node:fs');
+ const design=fs.readFileSync(path.join(root,'viewer/design.css'),'utf8');
+ const css=design+'\n'+fs.readFileSync(path.join(root,'viewer/timetable.css'),'utf8').replace(/^@import[^;]+;/m,'');
  await page.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><style>'+css+'</style><div class="viewer-detail"><nav class="timetable-scope" aria-label="Rozsah jízdního řádu"><a href="?scope=personal" aria-current="true">Osobní výkon</a><a href="?scope=full">Celý oběh</a></nav><div class="timetable-options"><label><input type="checkbox" class="timetable-mileage-toggle">Zobrazit kilometry v tabulce</label></div><details class="timetable-legend"><summary>Legenda</summary><p>Vysvětlení</p></details></div>');
  for(const width of [1280,390,320]){
   await page.setViewportSize({width,height:800});
