@@ -64,6 +64,9 @@ test('responsive public and admin shells',async ({page})=>{
   await login(page);
   await checkResponsive(page);
   await page.getByRole('button',{name:'Import JSON',exact:true}).click();
+  await expect(page.locator('#import-editor')).toBeHidden();
+  await checkResponsive(page);
+  await page.locator('.import-manual summary').click();
   await page.locator('#import-new').click();
   await expect(page.locator('#import-editor')).toBeVisible();
   await checkResponsive(page);
@@ -78,6 +81,8 @@ test('admin lifecycle', async ({page}) => {
     await page.getByRole('button',{name:'Import JSON',exact:true}).click();
     await page.locator('#import-file').setInputFiles(payload({}));
     await expect(page.locator('#import-status')).toHaveText('Import nelze provést.');
+    await expect(page.locator('#import-editor')).toBeHidden();
+    await page.locator('.import-manual summary').click();
     await expect(page.getByRole('link',{name:'Specifikace JSON 1.0'}).first()).toBeVisible();
     await page.locator('#import-new').click();
     await expect(page.locator('#import-editor')).toHaveValue(/"version"/);
@@ -90,6 +95,8 @@ test('admin lifecycle', async ({page}) => {
     await expect(page.locator('#import-confirm')).toBeEnabled();
     await page.locator('#import-confirm').click();
     await expect(page.locator('#import-status')).toHaveText('Vozák uložen.');
+    await page.locator('.import-manual summary').click();
+    await expect(page.locator('#import-editor')).toBeHidden();
     await page.locator('#import-file').setInputFiles([]);
     await page.locator('#import-file').setInputFiles(payload(data));
     await expect(page.locator('#import-status')).toContainText('Vozák již existuje');
