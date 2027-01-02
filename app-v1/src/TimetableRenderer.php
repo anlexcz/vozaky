@@ -218,7 +218,8 @@ final class TimetableRenderer
         foreach ($d['columns'] as $column) foreach ($column['cells'] as $cell) foreach ($cell['parts'] as $part) {
             if (array_key_exists('outgoing_personal',$part)) $personal=true;
         }
-        $html.='<details class="timetable-legend"><summary>Legenda</summary><ul><li>Příjezd šedě nad odjezdem; pobyty a poznámky na vyžádání</li><li><span class="legend-operation">Šedá</span> – výjezd, zátah, přejezd</li>';
+        $html.='<details class="timetable-legend"><summary>Legenda</summary><ul><li>Příjezd šedě před odjezdem; samostatný čas podle dostupných údajů</li><li>◷ – délka pobytu; ⓘ – poznámka (rozbalitelné)</li><li>— – čas není znám</li><li><span class="legend-operation">Šedá</span> – výjezd, zátah, přejezd</li>';
+        if ($adaptive) $html.='<li>↓ / ↑ – směr čtení jízdy; číslo linky při změně</li><li>Manipulační úsek – rozbalitelné zastávky technické jízdy</li>';
         if ($personal) $html.='<li><span class="legend-personal">Červený proužek</span> – osobní výkon</li><li><span class="legend-break">Jantarový proužek</span> – BP</li>';
         if ($showMileage) $html.='<li>? km – neznámá vzdálenost</li>';
         $html.='</ul></details>';
