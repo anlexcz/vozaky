@@ -288,3 +288,16 @@ button:disabled{opacity:.6;cursor:default}
 .admin-import .import-file-source:focus-within,.admin-import .import-file-source.import-drag-active{border-color:var(--accent,#ff3636);outline:1px solid var(--accent,#ff3636)}
 .admin-import .import-file-source .import-help{margin:0;font-size:.875rem;overflow-wrap:anywhere}
 @media(max-width:767px){.admin-import .import-file-source{padding:10px}.admin-import .import-file-source input::file-selector-button{min-height:44px}}
+
+/* VZ-08D.4B: compact validation summary, diagnostics before confirmation. */
+.admin-import .import-validation #import-preview:empty,.admin-import .import-validation #import-diagnostics:empty{display:none}
+.admin-import .import-validation #import-status{margin:0 0 8px;min-height:0;color:var(--text);font-weight:600;overflow-wrap:anywhere}
+.admin-import .import-validation #import-status:empty::before{content:'Vyber soubory nebo ověř ručně vložený JSON.';font-weight:400}
+.admin-import .import-validation #import-preview{margin:8px 0;padding:8px 12px;border-left:2px solid var(--line);background:var(--panel);gap:4px 12px;font-size:.875rem}
+.admin-import .import-validation #import-diagnostics{margin:8px 0}
+.admin-import .import-validation .diagnostic-group{padding:8px 12px;margin:4px 0;font-size:.875rem}
+.admin-import .import-validation .diagnostic-group ul{margin-top:4px}
+.admin-import .import-validation #import-confirm{margin-top:8px}
+.admin-import .import-manual{margin-top:12px}
+.admin-import .import-manual>summary{cursor:pointer;padding:8px 0;font-weight:600}
+.admin-import .import-manual>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
