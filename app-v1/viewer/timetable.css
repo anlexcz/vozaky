@@ -143,3 +143,11 @@
 .viewer-detail .timetable-extra[open]{display:block;margin:2px auto;max-width:180px}
 .viewer-detail .timetable-extra[open] summary{justify-content:center}
 @media(pointer:coarse){.viewer-detail .timetable-extra summary{min-height:24px;min-width:24px}}
+
+/* VZ-08F.3B: compact trip headings with inline line changes and arrows. */
+.viewer-detail .timetable thead th:not(:first-child){vertical-align:middle;text-align:center;padding:3px 4px}
+.viewer-detail .timetable-header-line{display:inline;color:var(--ink);font-weight:700;font-size:var(--font-size-data)}
+.viewer-detail .timetable-header-direction{display:inline;color:var(--ink);font-size:16px;line-height:1;font-weight:600}
+.viewer-detail .timetable-header-line + .timetable-header-direction{margin-inline-start:4px}
+.viewer-detail .timetable-header-operation{font-size:11px;line-height:1.15;margin-top:2px;max-width:90px}
+@media(max-width:767px){.viewer-detail .timetable thead th:not(:first-child){padding:3px 2px}.viewer-detail .timetable-header-line + .timetable-header-direction{margin-inline-start:2px}}
