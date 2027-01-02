@@ -1,28 +1,29 @@
-// Store only horizontal offset, per circulation and browser tab.
+// Store horizontal offset independently for each timetable block.
 (() => {
   const detail = document.querySelector('.viewer-detail[data-scroll-key]');
-  const scroll = detail?.querySelector('.timetable-scroll');
-  if (!scroll) return;
-  const key = 'vozaky:scroll:v1:' + detail.dataset.scrollKey;
-  const restore = () => {
-    try {
-      const value = Number(sessionStorage.getItem(key) ?? 0);
-      scroll.scrollLeft = Number.isFinite(value) ? Math.max(0, value) : 0;
-    } catch { /* Storage may be disabled. Native scrolling remains available. */ }
-  };
-  const save = () => {
-    try { sessionStorage.setItem(key, String(scroll.scrollLeft)); } catch {}
-  };
+  if (!detail) return;
+  const scrolls = [...detail.querySelectorAll('.timetable-scroll')];
+  if (!scrolls.length) return;
   const mileage = detail.querySelector('.timetable-mileage-toggle');
   if (mileage) {
-    const syncMileage = () => scroll.classList.toggle('show-mileage', mileage.checked);
+    const syncMileage = () => scrolls.forEach(scroll => scroll.classList.toggle('show-mileage', mileage.checked));
     mileage.checked = false;
+    mileage.setAttribute('aria-controls', scrolls.map(scroll => scroll.id).filter(Boolean).join(' '));
     syncMileage();
     mileage.addEventListener('change', syncMileage);
   }
-  restore();
-  scroll.addEventListener('scroll', save, {passive:true});
-  window.addEventListener('pagehide', save);
+  scrolls.forEach((scroll, index) => {
+    const key = 'vozaky:scroll:v1:' + detail.dataset.scrollKey + (index ? ':block:' + index : '');
+    const save = () => {
+      try { sessionStorage.setItem(key, String(scroll.scrollLeft)); } catch {}
+    };
+    try {
+      const value = Number(sessionStorage.getItem(key) ?? 0);
+      scroll.scrollLeft = Number.isFinite(value) ? Math.max(0, value) : 0;
+    } catch {}
+    scroll.addEventListener('scroll', save, {passive:true});
+    window.addEventListener('pagehide', save);
+  });
 })();
 
 // VZ-08B.3A: restore catalog disclosure and scroll state on return.
