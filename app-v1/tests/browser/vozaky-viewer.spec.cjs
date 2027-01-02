@@ -72,3 +72,22 @@ test('catalog return restores filters, month state and scroll',async({page})=>{
  await page.goto('http://viewer.test/2027-01-01/3-2');
  await expect(page.locator('.detail-back')).toHaveAttribute('href','/');
 });
+
+test('compact timetable geometry and native disclosures',async({page})=>{
+ const css=require('node:fs').readFileSync(path.join(root,'viewer/timetable.css'),'utf8');
+ await page.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><style>'+css+'</style><div class="viewer-detail"><div class="timetable-scroll"><table class="timetable"><tbody><tr><th scope="row"><span class="timetable-stop-name">Dlouhý název zastávky</span></th><td class="timetable-filled"><div class="timetable-part"><span class="timetable-times"><span class="timetable-clock timetable-arrival">08:00</span><span class="timetable-clock">08:01</span></span><details class="timetable-extra"><summary aria-label="Pobyt">◷</summary><span class="timetable-dwell">Pobyt 1 min</span></details><details class="timetable-extra"><summary aria-label="Poznámka">ⓘ</summary><span class="timetable-note">Test poznámky</span></details></div></td></tr></tbody></table></div></div>');
+ for(const width of [1280,390]){
+  await page.setViewportSize({width,height:800});
+  await expect(page.locator('.timetable-times')).toHaveCSS('flex-direction','row');
+  await expect(page.locator('.timetable-stop-name')).toHaveCSS('white-space','normal');
+  await expect(page.locator('.timetable-filled')).toHaveCSS('min-width',width===1280?'56px':'48px');
+  await expect(page.locator('.timetable-extra').first()).toHaveCSS('display','inline-block');
+  await expect(page.locator('.timetable-dwell')).toBeHidden();
+  await page.getByLabel('Pobyt',{exact:true}).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.timetable-dwell')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.timetable-dwell')).toBeHidden();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }
+});
