@@ -110,15 +110,24 @@ final class TimetableRenderer
         return $html.'</tbody></table></details></section>';
     }
 
-    public function render(array $model):string
+    public function render(array $model, bool $adaptive=false):string
     {
         $d=$model['display'];
+        $tables=[$d];
+        if ($adaptive && isset($model['adaptive'])) {
+            $tables=[];
+            foreach ($model['adaptive']['blocks'] as $block) {
+                $tables[]=['rows'=>array_map(static fn($name)=>['name'=>$name],$block['names']), 'columns'=>$block['columns']];
+            }
+        }
         $showMileage=isset($model['mileage']);
         $html='';
         if($showMileage)$html.='<div class="timetable-options"><label><input type="checkbox" class="timetable-mileage-toggle" aria-controls="timetable-region"> Zobrazit kilometry v tabulce</label></div>';
         $html.='<p class="timetable-scroll-hint">Další jízdy zobrazíš posunutím tabulky do strany.</p>';
-        $html.='<div id="timetable-region" class="timetable-scroll" tabindex="0" role="region" aria-label="Vozový jízdní řád"><table class="timetable"><caption>Vozový jízdní řád</caption><thead><tr><th scope="col">Zastávka</th>';
-        foreach($d['columns'] as $c){
+        foreach ($tables as $index=>$table) {
+        $region=$index===0?'timetable-region':'timetable-region-'.($index+1);
+        $html.='<div id="'.$region.'" class="timetable-scroll" tabindex="0" role="region" aria-label="Vozový jízdní řád"><table class="timetable"><caption>Vozový jízdní řád</caption><thead><tr><th scope="col">Zastávka</th>';
+        foreach($table['columns'] as $c){
             $operations=[];
             $rows=array_keys($c['cells']);
             foreach($c['cells'] as $cell) foreach($cell['parts'] as $part){
@@ -132,22 +141,22 @@ final class TimetableRenderer
                     }
                 }
             }
-            $direction=count($rows)>1 ? ($rows[0]<end($rows)?'Dolů':'Nahoru') : '';
+            $direction=count($rows)>1 ? (($c['direction']??($rows[0]<end($rows)?1:-1))===1?'Dolů':'Nahoru') : '';
             $html.='<th scope="col"><span class="timetable-header-line">'.self::e(implode(' → ',$c['lines'])).'</span>';
             if($direction!=='')$html.='<span class="timetable-header-direction">'.$direction.'</span>';
             if($operations)$html.='<span class="timetable-header-operation">'.self::e(implode(' · ',$operations)).'</span>';
             $html.='</th>';
         }
         $html.='</tr></thead><tbody>';
-        foreach($d['rows'] as $i=>$row){
+        foreach($table['rows'] as $i=>$row){
             $terminal=false;
-            foreach($d['columns'] as $column){
+            foreach($table['columns'] as $column){
                 $candidate=$column['cells'][$i]??null;
                 if($candidate!==null && ($candidate['first']||$candidate['last'])){$terminal=true;break;}
             }
             $name=self::e($row['name']);
             $html.='<tr><th scope="row"'.($terminal?' class="timetable-stop-terminal"':'').'><span class="timetable-stop-name" tabindex="0" title="'.$name.'">'.$name.'</span></th>';
-            foreach($d['columns'] as $c){
+            foreach($table['columns'] as $c){
                 $cell=$c['cells'][$i]??null;
                 if($cell===null){$html.='<td class="timetable-empty"></td>';continue;}
                 $html.='<td class="timetable-filled'.($cell['first']||$cell['last']?' timetable-terminal':'').'">';
@@ -161,7 +170,7 @@ final class TimetableRenderer
         $html.='</tbody>';
         if($showMileage){
             $html.='<tfoot class="timetable-mileage-footer"><tr><th scope="row">Kilometry jízd</th>';
-            foreach($d['columns'] as $c){
+            foreach($table['columns'] as $c){
                 $html.='<td>';
                 foreach($c['trip_ids'] as $i=>$id){
                     $html.='<div class="timetable-trip-km"><span>Linka '.(int)$c['lines'][$i].'</span><strong>'.self::summary($model['mileage']['trips'][$id]).'</strong><small>Osobní: '.self::summary($model['mileage']['personal_trips'][$id]).'</small></div>';
@@ -171,6 +180,7 @@ final class TimetableRenderer
             $html.='</tr></tfoot>';
         }
         $html.='</table></div>';
+        }
         if (!empty($d['boundaries'])) {
             $html.='<details class="timetable-boundaries"><summary>Intervaly mezi jízdami</summary><ul>';
             foreach ($d['boundaries'] as $b) {
