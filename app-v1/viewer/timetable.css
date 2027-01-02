@@ -5,7 +5,7 @@
 .timetable th,.timetable td{padding:5px 8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:middle}
 .timetable thead th{background:var(--table-heading);color:var(--muted);font-weight:600}
 .timetable th[scope=row],.timetable thead th:first-child{position:sticky;left:0;background:var(--surface);z-index:1;text-align:left;min-width:150px;max-width:240px;overflow-wrap:anywhere}
-.timetable td{min-width:76px;text-align:center}
+.timetable td{min-width:56px;text-align:center}
 .timetable-times{display:flex;justify-content:center;gap:6px;white-space:nowrap}
 .timetable-arrival{color:var(--muted)}
 .timetable-terminal{font-weight:700}
@@ -46,7 +46,7 @@
 @media(width < 768px){
  .timetable-scroll-hint{display:block}
  .timetable th[scope=row],.timetable thead th:first-child{width:clamp(112px,34vw,145px);min-width:112px;max-width:145px}
- .timetable td{min-width:64px}
+ .timetable td{min-width:48px}
  .timetable-times{gap:3px}
  .timetable-clock{padding:2px 3px}
  .timetable-note{max-width:130px}
@@ -64,8 +64,8 @@
 .viewer-detail{min-width:0;max-width:var(--content-wide);margin-inline:auto}.viewer-detail-heading{margin-bottom:16px}.detail-back{display:inline-block;color:var(--link);text-decoration:none;margin-bottom:8px}.detail-back:hover{text-decoration:underline}.detail-identity{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}.detail-identity h1{font-family:var(--font-brand);font-size:var(--font-size-brand);font-weight:400;line-height:1;margin:0}.detail-identity time{font-size:var(--font-size-body);color:var(--muted);font-variant-numeric:tabular-nums}@media(max-width:767px){.viewer-detail-heading{margin-bottom:12px}.detail-identity{gap:12px}.detail-identity h1{font-size:var(--font-size-heading)}}
 
 /* VZ-07D.5: compact timetable, horizontal stop-column anchoring only. */
-.viewer-detail .timetable{min-width:0}.timetable th,.timetable td{padding:4px 6px;line-height:1.25}.timetable thead th{top:auto;font-weight:600;white-space:nowrap}.timetable th[scope=row]{font-weight:500}.timetable td{min-width:76px}.timetable-terminal .timetable-clock{font-weight:700}.timetable tbody tr:last-child>*{border-bottom:0}.timetable caption{padding:6px 8px;font-size:var(--font-size-small)}.timetable-times{align-items:center;gap:4px}.timetable-scroll{scrollbar-width:auto}.timetable th[scope=row],.timetable thead th:first-child{top:auto;left:0}.timetable tfoot th,.timetable tfoot td{border-top:1px solid var(--line)}
-@media(max-width:767px){.timetable th,.timetable td{padding:4px}.timetable td{min-width:64px}.timetable-times{gap:3px}}
+.viewer-detail .timetable{min-width:0}.timetable th,.timetable td{padding:4px 6px;line-height:1.25}.timetable thead th{top:auto;font-weight:600;white-space:nowrap}.timetable th[scope=row]{font-weight:500}.timetable td{min-width:56px}.timetable-terminal .timetable-clock{font-weight:700}.timetable tbody tr:last-child>*{border-bottom:0}.timetable caption{padding:6px 8px;font-size:var(--font-size-small)}.timetable-times{align-items:center;gap:4px}.timetable-scroll{scrollbar-width:auto}.timetable th[scope=row],.timetable thead th:first-child{top:auto;left:0}.timetable tfoot th,.timetable tfoot td{border-top:1px solid var(--line)}
+@media(max-width:767px){.timetable th,.timetable td{padding:4px}.timetable td{min-width:48px}.timetable-times{gap:3px}}
 
 /* VZ-07D.6: distinguish duty state independently of technical operation. */
 .timetable-clock.state-personal{border-inline-start-color:var(--accent)}
@@ -80,8 +80,8 @@
 .viewer-detail .mileage-summary,.viewer-detail .circulation-note,main>.mileage-summary{margin-top:12px;margin-bottom:0}.circulation-note h2{font-size:var(--font-size-body);margin:0 0 6px}.circulation-note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.circulation-note{white-space:normal}.mileage-summary h2{font-family:var(--font-body);font-size:18px}.mileage-totals dd{font-variant-numeric:tabular-nums}.timetable-legend summary,.timetable-boundaries summary{font-weight:500}
 
 /* VZ-07D.7B.1: compact content-sized grid and accessible stop labels. */
-.viewer-detail .timetable-scroll{width:fit-content;max-width:100%}.viewer-detail .timetable{width:max-content;min-width:0}.timetable th,.timetable td{padding:3px 6px;border-bottom:1px solid var(--line);border-right:1px solid var(--control-border)}.timetable td,.timetable thead th:not(:first-child){border-right-color:#555961}.timetable-empty{background:#141619}.timetable th[scope=row],.timetable thead th:first-child{width:clamp(150px,18vw,220px);min-width:clamp(150px,18vw,220px);max-width:clamp(150px,18vw,220px);box-shadow:4px 0 7px -3px #000b;background:var(--card);white-space:nowrap}.timetable thead th:first-child{background:var(--table-heading)}.timetable-stop-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.timetable-stop-name:focus{white-space:normal;overflow-wrap:anywhere;outline:1px solid var(--link);outline-offset:1px}.timetable th.timetable-stop-terminal{font-weight:700}.timetable td{min-width:76px}.timetable tbody tr:last-child>*{border-bottom:1px solid var(--line)}
-@media(max-width:767px){.timetable th[scope=row],.timetable thead th:first-child{width:clamp(112px,34vw,145px);min-width:clamp(112px,34vw,145px);max-width:clamp(112px,34vw,145px)}.timetable th,.timetable td{padding:3px 4px}.timetable td{min-width:64px}}
+.viewer-detail .timetable-scroll{width:fit-content;max-width:100%}.viewer-detail .timetable{width:max-content;min-width:0}.timetable th,.timetable td{padding:3px 6px;border-bottom:1px solid var(--line);border-right:1px solid var(--control-border)}.timetable td,.timetable thead th:not(:first-child){border-right-color:#555961}.timetable-empty{background:#141619}.timetable th[scope=row],.timetable thead th:first-child{width:clamp(150px,18vw,220px);min-width:clamp(150px,18vw,220px);max-width:clamp(150px,18vw,220px);box-shadow:4px 0 7px -3px #000b;background:var(--card);white-space:nowrap}.timetable thead th:first-child{background:var(--table-heading)}.timetable-stop-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.timetable-stop-name:focus{white-space:normal;overflow-wrap:anywhere;outline:1px solid var(--link);outline-offset:1px}.timetable th.timetable-stop-terminal{font-weight:700}.timetable td{min-width:56px}.timetable tbody tr:last-child>*{border-bottom:1px solid var(--line)}
+@media(max-width:767px){.timetable th[scope=row],.timetable thead th:first-child{width:clamp(112px,34vw,145px);min-width:clamp(112px,34vw,145px);max-width:clamp(112px,34vw,145px)}.timetable th,.timetable td{padding:3px 4px}.timetable td{min-width:48px}}
 
 /* VZ-07D.7B.2: trip header hierarchy. */
 .timetable-header-line{display:block;color:var(--ink);font-weight:700;font-size:var(--font-size-data)}.timetable-header-direction,.timetable-header-operation{display:block;color:var(--muted);font-size:var(--font-size-small);font-weight:400;line-height:1.2}.timetable-header-operation{white-space:normal;max-width:110px;margin-inline:auto}.timetable thead th:not(:first-child){border-right:1px solid #555961;vertical-align:top}
@@ -124,3 +124,15 @@
 .viewer-detail .mileage-summary{max-width:min(100%,560px)}
 .timetable-legend,.timetable-boundaries{overflow-wrap:anywhere}
 @media(width < 768px){.timetable-boundaries li{gap:4px 8px}.viewer-detail .mileage-totals>div{flex-wrap:wrap;gap:4px 8px}.viewer-detail .mileage-totals dd{margin-inline-start:auto}}
+
+/* VZ-08F.2B: compact adaptive timetable geometry. */
+.viewer-detail .timetable-scroll + .timetable-scroll{margin-top:12px}
+.viewer-detail .timetable th,.viewer-detail .timetable td{padding:2px 4px;line-height:1.2}
+.viewer-detail .timetable td.timetable-filled{padding:0}
+.viewer-detail .timetable-part{padding:2px 3px}
+.viewer-detail .timetable-part+.timetable-part{padding-top:2px}
+.viewer-detail .timetable-clock{padding:1px 2px}
+.viewer-detail .timetable caption{padding:4px 6px}
+.viewer-detail .timetable-stop-name{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+.viewer-detail .timetable-times{flex-direction:row;align-items:center;gap:2px}
+@media(max-width:767px){.viewer-detail .timetable th,.viewer-detail .timetable td{padding:2px 3px}.viewer-detail .timetable td.timetable-filled{padding:0}}
