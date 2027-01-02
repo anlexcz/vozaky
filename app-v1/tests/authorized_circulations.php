@@ -150,6 +150,17 @@ foreach ([$g,$u,$a] as $i=>$v) {
     $display=$model['display'];
     check(isset($model['adaptive']),'integrated adaptive model available');
     $adaptive=$model['adaptive'];
+    $adaptiveHtml=(new \Vozaky\TimetableRenderer())->render($model,true);
+    check(substr_count($adaptiveHtml,'class="timetable-scroll"')===count($adaptive['blocks']),'adaptive rendered block count');
+    check(substr_count($adaptiveHtml,'class="timetable-legend"')===1,'adaptive shared legend');
+    check(substr_count($adaptiveHtml,'class="mileage-summary"')===($i===2?1:0),'adaptive shared mileage privacy');
+    check(str_contains($adaptiveHtml,'class="timetable-mileage-toggle"')===($i===2),'adaptive mileage control privacy');
+    check(str_contains($adaptiveHtml,'legend-personal')===($i>0),'adaptive personal legend privacy');
+    foreach ($adaptive['blocks'] as $index=>$block) {
+        $region=$index===0?'timetable-region':'timetable-region-'.($index+1);
+        check(substr_count($adaptiveHtml,'id="'.$region.'"')===1,'adaptive unique region');
+    }
+
     check($adaptive===(new \Vozaky\AdaptiveTimetable())->build($display),'integrated adaptive matches authorized display');
     $expected=[];$actual=[];$ordinal=0;
     foreach ($display['columns'] as $column) {
