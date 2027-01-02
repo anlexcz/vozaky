@@ -214,5 +214,15 @@ $layout=$adaptiveFixture([['A','B','C','B','D'],['B','D','E']]);
 check(count($layout['blocks'])===2,'ambiguous repeated variant separated');
 $layout=$adaptiveFixture([['A','B','A'],['A','B','A']]);
 check(count($layout['blocks'])===2,'palindromic direction ambiguous');
+// VZ-08E.6G: unequal repeated occurrences in an anchored gap.
+$routes=[['A','B','C','D','X','E','F','G','H','I','J'],['J','I','H','G','F','E','X','X','D','C','B','A']];
+$layout=$adaptiveFixture($routes);
+check(count($layout['blocks'])===1,'unequal repeated anchored gap shared block');
+check($layout['blocks'][0]['columns'][1]['direction']===-1,'unequal repeated reverse direction');
+foreach ($layout['blocks'][0]['columns'] as $i=>$column) {
+    $actual=[];
+    foreach ($column['cells'] as $row=>$cell) $actual[]=$layout['blocks'][0]['names'][$row];
+    check($actual===$routes[$i],'unequal repeated route lossless');
+}
 echo "$count authorized circulation checks passed\n";
 }finally{cleanup($b);}
