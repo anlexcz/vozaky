@@ -41,6 +41,12 @@ final class AdaptiveTimetable
                         $remapped=[];
                         foreach ($existing['cells'] as $i=>$cell) $remapped[$merged['old'][$i]]=$cell;
                         $existing['cells']=$remapped;
+                        foreach ($existing['operations'] as &$operation) {
+                            $operation['rows']=array_map(static fn($i)=>$merged['old'][$i],$operation['rows']);
+                            $operation['from']['row']=$merged['old'][$operation['from']['row']];
+                            $operation['to']['row']=$merged['old'][$operation['to']['row']];
+                        }
+                        unset($operation);
                     }
                     unset($existing);
                     $blocks[$last]['names']=$merged['names'];
@@ -55,6 +61,7 @@ final class AdaptiveTimetable
             foreach (array_values($cells) as $i=>$cell) $mapped[$mapping[$i]]=$cell;
             $column['cells']=$mapped;
             $column['direction']=$direction;
+            $column['operations']=self::operations(array_values($cells),$mapping);
             $blocks[$last]['columns'][]=$column;
         }
         return ['blocks'=>$blocks,'boundaries'=>$display['boundaries']];
@@ -95,6 +102,35 @@ final class AdaptiveTimetable
         while ($i<count($a)) {$old[$i]=count($names);$names[]=$originalA[$i++];}
         while ($j<count($b)) {$new[$j]=count($names);$names[]=$originalB[$j++];}
         return ['names'=>$names,'old'=>$old,'new'=>$new];
+    }
+
+    /**
+     * Describe contiguous explicitly marked operation edges in travel order.
+     * Keep all cells and parts; collapse is a presentation choice only.
+     */
+    private static function operations(array $cells,array $mapping): array
+    {
+        $segments=[];
+        $active=null;
+        $previous=null;
+        foreach ($cells as $i=>$cell) {
+            foreach ($cell['parts'] as $part) {
+                $type=$part['incoming_operation']??null;
+                $current=['row'=>$mapping[$i],'trip_id'=>$part['trip_id'],'stop_index'=>$part['stop_index']];
+                if ($previous!==null && in_array($type,['departure','return','transfer'],true)) {
+                    if ($active===null || $segments[$active]['type']!==$type) {
+                        $segments[]=['type'=>$type,'from'=>$previous,'to'=>$current,'rows'=>[$previous['row']]];
+                        $active=count($segments)-1;
+                    }
+                    $segments[$active]['to']=$current;
+                    if (end($segments[$active]['rows'])!==$current['row']) $segments[$active]['rows'][]=$current['row'];
+                } else {
+                    $active=null;
+                }
+                $previous=$current;
+            }
+        }
+        return $segments;
     }
 
     private static function occurrenceKeys(array $names): array
