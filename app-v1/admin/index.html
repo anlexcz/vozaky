@@ -17,9 +17,8 @@
 </div>
 <div data-view="import" class="admin-import layout-detail" hidden>
 <h1 id="import-title">Import a vytvoření vozáku</h1>
-<section class="import-step" aria-labelledby="import-source-title"><h2 id="import-source-title">1. Výběr podkladů</h2>
-<label for="import-file">JSON soubory</label><input id="import-file" multiple type="file" accept=".json,application/json">
-<p class="import-help">Vyberte jeden nebo více souborů, případně vytvořte či vložte JSON ručně.</p>
+<section class="import-step" aria-labelledby="import-source-title"><h2 id="import-source-title">1. Nahrání souborů</h2>
+<div class="import-file-source"><label for="import-file">Vybrat JSON soubory</label><input id="import-file" multiple type="file" accept=".json,application/json"><p class="import-help">Vyber jeden nebo více souborů. Vozáky se ukládají neveřejně a existující se nepřepisují.</p></div>
 <button id="import-new" type="button">Vytvořit nový JSON</button>
 <p><a href="https://docs.google.com/document/d/1DYDJUgbj9dPnfXNfKjfH_BHZD_fmp2vy7Fos2l8kJhs/edit" target="_blank" rel="noopener noreferrer">Specifikace JSON 1.0</a></p>
 <label for="import-editor">JSON editor</label><textarea id="import-editor" rows="12" spellcheck="false"></textarea>
