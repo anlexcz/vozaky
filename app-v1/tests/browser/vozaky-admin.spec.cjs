@@ -395,17 +395,25 @@ test('batch import preserves existing records and reports individual outcomes', 
   try {
     for(const id of ids)expect((await page.request.get(url(id))).status()).toBe(404);
     await page.getByRole('button',{name:'Import JSON',exact:true}).click();
-    await page.locator('#import-file').setInputFiles([file('a.json',a),file('b.json',b),file('invalid.json',{})]);
-    await page.locator('#import-confirm').click();
-    await expect(page.locator('#import-status')).toContainText('Uloženo 2 z 3 souborů.');
+    await page.locator('#import-file').setInputFiles([file('a.json',a),file('b.json',b),file('invalid.json',{}),file('repeat.json',a)]);
+    await expect(page.locator('#import-status')).toContainText('Připraveno 2 z 4 souborů.');
+    await expect(page.locator('#import-diagnostics .batch-ready')).toHaveCount(2);
+    await expect(page.locator('#import-diagnostics')).toContainText('repeat.json: Opakovaná identita v dávce');
     await expect(page.locator('#import-diagnostics')).toContainText('invalid.json: Nevalidní JSON');
+    await expect(page.locator('#import-confirm')).toHaveText('Importovat neveřejně (2)');
+    for(const id of ids)expect((await page.request.get(url(id))).status()).toBe(404);
+    await page.locator('#import-confirm').click();
+    await expect(page.locator('#import-status')).toContainText('Uloženo 2 z 2 připravených souborů.');
+    await expect(page.locator('#import-diagnostics')).toContainText('invalid.json: Nevalidní JSON');
+    await expect(page.locator('#import-diagnostics')).toContainText('repeat.json: Opakovaná identita v dávce');
     await expect(page.locator('.admin-toast')).toHaveCount(0);
     const before=await (await page.request.get(url(ids[0]))).json();
     await page.locator('#import-file').setInputFiles([file('same.json',a),file('changed.json',{...a,note:'must not overwrite'})]);
-    await page.locator('#import-confirm').click();
-    await expect(page.locator('#import-status')).toContainText('Uloženo 0 z 2 souborů.');
-    await expect(page.locator('#import-diagnostics')).toContainText('Identický vozák');
-    await expect(page.locator('#import-diagnostics')).toContainText('Existuje – nepřepsáno');
+    await expect(page.locator('#import-status')).toContainText('Připraveno 0 z 2 souborů.');
+    await expect(page.locator('#import-confirm')).toBeDisabled();
+    await expect(page.locator('#import-diagnostics .batch-conflict')).toHaveCount(2);
+    await expect(page.locator('#import-diagnostics a')).toHaveCount(2);
+    await expect(page.locator('#import-diagnostics a').first()).toHaveAttribute('href','/admin?'+new URLSearchParams({view:'detail',...ids[0]}));
     expect((await (await page.request.get(url(ids[0]))).json()).hash).toBe(before.hash);
   } finally {
     for(const id of ids){
