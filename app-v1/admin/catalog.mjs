@@ -9,11 +9,11 @@ export function mountCatalog(root, request, openDetail) {
     status=root.querySelector('#catalog-status'), issues=root.querySelector('#catalog-issues');
   let entries=[], generation=0, loading=false, failed=false;
   function render(){
-    if(loading||failed)return;
     const filters=Object.fromEntries(new FormData(form));
     const summary=root.querySelector('#catalog-filter-summary');
     const active=['date','line','order'].filter(key=>String(filters[key]??'').trim()!=='').length;
     if(summary)summary.textContent=active?'Filtry ('+active+' aktivní)':'Filtry';
+    if(loading||failed)return;
     const visible=filterEntries(entries,filters);
     rows.replaceChildren();
     for(const e of visible){
@@ -40,7 +40,11 @@ export function mountCatalog(root, request, openDetail) {
     }catch{if(g===generation){loading=false;failed=true;rows.replaceChildren();issues.replaceChildren();status.textContent='Katalog nelze načíst.';}}finally{clearTimeout(timer);}
   }
   form.addEventListener('submit',e=>{e.preventDefault();render();});
-  form.addEventListener('reset',()=>queueMicrotask(render));
+  form.addEventListener('reset',e=>{
+    e.preventDefault();
+    for(const key of ['date','line','order'])form.elements.namedItem(key).value='';
+    render();
+  });
   root.querySelector('#catalog-refresh').addEventListener('click',refresh);
   refresh();
   return {refresh};
