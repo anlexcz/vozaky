@@ -32,6 +32,13 @@ final class PersonalTimetable
             $ci=$entry['column'];$row=$entry['row'];$part=$entry['part'];
             // Incoming distance at the first retained occurrence belongs to the omitted approach.
             if ($offset===0) unset($part['km']);
+            // Local distances use the outgoing state, except the final return
+            // which uses the incoming state (same rule as CirculationSegments).
+            if ($offset===$last-$first) {
+                $finalReturn=$last===count($occurrences)-1 && in_array('return_end',$part['events']??[],true);
+                $state=$finalReturn ? ($part['incoming_personal']??null) : ($part['outgoing_personal']??null);
+                if ($state!=='personal') unset($part['loop'],$part['depot']);
+            }
             if (!isset($columns[$ci])) $columns[$ci]=['trip_ids'=>[],'lines'=>[],'cells'=>[]];
             $column=&$columns[$ci];
             $id=$part['trip_id'];
