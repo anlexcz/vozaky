@@ -113,6 +113,39 @@ final class AdaptiveTimetable
                 }
             }
             unset($column);
+            // Only rows exclusively occupied by operation interiors may collapse.
+            // Keep operation endpoints and any regular occurrence visible.
+            $exclusive=[];
+            foreach ($block['names'] as $row=>$name) {
+                $occupied=false;
+                $safe=true;
+                foreach ($block['columns'] as $column) {
+                    if (!isset($column['cells'][$row])) continue;
+                    $occupied=true;
+                    $interior=false;
+                    foreach ($column['operations'] as $operation) {
+                        if (in_array($row,$operation['rows'],true)
+                            && $row!==$operation['from']['row']
+                            && $row!==$operation['to']['row']) $interior=true;
+                    }
+                    foreach ($column['cells'][$row]['parts'] as $part) {
+                        if (!in_array($part['incoming_operation']??null,['departure','return','transfer'],true)
+                            || ($part['incoming_operation']??null)!==($part['outgoing_operation']??null)
+                            || !empty($part['events']) || !empty($part['note'])) $interior=false;
+                    }
+                    if (!$interior) {$safe=false;break;}
+                }
+                if ($occupied && $safe) $exclusive[]=$row;
+            }
+            $block['collapsible_ranges']=[];
+            foreach ($exclusive as $row) {
+                $last=count($block['collapsible_ranges'])-1;
+                if ($last>=0 && $block['collapsible_ranges'][$last]['end']===$row-1) {
+                    $block['collapsible_ranges'][$last]['end']=$row;
+                } else {
+                    $block['collapsible_ranges'][]=['start'=>$row,'end'=>$row];
+                }
+            }
         }
         unset($block);
         $boundaries=$display['boundaries'];
