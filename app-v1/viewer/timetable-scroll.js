@@ -65,3 +65,31 @@
     });
   }
 })();
+
+// VZ-08F.4B: collapse only explicitly marked operation interiors.
+(() => {
+  document.querySelectorAll('.viewer-detail .timetable-scroll').forEach(region => {
+    const groups = new Map();
+    region.querySelectorAll('tr[data-operation-row]').forEach(row => {
+      const key = row.dataset.operationRow;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    });
+    region.querySelectorAll('.timetable-operation-toggle').forEach(button => {
+      const rows = groups.get(button.dataset.operationRange);
+      const control = button.closest('tr');
+      if (!rows?.length || !control) return;
+      rows.forEach((row, index) => {
+        row.id = button.dataset.operationRange + '-row-' + index;
+      });
+      button.setAttribute('aria-controls', rows.map(row => row.id).join(' '));
+      const setExpanded = expanded => {
+        rows.forEach(row => { row.hidden = !expanded; });
+        button.setAttribute('aria-expanded', String(expanded));
+      };
+      button.addEventListener('click', () => setExpanded(button.getAttribute('aria-expanded') !== 'true'));
+      control.hidden = false;
+      setExpanded(false);
+    });
+  });
+})();
