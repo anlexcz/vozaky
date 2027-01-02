@@ -79,7 +79,13 @@ test('admin lifecycle', async ({page}) => {
   const row = page.locator('#catalog-rows tr').filter({has:page.locator('td[data-label="Pořadí"]').filter({hasText:new RegExp('^'+identity.order+'$')})});
   try {
     await page.getByRole('button',{name:'Import JSON',exact:true}).click();
-    await page.locator('#import-file').setInputFiles(payload({}));
+    const dropped=await page.evaluateHandle(()=>{
+      const transfer=new DataTransfer();
+      transfer.items.add(new File(['{}'],'invalid.json',{type:'application/json'}));
+      return transfer;
+    });
+    await page.locator('.admin-import .import-file-source').dispatchEvent('drop',{dataTransfer:dropped});
+    await dropped.dispose();
     await expect(page.locator('#import-status')).toHaveText('Import nelze provést.');
     await expect(page.locator('#import-editor')).toBeHidden();
     await page.locator('.import-manual summary').click();
@@ -281,7 +287,18 @@ test('admin lifecycle', async ({page}) => {
     } finally { await publicContext.close(); }
 
     await expect(page.locator('#detail-publish')).toBeEnabled();
+    await expect(page.locator('#detail-editor')).toBeHidden();
+    const replacement=await page.evaluateHandle(d=>{
+      const transfer=new DataTransfer();
+      transfer.items.add(new File([JSON.stringify(d)],'replacement.json',{type:'application/json'}));
+      return transfer;
+    },{...data,note:'Replacement preview'});
+    await page.locator('.admin-detail .import-file-source').dispatchEvent('drop',{dataTransfer:replacement});
+    await expect(page.locator('#detail-update')).toBeEnabled();
+    await expect(page.locator('#detail-editor')).toBeHidden();
+    await replacement.dispose();
     await page.locator('#detail-edit').click();
+    await expect(page.locator('#detail-update')).toBeDisabled();
     await expect(page.locator('#detail-editor')).toBeVisible();
     await page.locator('#detail-editor').fill(JSON.stringify({...data,note:'Playwright update'}));
     await expect(page.locator('#detail-update')).toBeDisabled();
